@@ -1,6 +1,6 @@
 "use client";
 import { NetworkText } from "./network-text-editor";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { getPortalSession, portalRequest } from "../lib/portal-api";
 import { useNetworkAccess } from "./network-shell";
@@ -130,6 +130,7 @@ export function NetworkThreadDialog({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const access = useNetworkAccess(),
     [thread, setThread] = useState<Thread | null>(null),
     [people, setPeople] = useState<Person[]>([]),
@@ -139,6 +140,11 @@ export function NetworkThreadDialog({
     [busy, setBusy] = useState(false),
     [kind, setKind] = useState("message");
   const path = "/networks/" + access?.networkId + "/content/" + contentId;
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -297,7 +303,15 @@ export function NetworkThreadDialog({
     ? thread.participants
     : people;
   return (
-    <div className="networkModalBackdrop">
+    <dialog
+      ref={dialogRef}
+      className="networkModalBackdrop networkExchangeBackdrop"
+      aria-labelledby="exchange-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!selectedMember) onClose();
+      }}
+    >
       <section
         className="networkModal networkExchangeModal"
         role="dialog"
@@ -670,7 +684,7 @@ export function NetworkThreadDialog({
           onClose={() => setSelectedMember(null)}
         />
       )}
-    </div>
+    </dialog>
   );
 }
 export function NetworkConversationsWorkspace() {

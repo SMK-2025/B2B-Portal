@@ -317,6 +317,41 @@
   max-height: 90dvh;
   overflow: auto;
 }
+/* A native modal stays viewport-bound even inside sticky or transformed shells. */
+dialog.networkExchangeBackdrop[open] {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+dialog.networkExchangeBackdrop:not([open]) { display: none; }
+dialog.networkExchangeBackdrop::backdrop { background: transparent; }
+dialog.networkExchangeBackdrop > .networkExchangeModal {
+  min-width: 0;
+  min-height: 0;
+  width: min(900px, 100%);
+  max-height: 100%;
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+dialog.networkExchangeBackdrop .networkExchangeModal > header > div { min-width: 0; }
+dialog.networkExchangeBackdrop .networkExchangeModal > header h2 { overflow-wrap: anywhere; }
+dialog.networkExchangeBackdrop .networkExchangeModal > header > button { flex-shrink: 0; }
+@media (max-width: 640px) {
+  dialog.networkExchangeBackdrop[open] { padding: 10px; }
+}
 .networkExchangeModal > header {
   position: sticky;
   top: 0;

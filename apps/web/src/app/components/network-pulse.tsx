@@ -14,6 +14,7 @@ export type ChatPulseState = {
   history: { stage: string; comment: string; at: string }[];
 };
 const labels: Record<string, string> = {
+  connection: "Neu vernetzt",
   recommendation: "Empfehlung ausgesprochen",
   chat: "Im Gespräch",
   offer: "Angebot",
@@ -55,9 +56,12 @@ export function NetworkPulse() {
       }
     }
     void load();
+    const refreshConnections = () => { void load(); };
+    window.addEventListener('network-connections-updated', refreshConnections);
     const timer = setInterval(() => void load(), 30000);
     return () => {
       active = false;
+      window.removeEventListener('network-connections-updated', refreshConnections);
       clearInterval(timer);
     };
   }, [access?.networkId, days]);
@@ -67,7 +71,7 @@ export function NetworkPulse() {
         <div>
           <h2>Netzwerk-Puls</h2>
           <p>
-            Gespräche, Empfehlungen und Kooperationen in deinem Netzwerk.
+            Vernetzungen, Gespräche, Empfehlungen und Kooperationen in deinem Netzwerk.
           </p>
         </div>
         <label>
@@ -97,6 +101,7 @@ export function NetworkPulse() {
                     <span className="pulseProfileButton">
                       {p.logoUrl && <img src={p.logoUrl} alt="" />}
                       <strong>{p.company || p.name}</strong>
+                      {p.company && <small>{p.name}</small>}
                     </span>
                     {i === 0 && <b> × </b>}
                   </span>

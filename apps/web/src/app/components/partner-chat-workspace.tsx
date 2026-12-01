@@ -5,6 +5,7 @@ import { ChatCooperation } from './chat-status';
 import {RecommendationButton,RecommendationCard,type MemberRecommendation} from './member-recommendations';
 import '../chat-header-layout.css';
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { getPortalSession, portalRequest } from "../lib/portal-api";
 import { useNetworkAccess } from "./network-shell";
 import {
@@ -74,6 +75,7 @@ function Avatar({ person,companyBadge=true }: { person?: Person;companyBadge?:bo
   );
 }
 export function PartnerChatWorkspace() {
+  const searchParams = useSearchParams();
   const access = useNetworkAccess(),
     networkId = access?.networkId || "";
   const [people, setPeople] = useState<Person[]>([]),
@@ -192,7 +194,7 @@ export function PartnerChatWorkspace() {
   }
   useEffect(() => {
     if (loadedNetwork !== networkId) return;
-    const chatId = new URLSearchParams(window.location.search).get("chat");
+    const chatId = searchParams.get("chat");
     if (chatId && consumed.current !== `${networkId}:chat:${chatId}`) {
       const conversation = items.find((item) => item.id === chatId);
       if (conversation) {
@@ -202,7 +204,7 @@ export function PartnerChatWorkspace() {
       }
       return;
     }
-    const id = new URLSearchParams(window.location.search).get("partner");
+    const id = searchParams.get("partner");
     if (!id || consumed.current === `${networkId}:${id}`) return;
     consumed.current = `${networkId}:${id}`;
     if (id === access?.currentUserId || !people.some((p) => p.userId === id)) {
@@ -210,13 +212,13 @@ export function PartnerChatWorkspace() {
       return;
     }
     choosePerson(id);
-  }, [loadedNetwork, people, items, networkId]);
+  }, [loadedNetwork, people, items, networkId, searchParams]);
   useEffect(() => {
     if (!selected) {
       setThread(null);
       return;
     }
-    let active = true;
+    let active = true, notified = false;
     const load = async () => {
       const token = getPortalSession();
       if (!token || busyRef.current) return;
@@ -235,6 +237,10 @@ export function PartnerChatWorkspace() {
         if (active && version === request.current) {
           autoScroll.current = autoScroll.current || near;
           setThread(value);
+          if (!notified) {
+            notified = true;
+            window.dispatchEvent(new Event('network-notifications-updated'));
+          }
         }
       } catch (error) {
         if (active)

@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { CITY_NETWORKS, cityNetwork, acceptsParticipation, cityBrand, CITY_BRAND } from "./city-networks";
 import { reconcileCityMembers, eligibleCitySource, headquartersCity, networkKind, premiumInCity } from "./city-member-access";
 import {bookingNetwork,contributionPolicy,CONTRIBUTION_MINIMUM,defaultCityContributionSettings} from "./member-contribution";
-import { networkPulse, updatePulse, visibleCooperation, activatePulseOnReply } from './network-pulse';
+import { networkPulse, updatePulse, visibleCooperation, activatePulseOnReply, pulsePeople } from './network-pulse';
 import { createRecommendation, respondRecommendation, recommendationRows, recommendationPulse } from './member-recommendations';
 import {memberPhoto} from './member-photo';
 import { NETWORK_FEATURES, MODULE_FEATURES, featureEnabled, networkFeatures, type NetworkFeature } from './network-features';
@@ -190,12 +190,33 @@ export class NetworksService {
       const network=this.store.networks.get(id);if(!network || network.status!=="active")continue;
       try { for(const item of this.networkNotifications(authorization,id)) {
         const content=this.store.networkContents.get(String(item.data.contentId||""));
-        const page=item.type==='network.recommendation.community'?'':content?.type==="conversation"?`kommunikation?chat=${encodeURIComponent(content.id)}`:content?.type==="event"?`veranstaltungen?event=${encodeURIComponent(content.id)}`:item.data.contentId?"themen":"mitglieder";
+        const connection = item.data.connectionId ? this.store.networkConnections.get(String(item.data.connectionId)) : undefined;
+        const peerId = connection?.senderId === user.id ? connection.recipientId : connection?.senderId;
+        const membershipId = item.data.welcomeMembershipId || item.data.partnerMembershipId;
+        let page='mitglieder';
+        if(connection && peerId && connection.status==='accepted' && featureEnabled(network,'chat')) page=`kommunikation?partner=${encodeURIComponent(peerId)}`;
+        else if(membershipId) page=`mitglieder?profil=${encodeURIComponent(String(membershipId))}${item.data.partnerMembershipId?'&rubrik=offers':''}`;
+        else if(item.type==='network.recommendation.community'||item.data.creditMonths!==undefined) page='';
+        else if(content?.type==='conversation') page=`kommunikation?chat=${encodeURIComponent(content.id)}`;
+        else if(content?.type==='event') page=`veranstaltungen?event=${encodeURIComponent(content.id)}`;
+        else if(item.data.contentId) page=`themen?article=${encodeURIComponent(String(item.data.contentId))}`;
         result.push({...item,network:{id,slug:network.slug,name:network.name},destination:`/portal/netzwerk/${network.slug}/${page}`});
       } }
       catch(error) {if(!(error instanceof ForbiddenException))throw error;}
     }
     return result.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,200);
+  }
+  async readNetworkNotifications(authorization:string|undefined, networkId:string, input:Record<string,unknown>) {
+    this.auth.authenticate(authorization);
+    if (!Array.isArray(input.ids) || !input.ids.length || input.ids.length>200 || input.ids.some(id=>typeof id!=='string'))
+      throw new BadRequestException('Bitte die angezeigten Hinweise auswählen.');
+    const visible = new Map(this.networkNotifications(authorization,networkId).map(n=>[n.id,n]));
+    const ids = [...new Set(input.ids as string[])];
+    if(ids.some(id=>!visible.has(id))) throw new ForbiddenException('Hinweis nicht verfügbar.');
+    const now=new Date().toISOString();
+    for(const id of ids){const notice=this.store.notifications.find(n=>n.id===id)!;notice.readAt ||= now;}
+    await this.store.persist();
+    return {readIds:ids};
   }
   operatorMailStatus(authorization: string | undefined) {
     const user = this.auth.authenticate(authorization);
@@ -4792,7 +4813,12 @@ export class NetworksService {
     this.requireFeature(networkId, "pulse");
     const days = Number(daysValue || 30);
     if (![30,60,90,180].includes(days)) throw new BadRequestException('Ungültiger Zeitraum.');
-    return [...networkPulse(this.store, networkId, days),...(featureEnabled(this.raw(networkId),'recommendations')?recommendationPulse(this.store,networkId,days):[])].sort((a,b)=>b.at.localeCompare(a.at));
+    const connections = featureEnabled(this.raw(networkId),'connections') ? [...this.store.networkConnections.values()]
+      .filter(c=>c.networkId===networkId && c.status==='accepted' && Date.parse(c.updatedAt)>=Date.now()-days*86400000)
+      .map(c=>({id:`connection:${c.id}`,stage:'connection',text:'Eine neue Vernetzung ist entstanden.',at:c.updatedAt,
+        partners:pulsePeople(this.store,{networkId,createdByUserId:c.senderId,data:{participantUserIds:[c.recipientId]}} as never)}))
+      .filter(e=>e.partners.length===2 && e.partners.every(p=>p.active)) : [];
+    return [...networkPulse(this.store, networkId, days),...connections,...(featureEnabled(this.raw(networkId),'recommendations')?recommendationPulse(this.store,networkId,days):[])].sort((a,b)=>b.at.localeCompare(a.at));
   }
   pulseRevenue(authorization: string | undefined, networkId: string) {
     const actor = this.auth.authenticate(authorization);
@@ -5112,7 +5138,7 @@ export class NetworksService {
         notification.data.connectionId === id
       )
         notification.readAt = record.updatedAt;
-    if (record.status === "accepted")
+    if (record.status === "accepted") {
       this.store.notifications.push({
         id: randomUUID(),
         userId: record.senderId,
@@ -5125,6 +5151,8 @@ export class NetworksService {
         readAt: null,
         createdAt: record.updatedAt,
       });
+      this.store.notifications.push({id:randomUUID(),userId:record.recipientId,type:'network.connection.accepted',data:{networkId,connectionId:id,title:`Du bist jetzt mit ${this.store.users.get(record.senderId)?.firstName || 'einem Mitglied'} ${this.store.users.get(record.senderId)?.lastName || ''} vernetzt.`},readAt:record.updatedAt,createdAt:record.updatedAt});
+    }
     return record;
   }
   networkNotifications(authorization: string | undefined, networkId: string) {
@@ -5149,8 +5177,18 @@ export class NetworksService {
             })()),
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .filter((n,index,all)=>!n.data.connectionId || all.findIndex(other=>other.data.connectionId===n.data.connectionId)===index)
       .slice(0, 100)
       .map((notification) => {
+        if(notification.data.connectionId){
+          const connection=this.store.networkConnections.get(String(notification.data.connectionId));
+          if(connection && connection.networkId===networkId && [connection.senderId,connection.recipientId].includes(actor.id)){
+            const peerId=connection.senderId===actor.id?connection.recipientId:connection.senderId;
+            const peer=this.store.users.get(peerId);
+            const member=this.store.networkMemberships.find(m=>m.networkId===networkId&&m.userId===peerId&&m.status==='active');
+            return {...notification,data:{...notification.data,connection:{id:connection.id,status:connection.status,peerId,peerName:peer?`${peer.firstName} ${peer.lastName}`.trim():'Mitglied',membershipId:member?.id,canRespond:connection.status==='pending'&&connection.recipientId===actor.id,canChat:connection.status==='accepted'&&Boolean(member)&&featureEnabled(this.raw(networkId),'chat')}}};
+          }
+        }
         const content = this.store.networkContents.get(
           String(notification.data.contentId || ""),
         );

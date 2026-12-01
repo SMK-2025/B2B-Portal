@@ -289,6 +289,11 @@ export class NetworksController {
   ) {
     return this.networks.connections(auth, id);
   }
+  @Post(':networkId/notifications/read') readNotifications(
+    @Headers('authorization') auth:string|undefined,
+    @Param('networkId') id:string,
+    @Body() body:Record<string,unknown>,
+  ) { return this.networks.readNetworkNotifications(auth,id,body); }
   @Post(":networkId/connections") requestConnection(
     @Headers("authorization") auth: string | undefined,
     @Param("networkId") id: string,

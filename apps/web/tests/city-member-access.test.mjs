@@ -14,9 +14,9 @@ test('cross-network notifications use server-authorized network destinations and
   const notifications=source('network-notifications.tsx');
   assert.match(notifications,/\/networks\/account\/network-inbox/);
   // The current network is redundant; other networks must remain identifiable.
-  assert.match(notifications,/i\.network && i\.network\.id !== access\?\.networkId && <small>\{i\.network\.name\}<\/small>/);
-  assert.match(notifications,/router.push\(i.destination as never\)/);
-  assert.match(notifications,/i.network.name/);
+  assert.match(notifications,/n\.network&&n\.network\.id!==access\?\.networkId&&<small>\{n\.network\.name\}<\/small>/);
+  assert.match(notifications,/router.push\(n.destination as never\)/);
+  assert.match(notifications,/n.network.name/);
   assert.match(source('network-profile-workspace.tsx'),/own\?\.sourceProfileSlug/);
   assert.match(source('network-members-workspace.tsx'),/Premium-Mitglied/);
   assert.match(source('network-dashboard-workspace.tsx'),/member.premium/);

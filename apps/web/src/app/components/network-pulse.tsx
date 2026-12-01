@@ -93,24 +93,27 @@ export function NetworkPulse() {
           <p role="status">{error}</p>
         ) : entries.length ? (
           entries.map((item) => (
-            <article key={item.id}>
-              <span className="pulseBadge">{labels[item.stage]}</span>
-              <div className="pulsePartners">
+            <article key={item.id} className="pulseEntry">
+              <div className="pulseEntryMeta">
+                <span className="pulseBadge">{labels[item.stage] || 'Netzwerk-Aktivität'}</span>
+                <time dateTime={item.at}>
+                  {new Date(item.at).toLocaleDateString("de-DE", {timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})}
+                </time>
+              </div>
+              <div className="pulseMemberPair" aria-label="Beteiligte Mitglieder">
                 {item.partners.map((p, i) => (
-                  <span key={i}>
-                    <span className="pulseProfileButton">
-                      {p.logoUrl && <img src={p.logoUrl} alt="" />}
-                      <strong>{p.company || p.name}</strong>
-                      {p.company && <small>{p.name}</small>}
+                  <div className="pulseMember" key={p.membershipId || i}>
+                    <span className="pulseMemberLogo" aria-hidden="true">
+                      {p.logoUrl ? <img src={p.logoUrl} alt="" loading="lazy"/> : <span>{(p.company || p.name || 'M').slice(0,1).toUpperCase()}</span>}
                     </span>
-                    {i === 0 && <b> × </b>}
-                  </span>
+                    <span className="pulseMemberCopy">
+                      <strong>{p.company || p.name}</strong>
+                      {p.company && p.name && <span>{p.name}</span>}
+                    </span>
+                  </div>
                 ))}
               </div>
-              {item.text && <p>{item.text}</p>}
-              <time dateTime={item.at}>
-                {new Date(item.at).toLocaleDateString("de-DE")}
-              </time>
+              {item.text && <p className="pulseEntryText">{item.text}</p>}
             </article>
           ))
         ) : (

@@ -56,32 +56,20 @@
   font-weight: 700;
   color: var(--network-accent, #5260da);
 }
-.pulsePartners {
-  margin: 14px 0;
-  font-size: 16px;
-}
-.pulsePartners span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.pulsePartners img {
-  width: 36px;
-  height: 32px;
-  object-fit: contain;
-}
-.pulseProfileButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-}
+.networkPortal .networkPulse .pulseEntry{display:grid;align-content:start;gap:14px;min-width:0;margin:0;padding:16px;border:1px solid #e0e6ec;border-left:3px solid var(--network-accent,#5260da);border-radius:12px;background:#fff;container-type:inline-size}
+.pulseEntryMeta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;min-width:0}
+.networkPortal .pulseEntry .pulseBadge{display:inline-flex;padding:5px 9px;border-radius:6px;background:var(--network-soft,#eef2f6);font-size:12px!important;font-weight:600;line-height:1.35;color:var(--network-accent,#5260da)}
+.networkPortal .pulseEntryMeta time{flex-shrink:0;font-size:12px!important;line-height:1.4;color:#657586}
+.pulseMemberPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:12px;min-width:0}
+.pulseMember{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:10px;min-width:0;min-height:76px;padding:10px;background:#f6f8fa;border:1px solid #e8edf1;border-radius:9px}
+.pulseMemberLogo{display:grid;place-items:center;width:52px;height:52px;min-width:52px;overflow:hidden;border:1px solid #e8edf1;border-radius:8px;background:#fff;color:#5d7181;font-size:20px}
+.pulseMemberLogo>img{display:block;width:44px;height:36px;max-width:44px;max-height:36px;object-fit:contain}
+.pulseMemberCopy{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;overflow-wrap:anywhere;text-align:left}
+.networkPortal .pulseEntry .pulseMemberCopy>strong{display:block;font-size:15px!important;font-weight:600;line-height:1.35!important;color:#233c4d}
+.networkPortal .pulseEntry .pulseMemberCopy>span{display:block;font-size:13px!important;font-weight:400;line-height:1.4;color:#657586}
+.networkPortal .pulseEntry .pulseEntryText{margin:0;padding-top:12px;border-top:1px solid #edf0f3;font-size:14px!important;font-weight:400;line-height:1.5;color:#536879;overflow-wrap:anywhere}
+@media(max-width:600px){.pulseMemberPair{grid-template-columns:minmax(0,1fr);gap:8px}.networkPortal .networkPulse .pulseEntry{padding:12px;gap:12px}.pulseMember{min-height:72px}}
+@container(max-width:440px){.pulseMemberPair{grid-template-columns:minmax(0,1fr);gap:8px}}
 .pulseEditor input[type="number"] {
   display: block;
   padding: 10px;
@@ -396,7 +384,7 @@
 .networkPortal .loungePulseMembersRow>.networkCard>.dashboardTileHeading>div{min-width:0}
 .networkPortal .loungePulseMembersRow>.networkCard>.dashboardTileHeading h2{margin:0;font-size:21px!important;font-weight:600;line-height:1.35;color:var(--network-accent,#213b4f)}
 .networkPortal .loungePulseMembersRow>.networkCard>.dashboardTileHeading p{margin:6px 0 0;font-size:15px!important;line-height:1.5;color:#657587}
-.networkPortal .loungePulseMembersRow>.networkPulse>.pulseTimeline{margin:0;padding:24px;box-sizing:border-box;max-height:230px}
+.networkPortal .loungePulseMembersRow>.networkPulse>.pulseTimeline{margin:0;padding:16px;box-sizing:border-box;max-height:300px}
 .networkPortal .loungePulseMembersRow>.networkPulse>small{display:block;padding:0 24px 24px}
 @media(max-width:480px){.networkPortal .loungePulseMembersRow>.networkCard>.dashboardTileHeading{padding:18px 16px!important;gap:10px}.networkPortal .loungePulseMembersRow>.networkCard>.dashboardTileHeading h2{font-size:19px!important}.networkPortal .loungePulseMembersRow>.networkCard>.dashboardTileHeading p{font-size:14px!important}.dashboardTileHeading label{min-width:96px}}
 .loungePulseMembersRow .pulseTimeline {
@@ -408,14 +396,6 @@
 .loungePulseMembersRow .pulseTimeline article {
   padding: 12px;
   margin: 10px 0;
-}
-.pulsePartners .pulseProfileButton {
-  cursor: default;
-  border: 0;
-  background: transparent;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .networkPortal .loungeGrid > .bundesligaHomeCard {
   grid-column: 1/-1;

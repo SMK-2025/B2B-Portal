@@ -27,7 +27,7 @@ export function NetworkSolutionPage({content}:{content:SolutionContent}) {
   const audience = targetAudiences[["economy","associations","sport","franchise","location","club","ecosystem"].indexOf(tone)];
   const invitation = solutionInvitations[tone];
   const resultTitle:Record<string,string>={economy:"Vorhandene Kompetenzen werden zu konkreten Gesprächsanlässen.",associations:"Verbandswissen bleibt erreichbar. Beteiligung wird einfacher.",sport:"Die Partnerschaft bleibt auch nach dem Spieltag präsent."};
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://b2b-matching.de").replace(/\/$/, "");
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://unternehmer-netzwerke.de").replace(/\/$/, "");
   const breadcrumbs = {"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[{name:"Startseite",item:base},{name:"Lösungen für Netzwerke",item:`${base}/loesungen`},{name:audience.label,item:`${base}${audience.href}`}].map((item,index)=>({"@type":"ListItem",position:index+1,...item}))};
   return <main className={`v2 publicSite solutionPage solutionTone-${tone}`}><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema)}}/><SiteHeader/>
     <section className="subHero solutionHero"><div><span>{content.eyebrow}</span><h1>{content.title}</h1><p>{content.lead}</p><div><a className="v2Button" href="mailto:service@b2b-matching.de?subject=Partnerportal%20anfragen">Partnerportal anfragen →</a><Link className="v2Button outline" href={'/funktionen' as never}>Funktionen ansehen</Link></div></div><aside aria-hidden="true"><b>Ihr Netzwerk</b><span>Mitglieder</span><span>Kommunikation</span><span>Veranstaltungen</span><span>Zusammenarbeit</span></aside></section>

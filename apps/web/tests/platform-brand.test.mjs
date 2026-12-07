@@ -7,9 +7,9 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('approved butterfly symbol remains unchanged when reflowing the wordmark',()=>{
  assert.equal(createHash('sha256').update(read('public/icons/unternehmer-netzwerke-symbol.svg')).digest('hex'),'96d6ceac01b4f08685410b1132d6b739b69b7720c4ca2f0f1cd63f335aca1c20');
 });
-test('new platform identity only changes display copy, not existing URLs and addresses',()=>{
+test('brand formatter preserves historic URLs and addresses while metadata uses the migrated domain',()=>{
  assert.equal(platformBrandText('B2B Matching https://b2b-matching.de/anmelden service@b2b-matching.de'),'unternehmer-netzwerke.de https://b2b-matching.de/anmelden service@b2b-matching.de');
- assert.match(read('src/app/layout.tsx'),/https:\/\/b2b-matching\.de/);
+ assert.match(read('src/app/layout.tsx'),/https:\/\/unternehmer-netzwerke\.de/);
  assert.match(read('src/app/components/marketing-analytics.tsx'),/event:"b2b_page_view"/);
  assert.match(read('src/app/components/network-exchange-workspace.tsx'),/B2B Matching/);
  assert.match(read('src/app/agb/stand-2026-11-03/page.tsx'),/B2B-Matching/);

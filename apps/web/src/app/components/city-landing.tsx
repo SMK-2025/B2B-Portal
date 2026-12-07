@@ -108,7 +108,7 @@ export function CityLanding({
       "Ja. Texte, Bilder und Kontaktdaten können Sie jederzeit überarbeiten. Auch den von PagePilot AI erstellten Entwurf prüfen und bearbeiten Sie selbst.",
     ],
   ];
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://b2b-matching.de";
+  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://unternehmer-netzwerke.de";
   const structured = {
     "@context": "https://schema.org",
     "@graph": [

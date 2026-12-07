@@ -8,7 +8,7 @@ import {activeCityNetworks} from "../lib/active-city-networks";
 import type {CityMembershipOffer} from "./leverkusen-offer";
 import photos from "../lib/city-photos.json";
 
-const base="https://b2b-matching.de";
+const base=(process.env.NEXT_PUBLIC_SITE_URL || "https://unternehmer-netzwerke.de").replace(/\/$/, "");
 export function publishedMetadata(key?:string):Metadata {
   const city=CITY_NETWORKS.find(c=>c.key===key),page=key&&Object.hasOwn(MARKETING_PAGES,key)?MARKETING_PAGES[key as MarketingPageKey]:null;
   const path=city?.route || (key?`/${key}`:"/");

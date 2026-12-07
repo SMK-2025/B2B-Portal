@@ -13,7 +13,7 @@ import { shareImage } from "./components/public-metadata";
 import { PublicNavigation } from "./components/public-navigation";
 import { MailingAttributionBridge } from "./components/mailing-attribution-bridge";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://b2b-matching.de";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://unternehmer-netzwerke.de";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

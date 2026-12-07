@@ -31,7 +31,7 @@ export function MarketingAnalytics() {
         for(const item of document.cookie.split(";")) {
           const name=item.trim().split("=")[0];
           if(!/^_ga(?:_|$)|^_gid$|^_gat/.test(name)) continue;
-          for(const domain of ["",location.hostname,".b2b-matching.de"])
+          for(const domain of ["",location.hostname,".unternehmer-netzwerke.de",".b2b-matching.de"])
             document.cookie=`${name}=; Max-Age=0; Path=/;${domain?` Domain=${domain};`:""} SameSite=Lax; Secure`;
         }
         lastPage.current="";return;
@@ -46,7 +46,7 @@ export function MarketingAnalytics() {
       window.gtag("consent","update",{analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
       if(lastPage.current!==path && active){
         // Never send the browser's full URL, query strings, page titles or account data.
-        window.dataLayer.push({event:"b2b_page_view",page_location:`https://b2b-matching.de${path}`,page_path:path,page_title:path==="/"?"unternehmer-netzwerke.de":path.slice(1),ga_measurement_id:GA_ID});
+        window.dataLayer.push({event:"b2b_page_view",page_location:`${location.origin}${path}`,page_path:path,page_title:path==="/"?"unternehmer-netzwerke.de":path.slice(1),ga_measurement_id:GA_ID});
         lastPage.current=path!;
       }
     }
@@ -59,6 +59,6 @@ export function trackMembershipStart(network:string) {
   try {
     const path=publicAnalyticsPath(location.pathname);
     if(!path || !parseConsent(localStorage.getItem(CONSENT_KEY))?.statistics || !document.getElementById("b2b-gtm") || !/^unternehmernetzwerk[a-z]+$/.test(network))return;
-    window.dataLayer?.push({event:"b2b_conversion",ga_event_name:"membership_start",page_location:`https://b2b-matching.de${path}`,page_path:path,page_title:path.slice(1),network_slug:network});
+    window.dataLayer?.push({event:"b2b_conversion",ga_event_name:"membership_start",page_location:`${location.origin}${path}`,page_path:path,page_title:path.slice(1),network_slug:network});
   }catch{}
 }

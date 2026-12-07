@@ -69,7 +69,7 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
     await readFile(join(__dirname, data.issuedOn >= "2026-12-07" ? "../../assets/unternehmer-netzwerke-logo.png" : "../../assets/b2b-logo.png")),
   );
   page.drawRectangle({ x: 0, y: 835, width: 596, height: 7, color: accent });
-  page.drawImage(logo, { x: 42, y: 754, width: 216, height: data.issuedOn >= "2026-12-07" ? 26 : 54 });
+  page.drawImage(logo, { x: 42, y: 754, width: 216, height: 216 * logo.height / logo.width });
   write("RECHNUNG", 553, 789, 13, true, true);
   write("Digitales Netzwerkpartner-Portal", 553, 768, 9, false, true);
   write("Tel.: 0214/330140-60", 553, 711, 9, false, true);

@@ -8,18 +8,26 @@ const publicDir = path.join(root, 'apps/web/public');
 const font = fontkit.create(fs.readFileSync(path.join(publicDir, 'fonts/inter/InterVariable.woff2')));
 const navy = '#17263C', accent = '#536BDB';
 const symbol = `<g fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path stroke="${accent}" d="M53 29 L72 9 Q78 3 87 5 Q101 8 101 23 Q101 37 85 43 Q101 48 101 62 Q101 78 86 81 Q77 83 71 76 L47 51"/><path stroke="${navy}" d="M53 57 L32 77 Q26 83 17 81 Q3 78 3 63 Q3 49 19 43 Q3 38 3 24 Q3 8 18 5 Q27 3 33 10 L57 35"/></g>`;
-let x = 132;
 let letters = '';
-for (const [text, color, strong] of [['unternehmer', navy, true], ['-netzwerke', navy, false], ['.de', accent, false]]) {
-  const run = font.layout(text);
-  const scale = 45 / font.unitsPerEm;
-  for (let i=0;i<run.glyphs.length;i++) {
-    const p = run.positions[i];
-    letters += `<path transform="translate(${x + p.xOffset*scale} ${61-p.yOffset*scale}) scale(${scale} ${-scale})" d="${run.glyphs[i].path.toSVG()}" fill="${color}"${strong ? ` stroke="${color}" stroke-width="90" stroke-linejoin="round"` : ''}/>`;
-    x += p.xAdvance * scale;
+let right = 0;
+for (const [label, baseline, runs] of [
+  ['unternehmer-',45,[['unternehmer',navy,true],['-',navy,false]]],
+  ['netzwerke.de',93,[['netzwerke',navy,false],['.de',accent,false]]],
+]) {
+  let x=132;
+  letters+=`<g data-brand-line="${label}">`;
+  for (const [text,color,strong] of runs) {
+    const run=font.layout(text), scale=45/font.unitsPerEm;
+    for(let i=0;i<run.glyphs.length;i++) {
+      const p=run.positions[i];
+      letters+=`<path transform="translate(${x+p.xOffset*scale} ${baseline-p.yOffset*scale}) scale(${scale} ${-scale})" d="${run.glyphs[i].path.toSVG()}" fill="${color}"${strong?` stroke="${color}" stroke-width="90" stroke-linejoin="round"`:''}/>`;
+      x+=p.xAdvance*scale;
+    }
   }
+  letters+='</g>';
+  right=Math.max(right,x);
 }
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(x+4)}" height="88" viewBox="0 0 ${Math.ceil(x+4)} 88"><title>unternehmer-netzwerke.de</title><g transform="translate(7 1) scale(.93)">${symbol}</g>${letters}</svg>`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(right+4)}" height="108" viewBox="0 0 ${Math.ceil(right+4)} 108"><title>unternehmer-netzwerke.de</title><g transform="translate(7 13) scale(.93)">${symbol}</g>${letters}</svg>`;
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-12 -21 128 128"><title>Unternehmer-Netzwerke</title>${symbol}</svg>`;
 async function main() {
   fs.writeFileSync(path.join(publicDir,'images/unternehmer-netzwerke-logo.svg'),svg);

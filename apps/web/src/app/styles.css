@@ -923,8 +923,9 @@ form details label.billingInlineChoice input[type=checkbox]{width:18px;height:18
 /* Bounded member directory pages, shared by all network brands. */
 .networkDirectoryPagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:14px;padding:20px;}
 /* Platform wordmark only: tenant colors, content and page layouts stay untouched. */
-.v2Header .v2Logo{width:280px!important;flex-basis:280px}
-.v2Footer .v2Logo{width:280px!important;background:#fff}
+.v2Header .v2Logo{width:220px!important;flex-basis:220px;height:56px}
+.v2Logo img{max-height:56px}
+.v2Footer .v2Logo{width:220px!important;background:#fff;height:auto;min-height:64px}
 .portalBrand img{background:#fff;border-radius:6px;padding:7px;width:100%;height:auto;object-fit:contain}
-@media(max-width:820px){.v2Header .v2Logo{width:250px!important;flex-basis:250px}}
-@media(max-width:380px){.v2Header .v2Logo{width:225px!important;flex-basis:225px}}
+@media(max-width:820px){.v2Header .v2Logo{width:200px!important;flex-basis:200px;height:52px}}
+@media(max-width:380px){.v2Header .v2Logo{width:190px!important;flex-basis:190px}}

@@ -283,15 +283,6 @@ function Hero({ city, prefix }: { city?: City; prefix: string }) {
             ? "Unternehmen und Leistungen entdecken, im Mitglieder-Chat sprechen, Angebote teilen und Zusammenarbeit auf den Weg bringen – dann, wenn es in Ihren Alltag passt."
             : "Lernen Sie Unternehmen kennen, knüpfen Sie neue Geschäftskontakte und tauschen Sie sich direkt mit anderen Mitgliedern aus."}
         </p>
-        {!city && (
-          <p className="cm-hero-description">
-            <strong>Was ist Ihnen ein guter Kontakt wert?</strong>
-            <br />
-            Ihr Stadtnetzwerk ab 9,90 € netto pro Monat – entdecken Sie jetzt Ihr Unternehmernetzwerk.
-            <br />
-            <small>Bei zwölf Monaten Laufzeit.</small>
-          </p>
-        )}
         <div className="cm-actions">
           <Link className="cm-button" href={(city ? "#mitgliedschaft" : registration) as never}>
             {city ? "Mitglied werden" : "Stadtnetzwerk entdecken"}

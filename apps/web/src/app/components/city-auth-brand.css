@@ -18,13 +18,13 @@
 }
 .cityNetworkAuth .networkAuthHeader img,
 .cityNetworkAuth > header img {
-  width: 260px;
+  width: 220px;
   height: auto;
-  max-height: 48px;
+  max-height: 64px;
   object-fit: contain;
 }
 .cityNetworkAuth .networkAuthHeader.networkAuthHeaderSimple > a > img {
-  width: 260px;
+  width: 220px;
 }
 .cityNetworkAuth .primary {
   background: var(--auth-primary, #536bdb) !important;
@@ -48,11 +48,11 @@
   .cityNetworkAuth .networkAuthHeader b { font-size: 15px; }
   .cityNetworkAuth .networkAuthHeader img,
   .cityNetworkAuth > header img {
-    width: min(230px, calc(100vw - 64px));
+    width: min(200px, calc(100vw - 64px));
   }
 }
 @media (max-width: 620px) {
   .cityNetworkAuth .networkAuthHeader.networkAuthHeaderSimple > a > img {
-    width: min(230px, calc(100vw - 64px));
+    width: min(200px, calc(100vw - 64px));
   }
 }

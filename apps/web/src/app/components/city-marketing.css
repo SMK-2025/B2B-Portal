@@ -89,7 +89,7 @@
   padding: 20px max(24px, calc((100vw - 1280px) / 2));
 }
 .cm-header img {
-  width: 280px;
+  width: 220px;
   height: auto;
   display: block;
 }
@@ -1084,7 +1084,7 @@
     gap: 16px;
   }
   .cm-header img {
-    width: 250px;
+    width: 220px;
   }
   .cm-hero {
     min-height: 710px;
@@ -1113,7 +1113,7 @@
     padding: 12px 20px;
   }
   .cm-header img {
-    width: min(250px, calc(100vw - 100px));
+    width: min(200px, calc(100vw - 100px));
   }
   .cm-header-actions {
     display: grid;

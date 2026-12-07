@@ -7,7 +7,7 @@ test('rebrand notice is limited to the public homepage and preserves access mess
  assert.match(read('page.tsx'),/<RebrandAnnouncement/);
  assert.doesNotMatch(read('layout.tsx'),/RebrandAnnouncement/);
  assert.match(code,/Aus B2B-Matching\.de wird/);
- assert.match(code,/Bestehendes Konto, Profile und Passwort bleiben erhalten/);
+ assert.match(code,/Ihr Konto, Ihr Passwort und Ihre Unternehmensseite ziehen mit/);
  assert.match(code,/unternehmer-netzwerke-symbol\.svg/);
 });
 test('notice waits for privacy choice, remembers dismissal and supports native keyboard closing',()=>{

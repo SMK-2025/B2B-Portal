@@ -49,21 +49,16 @@ export function RebrandAnnouncement(){
     <div className={styles.content}>
       <button className={styles.close} onClick={dismiss} aria-label="Hinweis schließen" autoFocus><span aria-hidden="true">×</span></button>
       <div className={styles.stage}>
-        <div className={styles.halo} aria-hidden="true"/>
-        <span className={styles.orbitOne} aria-hidden="true">Regional.</span>
-        <span className={styles.orbitTwo} aria-hidden="true">Bundesweit.</span>
-        <img className={styles.symbol} src="/icons/unternehmer-netzwerke-symbol.svg" width="84" height="84" alt=""/>
+        <div className={styles.topline}><span className={styles.symbolPlate}><img className={styles.symbol} src="/icons/unternehmer-netzwerke-symbol.svg" width="52" height="52" alt=""/></span><span>UNSER NAME ÄNDERT SICH.<br/>IHRE VERBINDUNGEN BLEIBEN.</span></div>
         <p className={styles.previous}>Aus B2B-Matching.de wird</p>
+        <span className={styles.formerName} aria-hidden="true">B2B-Matching.de</span>
         <h2 id="rebrand-title" className={styles.wordmark}><strong>unternehmer-</strong><span>netzwerke.de</span></h2>
-        <span className={styles.sparkOne} aria-hidden="true"/><span className={styles.sparkTwo} aria-hidden="true"/>
+        <div className={styles.launchLine} aria-hidden="true"/>
       </div>
       <div className={styles.body}>
-        <p className={styles.eyebrow}>Neuer Name. Gleiche Verbindung.</p>
-        <p className={styles.headline}>Mehr Netzwerk.<br/>Schon im Namen.</p>
-        <p id="rebrand-description" className={styles.description}>Ein Name, der zeigt, worum es geht: Unternehmen verbinden. Kontakte knüpfen. Gemeinsam mehr möglich machen.</p>
-        <div className={styles.reassurance}><span aria-hidden="true">✓</span><p>Ihr Zugang bleibt. Ihr Netzwerk auch.<small>Bestehendes Konto, Profile und Passwort bleiben erhalten. Auf der neuen Domain bitte einmal neu anmelden.</small></p></div>
-        <div className={styles.actions}><button onClick={dismiss}>Neuen Auftritt entdecken</button><a href="/anmelden" onClick={dismiss}>Zu meinem Netzwerk</a></div>
-        <p className={styles.footnote}>Regional oder bundesweit. Schön, dass Sie dabei sind.</p>
+        <p className={styles.headline}>Neuer Name.<br/>Neues Portal.<br/><span>Noch mehr Netzwerke.</span></p>
+        <p id="rebrand-description" className={styles.description}>Sie sind schon dabei. Ihr Konto, Ihr Passwort und Ihre Unternehmensseite ziehen mit. Melden Sie sich einfach wie gewohnt an.</p>
+        <div className={styles.actions}><a href="/anmelden" onClick={dismiss}>Mein Netzwerk öffnen</a><button onClick={dismiss}>Erst einmal umschauen</button></div>
       </div>
     </div>
   </dialog>;

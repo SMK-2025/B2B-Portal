@@ -11,13 +11,13 @@ const symbol = `<g fill="none" stroke-width="12" stroke-linecap="round" stroke-l
 let letters = '';
 let right = 0;
 for (const [label, baseline, runs] of [
-  ['unternehmer-',45,[['unternehmer',navy,true],['-',navy,false]]],
-  ['netzwerke.de',93,[['netzwerke',navy,false],['.de',accent,false]]],
+  ['unternehmer-',47,[['unternehmer',navy,true],['-',navy,false]]],
+  ['netzwerke.de',89,[['netzwerke',navy,false],['.de',accent,false]]],
 ]) {
   let x=132;
   letters+=`<g data-brand-line="${label}">`;
   for (const [text,color,strong] of runs) {
-    const run=font.layout(text), scale=45/font.unitsPerEm;
+    const run=font.layout(text), scale=40/font.unitsPerEm;
     for(let i=0;i<run.glyphs.length;i++) {
       const p=run.positions[i];
       letters+=`<path transform="translate(${x+p.xOffset*scale} ${baseline-p.yOffset*scale}) scale(${scale} ${-scale})" d="${run.glyphs[i].path.toSVG()}" fill="${color}"${strong?` stroke="${color}" stroke-width="90" stroke-linejoin="round"`:''}/>`;
@@ -27,7 +27,9 @@ for (const [label, baseline, runs] of [
   letters+='</g>';
   right=Math.max(right,x);
 }
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(right+4)}" height="108" viewBox="0 0 ${Math.ceil(right+4)} 108"><title>unternehmer-netzwerke.de</title><g transform="translate(7 13) scale(.93)">${symbol}</g>${letters}</svg>`;
+// Keep the canvas fixed so reducing the type never enlarges the butterfly.
+const width=Math.max(431,Math.ceil(right+4));
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="108" viewBox="0 0 ${width} 108"><title>unternehmer-netzwerke.de</title><g transform="translate(7 13) scale(.93)">${symbol}</g>${letters}</svg>`;
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-12 -21 128 128"><title>Unternehmer-Netzwerke</title>${symbol}</svg>`;
 async function main() {
   fs.writeFileSync(path.join(publicDir,'images/unternehmer-netzwerke-logo.svg'),svg);

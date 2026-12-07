@@ -8,7 +8,7 @@ wie unkompliziert wünschen Sie sich Business-Netzwerken?
 
 Auch zwischen geplanten und durchgetakteten Veranstaltungen, mitten im Arbeitsalltag. Immer dann, wenn Zeit fürs Netzwerken ist und es zeitlich zu Ihnen passt – nicht nach vorgegebenen Terminen. Nicht nur beim Business-Frühstück. Auch nicht nur auf einer After-Work-Party. Nein. Immer dann, wenn es ein konkretes Thema gibt, wenn Sie Angebote und Leistungen suchen, für die Sie ein Partnerunternehmen benötigen. Und wenn es mal wirklich eilt und ein Auftrag winkt, dann sollten Sie nicht erst suchen müssen, sondern Ihrem Kunden sagen können: „Kein Problem, kriegen wir hin.“
 
-Dafür gibt es das {{networkName}}! Kernkompetenz: B2B-Matching. Online-Netzwerken, so einfach wie Kundenverträge unterschreiben. Registrieren, einloggen, Unternehmen, Leistungen und Angebote entdecken, Vernetzungsanfragen senden und den integrierten Mitglieder-Chat nutzen, um eine Nachricht zu schreiben. Vielleicht finden Sie genau die Unterstützung, die Sie gerade suchen – nur drei Straßen weiter. In wenigen Minuten zum neuen Kontakt. Hört sich zu gut an? Funktioniert auch genau so!
+Dafür gibt es das {{networkName}}! Unser Ziel: Unternehmen miteinander vernetzen. Online-Netzwerken, so einfach wie Kundenverträge unterschreiben. Registrieren, einloggen, Unternehmen, Leistungen und Angebote entdecken, Vernetzungsanfragen senden und den integrierten Mitglieder-Chat nutzen, um eine Nachricht zu schreiben. Vielleicht finden Sie genau die Unterstützung, die Sie gerade suchen – nur drei Straßen weiter. In wenigen Minuten zum neuen Kontakt. Hört sich zu gut an? Funktioniert auch genau so!
 
 Mit Ihrer eigenen Unternehmensseite zeigen Sie, was Sie anbieten und wobei Sie anderen Unternehmen helfen können. Mit kurzen Stichpunkten werden Sie gefunden und Sie finden ebenso passende Unternehmen und deren Leistungen und Produkte. Im Unternehmer-Chat kommen Sie direkt miteinander ins Gespräch. Ob ein neuer Auftrag, eine gemeinsame Aktion oder ein hilfreicher Kontakt: Alles beginnt damit, voneinander zu wissen. Und mit einem kleinen Scan mit Ihrer Smartphone-Kamera speichern Sie den neuen Kontakt direkt ab.
 
@@ -42,8 +42,12 @@ export function cityFromNetwork(name: string) {
   );
 }
 
+export function mailingBrandText(text: string): string {
+  return platformBrandText(text.replace(/Kernkompetenz:\s*B2B[ -]Matching\./gi, "Unser Ziel: Unternehmen miteinander vernetzen."));
+}
+
 export function personalizeMail(text: string, values: Record<string, string>) {
-  return platformBrandText(text)
+  return mailingBrandText(text)
     .replace(
       /\{\{(firstName|lastName|company|networkName|city|launchOffer)\}\}/g,
       (_, key: string) => values[key] || "",
@@ -78,7 +82,7 @@ export function renderMailingTemplate(input: TemplateInput) {
       ? "#111111"
       : "#ffffff";
   const logoWidth = /(?:unternehmer-netzwerke-logo|b2b-matching-logo)/.test(input.logo) ? 240 : 150;
-  const paragraphs = platformBrandText(input.body)
+  const paragraphs = mailingBrandText(input.body)
     .split(/\r?\n\s*\r?\n/)
     .map(
       (p, i) =>

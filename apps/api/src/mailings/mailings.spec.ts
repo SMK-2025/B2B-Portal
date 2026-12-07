@@ -85,6 +85,25 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 describe("owner mailing system", () => {
+  it("normalizes new and legacy editor copy without changing historical delivery data", () => {
+    const s=setup();
+    const id=s.service.saveCampaign("owner",s.a.id,{
+      name:"Markenwechsel",subject:"B2B-Matching.de Einladung",
+      body:"Kernkompetenz: B2B-Matching. Willkommen bei B2B Matching im Netzwerk.",
+    }).id;
+    const stored=s.store.mailingCampaigns.get(id)!;
+    expect(stored.subject).toBe("unternehmer-netzwerke.de Einladung");
+    expect(stored.body).not.toMatch(/B2B[ -]Matching/i);
+    stored.subject="B2B Matching Einladung";
+    stored.body="Kernkompetenz: B2B-Matching. Ein älterer gespeicherter Entwurf.";
+    const deliveries=stored.deliveries;
+    const revision=stored.revision;
+    const campaign=s.service.list("owner",s.a.id).campaigns.find(c=>c.id===id)!;
+    expect(campaign.subject).toBe("unternehmer-netzwerke.de Einladung");
+    expect(campaign.body).not.toMatch(/B2B[ -]Matching/i);
+    expect(stored.deliveries).toBe(deliveries);
+    expect(stored.revision).toBe(revision);
+  });
   it("keeps two 500-contact imports separate instead of addressing all 998 permitted contacts", () => {
     const s = setup();
     const first = s.service.importLeads("owner", s.a.id, {

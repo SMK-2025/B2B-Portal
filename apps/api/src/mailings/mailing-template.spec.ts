@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   cityFromNetwork,
+  mailingBrandText,
   personalizeMail,
   renderMailingTemplate,
   STORY_BODY,
 } from "./mailing-template";
 describe("personal letter template", () => {
+  it("removes every old brand mention from mailing copy including the former matching exception", () => {
+    const text="Kernkompetenz: B2B-Matching. B2B Matching und B2B-Matching.de für {{company}}";
+    const branded=mailingBrandText(text);
+    expect(branded).not.toMatch(/B2B[ -]Matching/i);
+    expect(branded).toContain("Unser Ziel: Unternehmen miteinander vernetzen.");
+    expect(branded).toContain("unternehmer-netzwerke.de");
+    expect(personalizeMail(text,{company:"Beispiel"})).toContain("Beispiel");
+    expect(STORY_BODY).not.toMatch(/B2B[ -]Matching/i);
+    expect(mailingBrandText(branded)).toBe(branded);
+    expect(mailingBrandText("https://b2b-matching.de/anmelden?token=abc service@b2b-matching.de")).toBe("https://b2b-matching.de/anmelden?token=abc service@b2b-matching.de");
+  });
   it("keeps measurement intact without a technical footer paragraph and retains privacy and opt-out links", () => {
     const html = renderMailingTemplate({ body: "Einladung", networkName: "Köln", color: "#c8102e",
       logo: "https://example.de/logo.png", web: "https://example.de",

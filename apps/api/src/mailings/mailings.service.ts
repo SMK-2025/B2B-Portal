@@ -19,6 +19,7 @@ import {
   STORY_BODY,
   STORY_SUBJECT,
   cityFromNetwork,
+  mailingBrandText,
   personalizeMail,
   plainMail,
   renderMailingTemplate,
@@ -195,8 +196,8 @@ export class MailingsService implements OnModuleInit, OnModuleDestroy {
           id: c.id,
           recipientListId: this.campaignListId(c) || "",
           name: c.name,
-          subject: c.subject,
-          body: c.body,
+          subject: mailingBrandText(c.subject),
+          body: mailingBrandText(c.body),
           revision: c.revision,
           createdAt: c.createdAt,
           locked: this.sending.has(c.id),
@@ -396,11 +397,11 @@ export class MailingsService implements OnModuleInit, OnModuleDestroy {
         deliveries: {},
       };
     const name = requiredText(input.name, "Mailingname", 3, 150);
-    const subject = requiredText(input.subject, "Betreff", 3, 180).replace(
+    const subject = mailingBrandText(requiredText(input.subject, "Betreff", 3, 180)).replace(
       /[\r\n]/g,
       " ",
     );
-    const body = requiredText(input.body, "Mailtext", 30, 15000);
+    const body = mailingBrandText(requiredText(input.body, "Mailtext", 30, 15000));
     const lists = this.lists(networkId);
     const requestedList =
       input.recipientListId === undefined

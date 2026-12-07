@@ -39,6 +39,7 @@ export function MemberAnnualRegistrationFields({
   onContinue,
   priceOnly = false,
   hidePrice = false,
+  compact = false,
   onPaymentModel,
   onFreeStart,
 }: {
@@ -48,6 +49,7 @@ export function MemberAnnualRegistrationFields({
   onContinue?: () => void;
   priceOnly?: boolean;
   hidePrice?: boolean;
+  compact?: boolean;
   onPaymentModel?: (model: "individual" | "network") => void;
   onFreeStart?: (free:boolean)=>void;
 }) {
@@ -153,7 +155,7 @@ export function MemberAnnualRegistrationFields({
     if(priceOnly) return <div><h2>Dein Startvorteil: {months} Monate kostenlos</h2><p>Als eines der ersten {quote.launchPromotion.limit} Mitglieder kannst du Unternehmen entdecken, Partner finden und neue Kontakte knüpfen.</p></div>;
     if(summaryOnly) return <><LaunchPromotionNotice promotion={quote.launchPromotion} monthlyNetCents={quote.monthlyNetCents}/>{onContinue && <button type="button" className="primary full" onClick={onContinue}>Weiter · Zugang erstellen</button>}</>;
     return <>
-      {!hidePrice && <LaunchPromotionNotice promotion={quote.launchPromotion} monthlyNetCents={quote.monthlyNetCents}/>}
+      {(!hidePrice||compact) && <LaunchPromotionNotice promotion={quote.launchPromotion} monthlyNetCents={quote.monthlyNetCents}/>}
       <input type="hidden" name="launchPromotionAccepted" value={quote.launchPromotion.version}/>
       <input type="hidden" name="acceptedBillingVersion" value={quote.billing?.version || ""}/>
       <input type="hidden" name="acceptedMonthlyNetCents" value={quote.monthlyNetCents}/>
@@ -234,7 +236,7 @@ export function MemberAnnualRegistrationFields({
         )}
       </div>
     );
-  const price = (
+  const fullPrice = (
     <div className="full pricingClarity">
       {quote.cityNetworks && !priceOnly && quote.networkSlug && <CityNetworkSelection networks={quote.cityNetworks} selected={selectedCities} primary={quote.networkSlug} onChange={chooseCities} disabled={selectionLoading}/>}
       {quote.cityPackage && <p><strong>{quote.cityPackage.nationwide?"Bundesweiter Zugang zu allen Stadtnetzwerken":`Gebuchte Stadtnetzwerke: ${quote.cityPackage.networkNames.join(", ")}`}</strong></p>}
@@ -295,11 +297,18 @@ export function MemberAnnualRegistrationFields({
       </p>
     </div>
   );
+  const price=compact?<section className="full registrationCompactPrice" aria-label="Verbindliche Preisübersicht">
+    <p><strong>{quote.cityPackage?.nationwide?"Alle Stadtnetzwerke – bundesweit":quote.cityPackage?`${quote.cityPackage.selectedSlugs.length} Stadtnetzwerk${quote.cityPackage.selectedSlugs.length===1?"":"e"}`:quote.networkName}</strong></p>
+    <dl><div><dt>Monatlich netto</dt><dd>{money(quote.monthlyNetCents)}</dd></div><div><dt>{quote.months||12} Monate netto</dt><dd>{money(quote.annualNetCents)}</dd></div><div><dt>19 % Umsatzsteuer</dt><dd>{money(quote.vatCents)}</dd></div><div><dt>Gesamtbetrag im Voraus</dt><dd>{money(quote.grossCents)}</dd></div></dl>
+    {quote.billing?.paidFrom&&quote.billing.paidThrough&&<p className="wizardNotice">Kostenpflichtiger Zeitraum: {new Date(quote.billing.paidFrom+"T12:00:00Z").toLocaleDateString("de-DE")} bis {new Date(quote.billing.paidThrough+"T12:00:00Z").toLocaleDateString("de-DE")}.</p>}
+    {quote.cityNetworks&&quote.networkSlug&&<details><summary>Stadtauswahl ändern</summary><CityNetworkSelection networks={quote.cityNetworks} selected={selectedCities} primary={quote.networkSlug} onChange={chooseCities} disabled={loading||selectionLoading}/></details>}
+    <p className="wizardNotice">{quote.billing?.freeUntil?`Kostenlos bis ${new Date(quote.billing.freeUntil+"T12:00:00Z").toLocaleDateString("de-DE")}. `:""}Abrechnung im Voraus. Keine automatische Abbuchung. Die Buchung erfolgt erst mit dem letzten Button.</p>
+  </section>:fullPrice;
   if (priceOnly && quote.contribution) return <div><h2>Ihr Beitrag für {quote.networkName}</h2><p>{money(quote.contribution.minimumMonthlyNetCents)} netto pro Monat für zwölf Monate. Der Beitrag richtet sich ausschließlich nach Ihrer Stadtauswahl. Alle Mitglieder erhalten dieselben Funktionen.</p></div>;
   if (priceOnly) return price;
   return (
     <>
-      {(!hidePrice || quote.contribution) && price}
+      {(compact || !hidePrice || quote.contribution) && price}
       {quote.cityNetworks && <input type="hidden" name="cityNetworkSlugs" value={JSON.stringify(selectedCities)} />}
       {quote.contribution && <input type="hidden" name="acceptedContributionVersion" value={quote.contribution.version} />}
       {promotional && quote.launchPromotion &&

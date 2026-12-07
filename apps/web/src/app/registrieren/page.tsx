@@ -11,6 +11,7 @@ import { useNetworkBrand } from "../components/network-auth-brand";
 import { MemberAnnualRegistrationFields } from "../components/member-annual-registration-fields";
 import { PartnerLoginForm } from "../components/partner-login-form";
 import { NetworkParticipationRequest } from "../components/network-participation-request";
+import {RegistrationSteps} from "../components/registration-steps";
 import {
   getPortalSession,
   portalRequest,
@@ -194,12 +195,12 @@ export default function RegistrationPage() {
       </main>
     );
   const stepNumber =
-    step === "pricing" ? 1 : step === "account" ? 2 : step === "verify" ? 3 : 4;
+    step === "pricing" ? 1 : step === "account" || step === "verify" ? 2 : 3;
   return (
     <main
       className={
         networkBrand
-          ? `v2 registrationWizard networkRegistrationBranded${cityNetwork?" cityNetworkAuth":""}`
+          ? `v2 registrationWizard networkRegistrationBranded${cityNetwork?" cityNetworkAuth":""}${cityNetwork&&step==="organization"&&!loginMode?" cityRegistrationFinal":""}`
           : "v2 registrationWizard"
       }
       style={
@@ -257,7 +258,7 @@ export default function RegistrationPage() {
         <SiteHeader />
       )}
       <section className="authPage">
-        <aside
+        {!(cityNetwork&&step==="organization"&&!loginMode)&&<aside
           className={`authStory registrationStory${step === "organization" ? " registrationBillingStory" : ""}`}
         >
           {step === "organization" && !loginMode ? (
@@ -406,7 +407,7 @@ export default function RegistrationPage() {
               )}
             </>
           )}
-        </aside>
+        </aside>}
         <section className="authCard authCardV2">
           <nav className="authModeSwitch" aria-label="Zugang wählen">
             <button
@@ -475,23 +476,7 @@ export default function RegistrationPage() {
             </>
           ) : (
             <>
-              <div
-                className="registrationProgress"
-                role="progressbar"
-                aria-valuemin={1}
-                aria-valuemax={4}
-                aria-valuenow={stepNumber}
-                aria-label={`Schritt ${stepNumber} von 4`}
-              >
-                <span style={{ width: `${stepNumber * 25}%` }} />
-                <small>
-                  <NetworkText id="ui.page.d464c756534a396a">
-                    SCHRITT{" "}
-                  </NetworkText>
-                  {stepNumber}
-                  <NetworkText id="ui.page.52b1ba331ccbeef1">VON 4</NetworkText>
-                </small>
-              </div>
+              <RegistrationSteps step={stepNumber} invited={!cityNetwork}/>
               {step === "pricing" && (
                 <>
                   <h1>
@@ -707,7 +692,7 @@ export default function RegistrationPage() {
                     <NetworkText id="ui.page.344eae7f3aee013b">
                       {centralPayment || freeStart
                         ? "Dein Unternehmen"
-                        : "Unternehmen & Jahresmitgliedschaft"}
+                        : "Rechnungsdaten & Buchung"}
                     </NetworkText>
                   </h1>
                   <p className="lead">
@@ -752,6 +737,7 @@ export default function RegistrationPage() {
                       invite={networkInviteToken}
                       loading={loading}
                       hidePrice
+                      compact={cityNetwork}
                       onPaymentModel={setPaymentModel}
                     />
                   </form>

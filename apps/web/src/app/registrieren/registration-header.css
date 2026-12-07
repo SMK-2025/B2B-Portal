@@ -24,3 +24,5 @@
     width: 80px;
   }
 }
+.registrationWizard.cityRegistrationFinal .authPage{grid-template-columns:minmax(0,760px);justify-content:center}.cityRegistrationFinal .registrationStory{display:none!important}
+@media(max-width:850px){.registrationWizard.cityNetworkAuth .registrationStory{padding:16px 22px;gap:6px}.registrationWizard.cityNetworkAuth .registrationStory h2{font-size:22px;line-height:1.25;margin:6px 0}.registrationWizard.cityNetworkAuth .registrationStory p{display:none}.registrationWizard.cityNetworkAuth .registrationStory>span{font-size:11px}}

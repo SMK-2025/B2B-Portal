@@ -1,4 +1,8 @@
 export type ContributionOffer={minimumMonthlyNetCents:number;selectedMonthlyNetCents:number;version:string};
+export function contributionBreakdown(value:string,minimum:number){
+  const total=parseMonthlyContribution(value,minimum);
+  return total===null?null:{minimumMonthlyNetCents:minimum,voluntaryMonthlyNetCents:total-minimum,totalMonthlyNetCents:total};
+}
 export function validContributionCents(value: unknown): number | null {
   if (typeof value !== "string" || !/^\d+$/.test(value)) return null;
   const cents = Number(value);

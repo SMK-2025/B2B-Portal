@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {parseMonthlyContribution,contributionTotals,contributionRegistrationHref,validContributionCents} from "../src/app/lib/member-contribution.ts";
+import {parseMonthlyContribution,contributionTotals,contributionRegistrationHref,validContributionCents,contributionBreakdown} from "../src/app/lib/member-contribution.ts";
 test("selected city contribution travels as exact integer cents, not an unchecked decimal",()=>{
  const url=new URL(contributionRegistrationHref("unternehmernetzwerkfrankfurtammain","25,00",true),"http://localhost");
  assert.equal(url.searchParams.get("selectedMonthlyNetCents"),"2500");
@@ -20,4 +20,11 @@ test("twelve-month totals reflect the freely chosen amount without changing the 
   assert.equal(contributionTotals(quote,2500).contribution.selectedMonthlyNetCents,2500);
   assert.equal(quote.monthlyNetCents,990);
   assert.equal(contributionTotals(quote,null),quote);
+});
+test("nationwide amount is one total, with an explicit voluntary contribution above 99 euros",()=>{
+ assert.deepEqual(contributionBreakdown("149",9900),{minimumMonthlyNetCents:9900,voluntaryMonthlyNetCents:5000,totalMonthlyNetCents:14900});
+ assert.deepEqual(contributionBreakdown("99",9900),{minimumMonthlyNetCents:9900,voluntaryMonthlyNetCents:0,totalMonthlyNetCents:9900});
+ assert.deepEqual(contributionBreakdown("39",990),{minimumMonthlyNetCents:990,voluntaryMonthlyNetCents:2910,totalMonthlyNetCents:3900});
+ assert.equal(contributionBreakdown("98,99",9900),null);
+ assert.equal(contributionBreakdown("abc",9900),null);
 });

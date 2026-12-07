@@ -6,3 +6,6 @@
 .cityNetworkSelectionList input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;flex:0 0 18px;accent-color:var(--auth-primary,#536bdb)}
 .cityNetworkSelectionList span{min-width:0;overflow-wrap:anywhere}.cityNetworkSelectionList small{display:block;color:#606b80;font-size:12px}
 @media(max-width:500px){.cityNetworkSelection{padding:14px}.cityNetworkSelectionList{grid-template-columns:1fr}}
+.cityNetworkSelection>label.cityNationwideChoice{display:flex;flex-direction:row;align-items:flex-start;gap:12px;padding:16px;margin:16px 0;border:1px solid #bac5ec;border-radius:10px;background:#eef0fc;cursor:pointer;text-align:left}
+.cityNationwideChoice input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:0 0 20px;margin:2px 0 0;accent-color:var(--auth-primary,#536bdb)}
+.cityNationwideChoice span{min-width:0}.cityNationwideChoice strong{display:block;font-size:1rem}.cityNationwideChoice small{display:block;font-size:.875rem;line-height:1.55;margin-top:6px;font-weight:400}.cityNationwideActive{padding:12px;background:white;border-radius:8px}

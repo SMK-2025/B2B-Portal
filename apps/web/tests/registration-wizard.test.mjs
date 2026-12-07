@@ -2,6 +2,12 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const source=name=>readFileSync(new URL('../src/app/'+name,import.meta.url),'utf8');
+test('step stations have no redundant visible counter and remain visible on mobile',()=>{
+ const steps=source('components/registration-steps.tsx'),css=source('components/registration-steps.css');
+ assert.doesNotMatch(steps,/<p>Schritt/);
+ assert.match(steps,/aria-current=/);
+ assert.match(css,/nav\.registrationSteps\{display:block!important/);
+});
 test('public registration preserves three core steps with verification before final booking',()=>{
  const publicForm=source('components/network-participation-request.tsx');
  assert.match(publicForm,/if\(step===1\)\{changeStep\(2\);return;\}/);

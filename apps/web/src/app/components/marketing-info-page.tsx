@@ -250,7 +250,7 @@ function OwnPortal({ prefix }: { prefix: string }) {
             ],
             [
               "Die Funktionen wählen Sie.",
-              "B2B Matching stellt die Funktionen bereit. Sie aktivieren die Bereiche, die Ihr Netzwerk nutzt – beispielsweise Veranstaltungen, schwarzes Brett, Netzwerk-Puls oder Sportergebnisse.",
+              "unternehmer-netzwerke.de stellt die Funktionen bereit. Sie aktivieren die Bereiche, die Ihr Netzwerk nutzt – beispielsweise Veranstaltungen, schwarzes Brett, Netzwerk-Puls oder Sportergebnisse.",
             ],
             [
               "Mitglieder und Rollen klar verwalten.",

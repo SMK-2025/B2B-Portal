@@ -21,8 +21,8 @@ export class EmailService {
       throw new ServiceUnavailableException(
         "Rechnungsversand ist nicht konfiguriert.",
       );
-    const subject = `B2B Matching - Rechnung ${number}`;
-    const text = `Guten Tag,\n\nim Anhang erhalten Sie Ihre Rechnung ${number} für Ihre gebuchte B2B-Matching-Portalnutzung. Bitte überweisen Sie den Rechnungsbetrag bis zum ${new Date(dueOn + "T12:00:00Z").toLocaleDateString("de-DE")}. Die Bankverbindung und der Leistungszeitraum stehen auf der Rechnung.\n\nMedia Online Innovations Group, Inhaber Martin Kelm\nIm Weidenblech 25, 51371 Leverkusen\nmail@media-online-innovations.group`;
+    const subject = `unternehmer-netzwerke.de - Rechnung ${number}`;
+    const text = `Guten Tag,\n\nim Anhang erhalten Sie Ihre Rechnung ${number} für Ihre gebuchte Portalnutzung bei unternehmer-netzwerke.de. Bitte überweisen Sie den Rechnungsbetrag bis zum ${new Date(dueOn + "T12:00:00Z").toLocaleDateString("de-DE")}. Die Bankverbindung und der Leistungszeitraum stehen auf der Rechnung.\n\nMedia Online Innovations Group, Inhaber Martin Kelm\nIm Weidenblech 25, 51371 Leverkusen\nmail@media-online-innovations.group`;
     await this.send({
       to,
       bcc: OPERATOR_EMAIL,
@@ -171,7 +171,7 @@ export class EmailService {
     const link = `${this.webUrl()}/passwort-zuruecksetzen?token=${encodeURIComponent(input.token)}`;
     await this.send({
       to: input.email,
-      subject: "Passwort für B2B Matching zurücksetzen",
+      subject: "Passwort für unternehmer-netzwerke.de zurücksetzen",
       text: `Hallo ${input.firstName},\n\nvergeben Sie über diesen Link ein neues Passwort:\n${link}\n\nDer Link ist 60 Minuten gültig.`,
       html: this.template(
         "Passwort zurücksetzen",
@@ -213,10 +213,10 @@ export class EmailService {
     await this.send({
       to: input.email,
       subject: `Ihr Zugang zum Netzwerk ${input.networkName}`,
-      text: `Ihr bestehendes B2B-Matching-Konto wurde für das Netzwerk ${input.networkName} im Netzwerkpartner-Portal der Media Online Innovations Group freigeschaltet.\n\nJetzt anmelden:\n${link}`,
+      text: `Ihr bestehendes Konto bei unternehmer-netzwerke.de wurde für das Netzwerk ${input.networkName} im Netzwerkpartner-Portal der Media Online Innovations Group freigeschaltet.\n\nJetzt anmelden:\n${link}`,
       html: this.template(
         "Ihr Netzwerkzugang ist freigeschaltet",
-        `Ihr bestehendes B2B-Matching-Konto wurde für das Netzwerk <strong>${this.escape(input.networkName)}</strong> im Netzwerkpartner-Portal der Media Online Innovations Group freigeschaltet.`,
+        `Ihr bestehendes Konto bei unternehmer-netzwerke.de wurde für das Netzwerk <strong>${this.escape(input.networkName)}</strong> im Netzwerkpartner-Portal der Media Online Innovations Group freigeschaltet.`,
         "Zum Netzwerk anmelden",
         link,
         "Melden Sie sich mit Ihrer bestehenden E-Mail-Adresse und Ihrem vorhandenen Passwort an.",
@@ -269,7 +269,7 @@ export class EmailService {
     await this.send({
       to: input.email,
       subject: `Einladung zum Unternehmenskonto ${input.organizationName}`,
-      text: `${input.inviterName} hat Sie zum Unternehmenskonto ${input.organizationName} bei B2B Matching eingeladen.\n\nEinladung annehmen:\n${link}\n\nDer Link ist 14 Tage gültig.`,
+      text: `${input.inviterName} hat Sie zum Unternehmenskonto ${input.organizationName} bei unternehmer-netzwerke.de eingeladen.\n\nEinladung annehmen:\n${link}\n\nDer Link ist 14 Tage gültig.`,
       html: this.template(
         "Ihre Teameinladung",
         `${this.escape(input.inviterName)} hat Sie eingeladen, im Unternehmenskonto <strong>${this.escape(input.organizationName)}</strong> mitzuarbeiten.`,
@@ -356,7 +356,7 @@ export class EmailService {
   }): Promise<void> {
     const apiKey = process.env.SENDGRID_API_KEY;
     const fromEmail = process.env.MAIL_FROM_EMAIL;
-    const fromName = process.env.MAIL_FROM_NAME ?? "B2B Matching";
+    const fromName = (process.env.MAIL_FROM_NAME ?? "unternehmer-netzwerke.de").replace(/B2B[ -]Matching(?:\.de)?/gi, "unternehmer-netzwerke.de");
     if (!apiKey || !fromEmail) {
       if (this.directLinksEnabled()) {
         this.logger.warn(
@@ -466,18 +466,18 @@ export class EmailService {
     const logoUrl =
       network?.logoUrl && /^https:\/\//i.test(network.logoUrl)
         ? network.logoUrl
-        : `${webUrl}/images/b2b-matching-logo-brand.png`;
-    const brandName = this.escape(network?.name || "B2B Matching");
+        : `${webUrl}/images/unternehmer-netzwerke-logo.png`;
+    const brandName = this.escape(network?.name || "unternehmer-netzwerke.de");
     const html = `<!doctype html>
 <html lang="de">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>${safeTitle} | B2B Matching</title>
+  <title>${safeTitle} | unternehmer-netzwerke.de</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f5f6fc;font-family:Arial,Helvetica,sans-serif;color:#30284f;-webkit-text-size-adjust:100%;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${safeTitle} bei B2B Matching</div>
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${safeTitle} bei unternehmer-netzwerke.de</div>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background-color:#f5f6fc;">
     <tr>
       <td align="center" style="padding:38px 14px;">
@@ -494,7 +494,7 @@ export class EmailService {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td bgcolor="#30284f" style="padding:25px 34px;background-color:#30284f;background-image:linear-gradient(120deg,#30284f 0%,#5158bf 100%);">
-                    <p style="margin:0 0 7px;color:#c7d9ff;font-size:11px;line-height:16px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">B2B Matching · Partnerportal für Netzwerke</p>
+                    <p style="margin:0 0 7px;color:#c7d9ff;font-size:11px;line-height:16px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">unternehmer-netzwerke.de · Partnerportal für Netzwerke</p>
                     <h1 style="margin:0;color:#ffffff;font-family:Georgia,'Times New Roman',serif;font-size:29px;line-height:37px;font-weight:500;">${safeTitle}</h1>
                   </td>
                 </tr>
@@ -520,7 +520,7 @@ export class EmailService {
           </tr>
           <tr>
             <td align="center" style="padding:24px 22px 0;color:#6b808c;font-size:11px;line-height:18px;">
-              <p style="margin:0 0 7px;">Diese Nachricht wurde automatisch durch B2B Matching versendet.</p>
+              <p style="margin:0 0 7px;">Diese Nachricht wurde automatisch durch unternehmer-netzwerke.de versendet.</p>
               <p style="margin:0;">Media Online Innovations Group · Inhaber Martin Kelm<br>Im Weidenblech 25 · 51371 Leverkusen</p>
               <p style="margin:9px 0 0;"><a href="${this.escape(webUrl)}/impressum" style="color:#5158bf;">Impressum</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="${this.escape(webUrl)}/datenschutz/unternehmen" style="color:#5158bf;">Datenschutz</a></p>
             </td>
@@ -535,7 +535,7 @@ export class EmailService {
       .replaceAll("#5158bf", primary)
       .replaceAll("#30284f", secondary)
       .replace(
-        "B2B Matching · Partnerportal für Netzwerke",
+        "unternehmer-netzwerke.de · Partnerportal für Netzwerke",
         `${brandName} · Partnerportal`,
       );
   }

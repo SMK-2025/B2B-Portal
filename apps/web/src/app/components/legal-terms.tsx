@@ -2,7 +2,7 @@ import { LegalPage, LegalSection } from "./legal-page";
 
 
 export function AgbContent({current=false}:{current?:boolean}) {
-  return <LegalPage eyebrow="VERTRAGSBEDINGUNGEN" title="Allgemeine Geschäftsbedingungen" intro="Bedingungen für die geschäftliche Nutzung der B2B-Matching-Partnerportale." updated={current?"19. November 2026":"5. November 2026"}>
+  return <LegalPage eyebrow="VERTRAGSBEDINGUNGEN" title="Allgemeine Geschäftsbedingungen" intro={current?"Bedingungen für die geschäftliche Nutzung der Partnerportale von unternehmer-netzwerke.de.":"Bedingungen für die geschäftliche Nutzung der B2B-Matching-Partnerportale."} updated={current?"19. November 2026":"5. November 2026"}>
     <LegalSection title="Anbieter und Vertragspartner">
       <p>Anbieter ist die Media Online Innovations Group, Inhaber Martin Kelm, Im Weidenblech 25, 51371 Leverkusen. Das Angebot richtet sich ausschließlich an Unternehmen, die in Ausübung ihrer gewerblichen oder selbständigen beruflichen Tätigkeit handeln (§ 14 BGB). Wer für ein Unternehmen bucht, muss dazu berechtigt sein. Eine Privatnutzung ist nicht vorgesehen. Individuelle Vereinbarungen gehen diesen Bedingungen vor.</p>
     </LegalSection>

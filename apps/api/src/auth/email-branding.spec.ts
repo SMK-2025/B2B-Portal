@@ -17,6 +17,8 @@ describe("email presentation", () => {
     expect(html).toContain('font color="#ffffff"');
     expect(html).toContain('color:#ffffff !important;text-decoration:none;">Zur Verwaltung</span>');
     expect(html).not.toMatch(/#087f79|#078d84|#eef3f2|#16a098/i);
-    expect(html).toContain("b2b-matching-logo-brand.png");
+    expect(html).toContain("unternehmer-netzwerke-logo.png");
+    expect(html).toContain("unternehmer-netzwerke.de");
+    expect(html).toContain("https://portal.test.invalid/portal/admin");
   });
 });

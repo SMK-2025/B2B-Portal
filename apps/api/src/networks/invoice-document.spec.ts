@@ -25,6 +25,12 @@ const sample: InvoiceData = {
   } as NetworkOrderRecord,
 };
 describe("invoice data and readable PDF", () => {
+  it("keeps archived invoice branding and uses the new name only from the rebrand date", () => {
+    expect(invoiceXml(sample)).toContain("Mitgliedszugang unternehmer-netzwerke.de");
+    const archived=invoiceXml({...sample,issuedOn:"2026-11-30"});
+    expect(archived).toContain("Mitgliedszugang B2B Matching");
+    expect(archived).toContain("B2B-MATCHING-MOIG");
+  });
   it("renders one page with the portal branding", async () => {
     const bytes = await invoicePdf(sample);
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);

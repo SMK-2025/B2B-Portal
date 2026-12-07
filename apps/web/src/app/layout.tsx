@@ -19,8 +19,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   verification: { google: "naLaUy_bM5uxOf3-LxZtgZLbVyaEmxqK5edo_oSPNks" },
   title: {
-    default: "Partnerportal für Netzwerke – B2B Matching",
-    template: "%s | B2B Matching",
+    default: "Partnerportal für Netzwerke – unternehmer-netzwerke.de",
+    template: "%s | unternehmer-netzwerke.de",
   },
   description:
     "Das geschlossene White-Label Partnerportal für Wirtschaftsnetzwerke, Verbände, Sportvereine, Verbundgruppen, Standortinitiativen und Partnerprogramme.",
@@ -38,14 +38,14 @@ export const metadata: Metadata = {
     "White Label Community Plattform",
     "B2B Netzwerk digitalisieren",
   ],
-  authors: [{ name: "B2B Matching" }],
-  creator: "B2B Matching",
-  publisher: "B2B Matching",
+  authors: [{ name: "unternehmer-netzwerke.de" }],
+  creator: "unternehmer-netzwerke.de",
+  publisher: "unternehmer-netzwerke.de",
   openGraph: {
     type: "website",
     locale: "de_DE",
     url: siteUrl,
-    siteName: "B2B Matching",
+    siteName: "unternehmer-netzwerke.de",
     title: "Partnerportal für Netzwerke",
     description:
       "Geschlossene, individuell gebrandete Partnerportale für bessere Kommunikation, kürzere Kennenlernphasen und mehr Zusammenarbeit.",
@@ -77,10 +77,10 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "B2B Matching",
+    title: "unternehmer-netzwerke.de",
     statusBarStyle: "black-translucent",
   },
-  applicationName: "B2B Matching",
+  applicationName: "unternehmer-netzwerke.de",
 };
 
 export const viewport: Viewport = {

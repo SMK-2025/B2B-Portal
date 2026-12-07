@@ -66,7 +66,7 @@ export function CookieConsent() {
         aria-labelledby="consent-title"
       >
         <span className="consentIcon" aria-hidden="true">
-          B2
+          <img src="/icons/unternehmer-netzwerke-symbol.svg" width="36" height="36" alt="" style={{background:"#fff",borderRadius:8,padding:4}} />
         </span>
         <div>
           <h2 id="consent-title">Ihre Privatsphäre. Ihre Entscheidung.</h2>

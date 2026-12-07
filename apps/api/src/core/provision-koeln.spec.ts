@@ -21,7 +21,7 @@ describe("owner-requested Cologne provisioning", () => {
     const before = JSON.stringify({...network,logoUrl:null});
     const other = JSON.stringify(s.networks.get('lev'));
     expect(replaceKoelnLogo(s)).toBe(true);
-    expect(network.logoUrl).toBe('/images/b2b-matching-logo-brand.png');
+    expect(network.logoUrl).toBe('/images/unternehmer-netzwerke-logo.png');
     expect(JSON.stringify({...network,logoUrl:null})).toBe(before);
     expect(JSON.stringify(s.networks.get('lev'))).toBe(other);
     expect(replaceKoelnLogo(s)).toBe(false);

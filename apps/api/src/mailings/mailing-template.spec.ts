@@ -40,7 +40,7 @@ describe("personal letter template", () => {
     expect(html).toContain("table-layout:fixed");
     expect(html).toContain("max-width:480px");
     expect(html).toContain("Unternehmernetzwerk Köln &amp; Region");
-    expect(html).toContain('alt="B2B Matching"');
+    expect(html).toContain('alt="unternehmer-netzwerke.de"');
   });
   it("renders two matching mail-safe buttons without changing tracked destinations", () => {
     const html = renderMailingTemplate({

@@ -66,10 +66,10 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
       { timeZone: "Europe/Berlin" },
     );
   const logo = await doc.embedPng(
-    await readFile(join(__dirname, "../../assets/b2b-logo.png")),
+    await readFile(join(__dirname, data.issuedOn >= "2026-12-07" ? "../../assets/unternehmer-netzwerke-logo.png" : "../../assets/b2b-logo.png")),
   );
   page.drawRectangle({ x: 0, y: 835, width: 596, height: 7, color: accent });
-  page.drawImage(logo, { x: 42, y: 754, width: 216, height: 54 });
+  page.drawImage(logo, { x: 42, y: 754, width: 216, height: data.issuedOn >= "2026-12-07" ? 26 : 54 });
   write("RECHNUNG", 553, 789, 13, true, true);
   write("Digitales Netzwerkpartner-Portal", 553, 768, 9, false, true);
   write("Tel.: 0214/330140-60", 553, 711, 9, false, true);
@@ -120,7 +120,7 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
     write(value, 553, 629 - i * 29, 10, i === 0, true);
   });
   write("Rechnung", 42, 452, 26, true);
-  write("Mitgliedszugang B2B Matching", 42, 428, 13, true);
+  write(data.issuedOn >= "2026-12-07" ? "Mitgliedszugang unternehmer-netzwerke.de" : "Mitgliedszugang B2B Matching", 42, 428, 13, true);
   const lastDay = new Date(Date.parse(o.serviceEndsAt!) - 1).toISOString();
   write(
     `Leistungszeitraum: ${date(o.serviceStartsAt!)} bis ${date(lastDay)}`,

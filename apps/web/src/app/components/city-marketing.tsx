@@ -117,7 +117,7 @@ function Header({
     <header className="cm-header" ref={header}>
       <Link
         href={(prefix || "/") as never}
-        aria-label="B2B Matching Startseite"
+        aria-label="unternehmer-netzwerke.de Startseite"
         onClick={() => setOpen(false)}
       >
         <MarketingLogo/>
@@ -556,8 +556,8 @@ function Membership({
 }
 const faq = [
   [
-    "Was ist B2B Matching?",
-    "B2B Matching ist die Plattform für digitale Unternehmernetzwerke. Sie stellen Ihr Unternehmen vor, finden Leistungen und kommen mit anderen Mitgliedern in Kontakt. Daneben betreiben Organisationen eigene, separat gebrandete Netzwerkportale auf unserer Plattform.",
+    "Was ist unternehmer-netzwerke.de?",
+    "unternehmer-netzwerke.de ist die Plattform für digitale Unternehmernetzwerke. Sie stellen Ihr Unternehmen vor, finden Leistungen und kommen mit anderen Mitgliedern in Kontakt. Daneben betreiben Organisationen eigene, separat gebrandete Netzwerkportale auf unserer Plattform.",
   ],
   [
     "Sind die Stadtnetzwerke miteinander verbunden?",

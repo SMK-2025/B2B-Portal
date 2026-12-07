@@ -145,7 +145,7 @@ export function NetworkAuthFrame({
         </span>
         <span>
           <NetworkText id="ui.network-auth-brand.e1c55cbbdf944382">
-            Technisch bereitgestellt durch B2B Matching
+            Technisch bereitgestellt durch unternehmer-netzwerke.de
           </NetworkText>
         </span>
       </footer>

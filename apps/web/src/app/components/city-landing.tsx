@@ -89,7 +89,7 @@ export function CityLanding({
     ],
     [
       `Ist das ein Angebot der Stadt ${city}?`,
-      `Nein. Das Unternehmernetzwerk ${city} ist ein unabhängiges Angebot von B2B-Matching.de, betrieben durch die Media Online Innovations Group, Inhaber Martin Kelm. Es ist kein Angebot der Stadtverwaltung, eines Vereins oder einer Kammer.`,
+      `Nein. Das Unternehmernetzwerk ${city} ist ein unabhängiges Angebot von unternehmer-netzwerke.de, betrieben durch die Media Online Innovations Group, Inhaber Martin Kelm. Es ist kein Angebot der Stadtverwaltung, eines Vereins oder einer Kammer.`,
     ],
     [
       "Muss ich regelmäßig an Veranstaltungen teilnehmen?",
@@ -222,7 +222,7 @@ export function CityLanding({
               {newCity && <p><strong>Das Netzwerk befindet sich im Aufbau.</strong> Sie können Ihre Mitgliedschaft bereits anfragen. Mitgliederzahl, verfügbare Angebote und Veranstaltungen wachsen mit den teilnehmenden Unternehmen. Wir versprechen keine Aufträge oder bereits vorhandenen Kontakte.</p>}
               <p>
                 Genau das wollen wir ändern. Das{" "}
-                <strong>Unternehmernetzwerk {city} auf B2B-Matching.de</strong>{" "}
+                <strong>Unternehmernetzwerk {city} auf unternehmer-netzwerke.de</strong>{" "}
                 bringt Unternehmen und ihre Leistungen an einem Ort zusammen.
                 Nicht erst beim nächsten Frühstück oder nach Feierabend. Sondern
                 dann, wenn es in Ihren Alltag passt.

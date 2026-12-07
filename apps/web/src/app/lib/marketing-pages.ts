@@ -53,7 +53,7 @@ export const MARKETING_PAGES = {
     title: "Persönlich vernetzt. Klar voneinander getrennt.",
     eyebrow: "Zugang, Rollen und vertraulicher Austausch",
     description:
-      "Ein Netzwerkportal braucht klare Grenzen: Wer gehört dazu, wer darf etwas ändern und wer kann ein Gespräch lesen? So ist der Zugang zu B2B Matching aufgebaut.",
+      "Ein Netzwerkportal braucht klare Grenzen: Wer gehört dazu, wer darf etwas ändern und wer kann ein Gespräch lesen? So ist der Zugang zu unternehmer-netzwerke.de aufgebaut.",
   },
 } as const;
 export type MarketingPageKey = keyof typeof MARKETING_PAGES;
@@ -76,7 +76,7 @@ export function marketingHref(prefix: string, page: MarketingPageKey) {
 export const MARKETING_FAQS = [
   {
     group: "Mitgliedschaft",
-    question: "Was ist ein Stadtnetzwerk bei B2B Matching?",
+    question: "Was ist ein Stadtnetzwerk bei unternehmer-netzwerke.de?",
     answer:
       "Ein eigener digitaler Mitgliederbereich für Unternehmen einer Stadt. Sie stellen Ihr Unternehmen vor, entdecken Leistungen und kommen mit anderen Mitgliedern ins Gespräch. Es ist kein Angebot der Stadtverwaltung.",
   },
@@ -150,7 +150,7 @@ export const MARKETING_FAQS = [
     group: "Eigenes Portal",
     question: "Wer bestimmt, welche Funktionen genutzt werden?",
     answer:
-      "B2B Matching stellt die Funktionen bereit. Die Netzwerkleitung entscheidet, welche davon im eigenen Netzwerk aktiviert oder deaktiviert werden. So bleibt der Mitgliederbereich passend zu Ihrer Gemeinschaft.",
+      "unternehmer-netzwerke.de stellt die Funktionen bereit. Die Netzwerkleitung entscheidet, welche davon im eigenen Netzwerk aktiviert oder deaktiviert werden. So bleibt der Mitgliederbereich passend zu Ihrer Gemeinschaft.",
   },
   {
     group: "Eigenes Portal",

@@ -1,3 +1,3 @@
 import {AgbContent} from "../components/legal-terms";
 export default function Page(){return <AgbContent current/>;}
-export const metadata = { title: "Allgemeine Geschäftsbedingungen", description: "Bedingungen für die geschäftliche Nutzung der B2B-Matching-Partnerportale." };
+export const metadata = { title: "Allgemeine Geschäftsbedingungen", description: "Bedingungen für die geschäftliche Nutzung der unternehmer-netzwerke.de-Partnerportale." };

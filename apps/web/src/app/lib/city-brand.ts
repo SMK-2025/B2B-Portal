@@ -2,7 +2,7 @@ import { cityNetwork } from "./city-networks";
 export const CITY_BRAND = {
   primaryColor: "#536bdb",
   secondaryColor: "#30264f",
-  logoUrl: "/images/b2b-matching-logo-full.png",
+  logoUrl: "/images/unternehmer-netzwerke-logo.png",
 } as const;
 export function ownCityBrand<
   T extends {

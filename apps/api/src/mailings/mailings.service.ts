@@ -14,6 +14,7 @@ import { EmailService } from "../auth/email.service";
 import { opaqueToken, tokenHash } from "../auth/password";
 import { PortalStore } from "../core/portal.store";
 import { decodePublicImage } from "../networks/homepage-media";
+import { cityNetwork } from "../networks/city-networks";
 import {
   STORY_BODY,
   STORY_SUBJECT,
@@ -528,12 +529,14 @@ export class MailingsService implements OnModuleInit, OnModuleDestroy {
           : "Die aktuellen Konditionen sehen Sie transparent vor Abschluss Ihrer Registrierung.",
     };
     const body = personalizeMail(c.body, values);
-    let logo = this.web() + "/images/b2b-matching-logo-brand.png";
-    if (decodePublicImage(n.logoUrl))
+    let logo = this.web() + "/images/unternehmer-netzwerke-logo.png";
+    if (cityNetwork(n.slug)) {
+      // Platform-owned city networks always use the current platform mark.
+    } else if (decodePublicImage(n.logoUrl))
       logo =
         this.api() + "/api/mailings/public/brand/" + encodeURIComponent(n.id);
     else if (n.logoUrl === "/images/unternehmernetzwerk-koeln.svg")
-      logo = this.web() + "/images/b2b-matching-logo-brand.png";
+      logo = this.web() + "/images/unternehmer-netzwerke-logo.png";
     else if (
       n.logoUrl &&
       /^\/images\/[a-zA-Z0-9_./-]+\.(?:png|jpe?g|webp)$/i.test(n.logoUrl) &&
@@ -562,7 +565,7 @@ export class MailingsService implements OnModuleInit, OnModuleDestroy {
         links.landing +
         "\nDirekt zur Teilnahmeanfrage: " +
         links.register +
-        "\nB2B Matching: " +
+        "\nunternehmer-netzwerke.de: " +
         links.homepage +
         "\n\nMedia Online Innovations Group, Inhaber Martin Kelm\nIm Weidenblech 25, 51371 Leverkusen\nAbmelden: " +
         unsubscribe +

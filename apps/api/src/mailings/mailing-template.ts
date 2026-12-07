@@ -1,3 +1,5 @@
+import { platformBrandText } from "../core/platform-brand";
+
 export const STORY_SUBJECT =
   "Vielleicht sitzt Ihr nächster Geschäftskontakt nur drei Straßen weiter.";
 export const STORY_BODY = `Liebe Unternehmerinnen und Unternehmer, liebe Freunde des guten Netzwerkens,
@@ -12,13 +14,13 @@ Mit Ihrer eigenen Unternehmensseite zeigen Sie, was Sie anbieten und wobei Sie a
 
 Lernen Sie unser Netzwerk jetzt kennen und stellen Sie Ihre Mitgliedsanfrage. Nicht ganz kostenlos, denn wir bauen und betreiben das Portal, um Ihnen bei Ihren B2B-Themen weiterzuhelfen. {{launchOffer}}
 
-Ach, und noch etwas: B2B-Matching.de ist so fortschrittlich entwickelt, dass Sie Ihre ganz persönliche Unternehmensseite auch vollautomatisiert mit unserer KI – der PagePilot AI – ohne Mühe in wenigen Augenblicken erstellen und aktivieren können.
+Ach, und noch etwas: unternehmer-netzwerke.de ist so fortschrittlich entwickelt, dass Sie Ihre ganz persönliche Unternehmensseite auch vollautomatisiert mit unserer KI – der PagePilot AI – ohne Mühe in wenigen Augenblicken erstellen und aktivieren können.
 
 Ich freue mich darauf, Sie und Ihr Unternehmen im Netzwerk kennenzulernen.
 
 Viele Grüße
 Martin Kelm
-B2B-Matching.de
+unternehmer-netzwerke.de
 Ein Service der Media Online Innovations Group`;
 
 export const escapeMail = (text: string) =>
@@ -41,7 +43,7 @@ export function cityFromNetwork(name: string) {
 }
 
 export function personalizeMail(text: string, values: Record<string, string>) {
-  return text
+  return platformBrandText(text)
     .replace(
       /\{\{(firstName|lastName|company|networkName|city|launchOffer)\}\}/g,
       (_, key: string) => values[key] || "",
@@ -75,7 +77,8 @@ export function renderMailingTemplate(input: TemplateInput) {
     rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.179
       ? "#111111"
       : "#ffffff";
-  const paragraphs = input.body
+  const logoWidth = /(?:unternehmer-netzwerke-logo|b2b-matching-logo)/.test(input.logo) ? 240 : 150;
+  const paragraphs = platformBrandText(input.body)
     .split(/\r?\n\s*\r?\n/)
     .map(
       (p, i) =>
@@ -97,6 +100,6 @@ export function renderMailingTemplate(input: TemplateInput) {
     return `<table role="presentation" width="320" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:320px;border-collapse:collapse;margin:0;mso-table-lspace:0pt;mso-table-rspace:0pt"><tr><td align="center" valign="middle" bgcolor="${fill}" style="padding:0;border:1px solid ${color};background:${fill};mso-padding-alt:16px;text-align:center"><a href="${e(href)}" style="display:block;margin:0;padding:16px;border:0;background:${fill};color:${ink}!important;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;text-align:center;text-decoration:none!important;line-height:18px;mso-line-height-rule:at-least;mso-padding-alt:0"><span style="color:${ink};text-decoration:none">${e(label)}</span></a></td></tr></table>`;
   };
   const actions = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:6px 0 28px"><tr><td align="left" style="padding:0">${button("Das Netzwerk kennenlernen →", input.links.landing)}</td></tr><tr><td height="12" style="height:12px;font-size:0;line-height:12px">&nbsp;</td></tr><tr><td align="left" style="padding:0">${button("Direkt zur Teilnahmeanfrage →", input.links.register, true)}</td></tr></table>`;
-  const header = `<table role="presentation" class="mailHeaderTable" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;table-layout:fixed;border-collapse:collapse"><tr class="mailHeaderRow"><td class="mailHeaderLogo" width="150" valign="middle" style="width:150px;padding:0 0 24px"><img src="${e(input.logo)}" width="150" alt="B2B Matching" style="display:block;width:150px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none"></td><td class="mailHeaderName" align="right" valign="middle" style="padding:0 0 24px 22px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:21px;line-height:28px;mso-line-height-rule:at-least;font-weight:bold;color:#283442;word-wrap:break-word;overflow-wrap:anywhere">${e(input.networkName)}</td></tr><tr><td colspan="2" height="26" style="height:26px;padding:0;border-top:1px solid #e5e7eb;font-size:0;line-height:26px">&nbsp;</td></tr></table>`;
-return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><style type="text/css">@media only screen and (max-width:480px){.mailHeaderTable,.mailHeaderTable>tbody{display:block!important;width:100%!important}.mailHeaderRow{display:block!important;width:100%!important}.mailHeaderLogo,.mailHeaderName{display:block!important;width:100%!important}.mailHeaderLogo{padding-bottom:16px!important}.mailHeaderName{padding-left:0!important;padding-bottom:20px!important;font-size:20px!important;line-height:26px!important}}</style></head><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#343b45"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:620px;background:#ffffff;border:1px solid #e5e7eb;border-top:3px solid ${color}"><tr><td style="padding:28px 24px 24px">${header}${paragraphs}${actions}<div style="border-top:1px solid #e5e7eb;padding-top:20px"><p style="margin:0 0 10px;color:#69717c;font-size:12px;line-height:1.7">Media Online Innovations Group · Inhaber Martin Kelm<br>Im Weidenblech 25 · 51371 Leverkusen<br><a href="${e(input.links.homepage)}" style="color:#69717c">B2B-Matching.de</a> · <a href="${e(input.web)}/impressum" style="color:#69717c">Impressum</a> · <a href="${e(input.web)}/datenschutz/mailings" style="color:#69717c">Datenschutz</a></p><p style="margin:0;font-size:12px;line-height:1.7"><a href="${e(input.unsubscribe)}" style="color:#69717c;text-decoration:underline">Keine weiteren Netzwerk-E-Mails erhalten</a></p>${input.pixel ? `<img width="1" height="1" alt="" src="${e(input.pixel)}">` : ""}</div></td></tr></table></td></tr></table></body></html>`;
+  const header = `<table role="presentation" class="mailHeaderTable" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;table-layout:fixed;border-collapse:collapse"><tr class="mailHeaderRow"><td class="mailHeaderLogo" width="${logoWidth}" valign="middle" style="width:${logoWidth}px;padding:0 0 24px"><img src="${e(input.logo)}" width="${logoWidth}" alt="unternehmer-netzwerke.de" style="display:block;width:${logoWidth}px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none"></td><td class="mailHeaderName" align="right" valign="middle" style="padding:0 0 24px 22px;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:21px;line-height:28px;mso-line-height-rule:at-least;font-weight:bold;color:#283442;word-wrap:break-word;overflow-wrap:anywhere">${e(input.networkName)}</td></tr><tr><td colspan="2" height="26" style="height:26px;padding:0;border-top:1px solid #e5e7eb;font-size:0;line-height:26px">&nbsp;</td></tr></table>`;
+return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><style type="text/css">@media only screen and (max-width:480px){.mailHeaderTable,.mailHeaderTable>tbody{display:block!important;width:100%!important}.mailHeaderRow{display:block!important;width:100%!important}.mailHeaderLogo,.mailHeaderName{display:block!important;width:100%!important}.mailHeaderLogo{padding-bottom:16px!important}.mailHeaderName{padding-left:0!important;padding-bottom:20px!important;font-size:20px!important;line-height:26px!important}}</style></head><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#343b45"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:620px;background:#ffffff;border:1px solid #e5e7eb;border-top:3px solid ${color}"><tr><td style="padding:28px 24px 24px">${header}${paragraphs}${actions}<div style="border-top:1px solid #e5e7eb;padding-top:20px"><p style="margin:0 0 10px;color:#69717c;font-size:12px;line-height:1.7">Media Online Innovations Group · Inhaber Martin Kelm<br>Im Weidenblech 25 · 51371 Leverkusen<br><a href="${e(input.links.homepage)}" style="color:#69717c">unternehmer-netzwerke.de</a> · <a href="${e(input.web)}/impressum" style="color:#69717c">Impressum</a> · <a href="${e(input.web)}/datenschutz/mailings" style="color:#69717c">Datenschutz</a></p><p style="margin:0;font-size:12px;line-height:1.7"><a href="${e(input.unsubscribe)}" style="color:#69717c;text-decoration:underline">Keine weiteren Netzwerk-E-Mails erhalten</a></p>${input.pixel ? `<img width="1" height="1" alt="" src="${e(input.pixel)}">` : ""}</div></td></tr></table></td></tr></table></body></html>`;
 }

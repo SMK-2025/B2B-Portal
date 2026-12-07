@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { getPortalSession, portalRequest } from "../lib/portal-api";
 import { networkUiCopy } from "../lib/network-ui-copy";
+import { platformBrandText } from "../lib/platform-brand";
 
 type CopyState = { texts: Record<string, string>; revision: number };
 function validCopy(value: CopyState) {
@@ -157,7 +158,8 @@ export function NetworkText({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const value = networkUiCopy(id, editor?.texts, children);
+  const rawValue = networkUiCopy(id, editor?.texts, children);
+  const value = typeof rawValue === "string" ? platformBrandText(rawValue) : rawValue;
   useEffect(() => {
     if (!editor?.enabled) setEditing(false);
   }, [editor?.enabled]);

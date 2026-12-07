@@ -13,10 +13,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = marketingPage(key),
     city = CITY_NETWORKS.find((c) => c.key === key);
   const title = page
-    ? `${MARKETING_PAGES[page].label} | B2B Matching`
+    ? `${MARKETING_PAGES[page].label} | unternehmer-netzwerke.de`
     : city
-      ? `Unternehmernetzwerk ${city.city} | B2B Matching`
-      : "Unternehmernetzwerke | B2B Matching";
+      ? `Unternehmernetzwerk ${city.city} | unternehmer-netzwerke.de`
+      : "Unternehmernetzwerke | unternehmer-netzwerke.de";
   return {
     title: { absolute: `Vorschau: ${title}` },
     description: page

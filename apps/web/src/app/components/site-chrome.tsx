@@ -5,8 +5,8 @@ import { targetAudiences } from "./public-site-data";
 
 export function Logo() {
   return (
-    <Link className="v2Logo" href="/" aria-label="B2B Matching Startseite">
-      <img src="/images/b2b-matching-logo-full.png" alt="B2B Matching" />
+    <Link className="v2Logo" href="/" aria-label="unternehmer-netzwerke.de Startseite">
+      <img src="/images/unternehmer-netzwerke-logo.png" alt="unternehmer-netzwerke.de" />
     </Link>
   );
 }
@@ -164,7 +164,7 @@ function FooterLinks() {
         </div>
       </div>
       <div className="v2FooterBottom">
-        <span>© 2026 B2B Matching</span>
+        <span>© 2026 unternehmer-netzwerke.de</span>
         <span>Das Netzwerk für Netzwerke.</span>
       </div>
     </footer>

@@ -46,7 +46,7 @@ export function MarketingAnalytics() {
       window.gtag("consent","update",{analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
       if(lastPage.current!==path && active){
         // Never send the browser's full URL, query strings, page titles or account data.
-        window.dataLayer.push({event:"b2b_page_view",page_location:`https://b2b-matching.de${path}`,page_path:path,page_title:path==="/"?"B2B Matching":path.slice(1),ga_measurement_id:GA_ID});
+        window.dataLayer.push({event:"b2b_page_view",page_location:`https://b2b-matching.de${path}`,page_path:path,page_title:path==="/"?"unternehmer-netzwerke.de":path.slice(1),ga_measurement_id:GA_ID});
         lastPage.current=path!;
       }
     }

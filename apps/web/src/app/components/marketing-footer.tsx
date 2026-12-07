@@ -173,7 +173,7 @@ export function MarketingFooter({ prefix }: { prefix: string }) {
           <div className="cm-footer-brand">
             <Link
               href={(prefix || "/") as never}
-              aria-label="B2B Matching Startseite"
+              aria-label="unternehmer-netzwerke.de Startseite"
             >
                 <MarketingLogo/>
             </Link>
@@ -252,7 +252,7 @@ export function MarketingFooter({ prefix }: { prefix: string }) {
         </div>
         <div className="cm-footer-bottom">
           <span>
-            © {new Date().getFullYear()} B2B Matching · Media Online Innovations
+            © {new Date().getFullYear()} unternehmer-netzwerke.de · Media Online Innovations
             Group
           </span>
           <span>Regional vernetzt. Persönlich verbunden.</span>

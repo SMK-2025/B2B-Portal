@@ -1,4 +1,4 @@
-const CACHE = "b2b-matching-public-assets-v3";
+const CACHE = "b2b-matching-public-assets-v4";
 const PUBLIC_ASSETS = [
   "/icons/b2b-matching-symbol.svg",
   "/icons/pwa-192.png",

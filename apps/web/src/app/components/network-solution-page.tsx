@@ -22,7 +22,7 @@ export function solutionMetadata(title:string,description:string,canonical:strin
 }
 
 export function NetworkSolutionPage({content}:{content:SolutionContent}) {
-  const schema={"@context":"https://schema.org","@type":"WebPage",name:content.title,description:content.lead,about:{"@type":"SoftwareApplication",name:"B2B Matching Partnerportal",applicationCategory:"BusinessApplication"},mainEntity:{"@type":"FAQPage",mainEntity:content.questions.map(([q,a])=>({"@type":"Question",name:q,acceptedAnswer:{"@type":"Answer",text:a}}))}};
+  const schema={"@context":"https://schema.org","@type":"WebPage",name:content.title,description:content.lead,about:{"@type":"SoftwareApplication",name:"unternehmer-netzwerke.de Partnerportal",applicationCategory:"BusinessApplication"},mainEntity:{"@type":"FAQPage",mainEntity:content.questions.map(([q,a])=>({"@type":"Question",name:q,acceptedAnswer:{"@type":"Answer",text:a}}))}};
   const tone=content.eyebrow.includes("WIRTSCHAFTS-")?"economy":content.eyebrow.includes("VERBÄNDE")?"associations":content.eyebrow.includes("SPORT")?"sport":content.eyebrow.includes("FRANCHISE")?"franchise":content.eyebrow.includes("STANDORT")?"location":content.eyebrow.includes("BUSINESS")?"club":"ecosystem";
   const audience = targetAudiences[["economy","associations","sport","franchise","location","club","ecosystem"].indexOf(tone)];
   const invitation = solutionInvitations[tone];

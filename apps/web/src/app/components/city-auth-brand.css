@@ -18,26 +18,41 @@
 }
 .cityNetworkAuth .networkAuthHeader img,
 .cityNetworkAuth > header img {
-  width: 175px;
+  width: 260px;
   height: auto;
   max-height: 48px;
   object-fit: contain;
 }
 .cityNetworkAuth .networkAuthHeader.networkAuthHeaderSimple > a > img {
-  width: 175px;
+  width: 260px;
 }
 .cityNetworkAuth .primary {
   background: var(--auth-primary, #536bdb) !important;
   border-color: var(--auth-primary, #536bdb) !important;
 }
 @media (max-width: 620px) {
+  .cityNetworkAuth > header,
+  .cityNetworkAuth .networkAuthHeader {
+    height: auto;
+    min-height: 82px;
+    padding: 16px 24px;
+  }
+  .cityNetworkAuth > header > a,
+  .cityNetworkAuth .networkAuthHeader > a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+  }
+  .cityNetworkAuth > header b,
+  .cityNetworkAuth .networkAuthHeader b { font-size: 15px; }
   .cityNetworkAuth .networkAuthHeader img,
   .cityNetworkAuth > header img {
-    width: 145px;
+    width: min(230px, calc(100vw - 64px));
   }
 }
 @media (max-width: 620px) {
   .cityNetworkAuth .networkAuthHeader.networkAuthHeaderSimple > a > img {
-    width: 145px;
+    width: min(230px, calc(100vw - 64px));
   }
 }

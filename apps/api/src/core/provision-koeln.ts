@@ -10,7 +10,7 @@ export function replaceKoelnLogo(store: PortalStore): boolean {
   if (store.maintenanceReceipts.has(key)) return false;
   const network = [...store.networks.values()].find(n => n.slug === 'unternehmernetzwerkkoeln');
   if (!network) return false;
-  network.logoUrl = '/images/b2b-matching-logo-brand.png';
+  network.logoUrl = '/images/unternehmer-netzwerke-logo.png';
   store.maintenanceReceipts.set(key, {state:'applied', completedAt:new Date().toISOString()});
   return true;
 }
@@ -45,7 +45,7 @@ export function provisionKoeln(store: PortalStore): boolean {
     name: "Unternehmernetzwerk Köln",
     legalName: null,
     websiteUrl: "https://b2b-matching.de/Koeln",
-    logoUrl: "/images/b2b-matching-logo-brand.png",
+    logoUrl: "/images/unternehmer-netzwerke-logo.png",
     primaryColor: "#c8102e",
     secondaryColor: "#171717",
     status: "active",

@@ -122,7 +122,7 @@ export function PortalShell({
       <main className={`portalApp portalRole-${role}`}>
         <aside className="portalSidebar">
           <Link href="/" className="portalBrand">
-            <img src="/images/b2b-matching-logo-full.png" alt="B2B Matching" />
+            <img src="/images/unternehmer-netzwerke-logo.png" alt="unternehmer-netzwerke.de" />
           </Link>
           <div className="portalRole">
             <small>ARBEITSBEREICH</small>

@@ -106,7 +106,7 @@ export class MailingsService implements OnModuleInit, OnModuleDestroy {
       process.env.PUBLIC_WEB_URL ||
       process.env.WEB_ORIGIN ||
       process.env.WEB_ORIGINS?.split(",")[0] ||
-      "https://b2b-matching.de"
+      "https://unternehmer-netzwerke.de"
     ).replace(/\/$/, "");
     if (!/^https:\/\//.test(url) && process.env.NODE_ENV === "production")
       throw new ServiceUnavailableException("Öffentliche Webadresse fehlt.");

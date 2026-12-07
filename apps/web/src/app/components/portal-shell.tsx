@@ -132,7 +132,7 @@ export function PortalShell({
           <div className="portalHelp">
             <strong>Hilfe benötigt?</strong>
             <p>Unser Support begleitet Sie persönlich.</p>
-            <a href="mailto:service@b2b-matching.de">Support kontaktieren</a>
+            <a href="mailto:service@unternehmer-netzwerke.de">Support kontaktieren</a>
           </div>
         </aside>
         <section className="portalMain">

@@ -576,7 +576,7 @@ function NetworkFrame({
                       </NetworkText>
                     </Link>
                   ) : null}
-                  <a href="mailto:service@b2b-matching.de"><NetworkNavigationIcon path="hilfe"/><NetworkText id="ui.network-shell.5109b38afaef193f">Hilfe & Kontakt</NetworkText></a>
+                  <a href="mailto:service@unternehmer-netzwerke.de"><NetworkNavigationIcon path="hilfe"/><NetworkText id="ui.network-shell.5109b38afaef193f">Hilfe & Kontakt</NetworkText></a>
                   {!access.readOnly && access.role !== "platform_admin" && access.features?.referrals !== false && <NetworkReferralButton key={access.networkId} networkId={access.networkId}/>}
                   <button type="button" className="networkAccountLogout" onClick={logout}>
                     <NetworkNavigationIcon path="abmelden"/>

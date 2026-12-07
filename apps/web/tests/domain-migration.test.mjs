@@ -22,3 +22,9 @@ test('analytics report the actual origin without queries or changing consent gat
 test('existing session storage identity remains unchanged during domain migration',()=>{
   assert.match(source('src/app/lib/portal-api.ts'),/b2b-matching-session/);
 });
+
+test('current contact pages use the verified mailbox without rewriting legal archives',()=>{
+  assert.match(source('src/app/impressum/page.tsx'),/service@unternehmer-netzwerke\.de/);
+  for(const path of ['src/app/agb/page.tsx','src/app/datenschutz/unternehmen/page.tsx'])assert.match(source(path),/migratedContact/);
+  for(const path of ['src/app/agb/stand-2026-12-07-festpreis/page.tsx','src/app/datenschutz/unternehmen/stand-2026-12-07/page.tsx'])assert.doesNotMatch(source(path),/migratedContact/);
+});

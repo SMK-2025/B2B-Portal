@@ -15,7 +15,7 @@ export default function MailingPrivacy() {
         <p>
           Verantwortlich ist die Media Online Innovations Group, Inhaber Martin
           Kelm, Im Weidenblech 25, 51371 Leverkusen. Fragen, Widerrufe und
-          Auskunftsersuchen richten Sie an service@b2b-matching.de.
+          Auskunftsersuchen richten Sie an service@unternehmer-netzwerke.de.
         </p>
       </LegalSection>
       <LegalSection title="Einladungen und Kontaktdaten">

@@ -18,7 +18,7 @@ import { targetAudiences } from "./public-site-data";
 import "./city-marketing.css";
 
 const contact =
-  "mailto:service@b2b-matching.de?subject=Eigenes%20Netzwerkportal%20anfragen";
+  "mailto:service@unternehmer-netzwerke.de?subject=Eigenes%20Netzwerkportal%20anfragen";
 function PageLink({
   prefix,
   page,

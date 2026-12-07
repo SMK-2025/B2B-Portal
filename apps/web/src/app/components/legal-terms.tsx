@@ -1,7 +1,8 @@
 import { LegalPage, LegalSection } from "./legal-page";
 
 
-export function AgbContent({current=false,cityPackages=false,fixedCityPricing=false}:{current?:boolean;cityPackages?:boolean;fixedCityPricing?:boolean}) {
+export function AgbContent({current=false,cityPackages=false,fixedCityPricing=false,migratedContact=false}:{current?:boolean;cityPackages?:boolean;fixedCityPricing?:boolean;migratedContact?:boolean}) {
+  const contactEmail=migratedContact?"service@unternehmer-netzwerke.de":"service@b2b-matching.de";
   return <LegalPage eyebrow="VERTRAGSBEDINGUNGEN" title="Allgemeine Geschäftsbedingungen" intro={current?"Bedingungen für die geschäftliche Nutzung der Partnerportale von unternehmer-netzwerke.de.":"Bedingungen für die geschäftliche Nutzung der B2B-Matching-Partnerportale."} updated={cityPackages?"7. Dezember 2026":current?"19. November 2026":"5. November 2026"}>
     <LegalSection title="Anbieter und Vertragspartner">
       <p>Anbieter ist die Media Online Innovations Group, Inhaber Martin Kelm, Im Weidenblech 25, 51371 Leverkusen. Das Angebot richtet sich ausschließlich an Unternehmen, die in Ausübung ihrer gewerblichen oder selbständigen beruflichen Tätigkeit handeln (§ 14 BGB). Wer für ein Unternehmen bucht, muss dazu berechtigt sein. Eine Privatnutzung ist nicht vorgesehen. Individuelle Vereinbarungen gehen diesen Bedingungen vor.</p>
@@ -32,7 +33,7 @@ export function AgbContent({current=false,cityPackages=false,fixedCityPricing=fa
       <p>Eine kostenlose Startaktion gilt nur, wenn sie vor der Buchung ausdrücklich ausgewiesen und bestätigt wird. Ohne eine solche Zusage werden keine kostenlosen Monate gewährt. Bereits geschlossene Verträge und zuvor ausdrücklich zugesagte Konditionen werden durch diese Neuregelung nicht rückwirkend geändert. Der Anbieter kann Konditionen für künftige Buchungen ändern; verbindlich ist das bei Vertragsschluss bestätigte Angebot. Eigene White-Label-Portale sowie eigenständige Vereins-, Sport- und Partnernetzwerke haben gesonderte Konditionen.</p>
     </LegalSection>}
     <LegalSection title="Verantwortung für den Account">
-      <p>Nutzer schützen ihre persönlichen Zugangsdaten, geben Passwörter und Sicherheitscodes nicht weiter und melden einen vermuteten Missbrauch unverzüglich an service@b2b-matching.de. Unternehmen halten ihre Kontakt- und Rechnungsangaben aktuell und stellen sicher, dass nur befugte Personen in ihrem Namen handeln. Eine verschuldensunabhängige Haftung für fremden Missbrauch entsteht dadurch nicht.</p>
+      <p>Nutzer schützen ihre persönlichen Zugangsdaten, geben Passwörter und Sicherheitscodes nicht weiter und melden einen vermuteten Missbrauch unverzüglich an {contactEmail}. Unternehmen halten ihre Kontakt- und Rechnungsangaben aktuell und stellen sicher, dass nur befugte Personen in ihrem Namen handeln. Eine verschuldensunabhängige Haftung für fremden Missbrauch entsteht dadurch nicht.</p>
     </LegalSection>
     <LegalSection title="Inhalte und Sichtbarkeit">
       <p>Profile, Mitteilungen, Termine und Dokumente sind grundsätzlich nur für die jeweils berechtigten Nutzer des Netzwerks bestimmt. Wo eine öffentliche Homepage angebunden ist, können Mitglieder ausgewählte Profilangaben gesondert freigeben. Veranstaltungen und Rückblicke benötigen eine eigene Freigabe. Eine interne Veröffentlichung allein macht Inhalte nicht öffentlich.</p>

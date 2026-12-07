@@ -748,7 +748,7 @@ export class NetworksService {
         const id = randomUUID();
         const network: NetworkRecord = {
           id, slug: city.slug, name: `Unternehmernetzwerk ${city.city}`,
-          legalName: source.legalName, websiteUrl: `https://b2b-matching.de${city.route}`,
+          legalName: source.legalName, websiteUrl: `https://unternehmer-netzwerke.de${city.route}`,
           ...CITY_BRAND,
           status: "active", trialEndsAt: null, enabledModules: fullPortalModules(),
           settings: {

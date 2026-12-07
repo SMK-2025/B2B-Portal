@@ -1,10 +1,11 @@
 import { LegalPage, LegalSection } from "./legal-page";
 
 
-export function PrivacyContent({current=false,recommendationsEnabled=false,cityPackages=false}:{current?:boolean;recommendationsEnabled?:boolean;cityPackages?:boolean}) {
+export function PrivacyContent({current=false,recommendationsEnabled=false,cityPackages=false,migratedContact=false}:{current?:boolean;recommendationsEnabled?:boolean;cityPackages?:boolean;migratedContact?:boolean}) {
+  const contactEmail=migratedContact?"service@unternehmer-netzwerke.de":"service@b2b-matching.de";
   return <LegalPage eyebrow="DATENSCHUTZ" title="Datenschutz im Partnerportal" intro="Informationen zur Nutzung durch Unternehmen und ihre Ansprechpartner." updated={cityPackages?"7. Dezember 2026":recommendationsEnabled?"27. November 2026":current?"19. November 2026":"3. November 2026"}>
     <LegalSection title="Verantwortlicher">
-      <p>Media Online Innovations Group, Inhaber Martin Kelm, Im Weidenblech 25, 51371 Leverkusen, Telefon 0214 / 330 140 60, E-Mail: service@b2b-matching.de.</p>
+      <p>Media Online Innovations Group, Inhaber Martin Kelm, Im Weidenblech 25, 51371 Leverkusen, Telefon 0214 / 330 140 60, E-Mail: {contactEmail}.</p>
     </LegalSection>
     {cityPackages&&<LegalSection title="Gebuchte Stadtnetzwerke">
       <p>Bei einer direkten Registrierung und Buchung speichern wir die ausgewählten Städte, den vereinbarten Beitrag, die Laufzeit sowie Ihre Buchungsbestätigungen. Bei einem bundesweiten Stadtnetzwerk-Paket umfasst die Zuordnung alle eigenen Stadtnetzwerke. Diese Verarbeitung dient der Durchführung der gebuchten Mitgliedschaft auf den oben genannten Rechtsgrundlagen.</p>
@@ -45,7 +46,7 @@ export function PrivacyContent({current=false,recommendationsEnabled=false,cityP
     </LegalSection>}
     <LegalSection title="Ihre Rechte">
       <p>Sie können Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und unter den gesetzlichen Voraussetzungen Datenübertragbarkeit verlangen. Eine Einwilligung können Sie jederzeit für die Zukunft widerrufen. Die Rechtmäßigkeit der bisherigen Verarbeitung bleibt unberührt.</p>
-      <p>Widerspruch: Bei einer Verarbeitung auf Grundlage berechtigter Interessen können Sie aus Gründen Ihrer besonderen Situation jederzeit widersprechen (Art. 21 DSGVO). Wenden Sie sich hierzu an service@b2b-matching.de. Sie können sich auch bei einer Datenschutzaufsichtsbehörde beschweren, insbesondere der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
+      <p>Widerspruch: Bei einer Verarbeitung auf Grundlage berechtigter Interessen können Sie aus Gründen Ihrer besonderen Situation jederzeit widersprechen (Art. 21 DSGVO). Wenden Sie sich hierzu an {contactEmail}. Sie können sich auch bei einer Datenschutzaufsichtsbehörde beschweren, insbesondere der Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen.</p>
     </LegalSection>
   </LegalPage>;
 }

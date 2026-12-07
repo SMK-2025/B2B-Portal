@@ -13,7 +13,7 @@ test('own portal landing covers member value, control, boundaries and contact', 
   const route = read('eigenes-portal/page.tsx');
   assert.match(route,/PublishedMarketing page="eigenes-portal"/);
   const page = read('components/marketing-info-page.tsx')+read('components/city-marketing.tsx');
-  for (const copy of ['PagePilot AI', 'Mitglieder-Chat', 'Veranstaltungen', 'QR-Code', 'Dokumente', 'Angebote', 'Gesuche', 'Netzwerkleitung', 'Homepage', 'mailto:service@b2b-matching.de']) assert.ok(page.includes(copy), copy);
+  for (const copy of ['PagePilot AI', 'Mitglieder-Chat', 'Veranstaltungen', 'QR-Code', 'Dokumente', 'Angebote', 'Gesuche', 'Netzwerkleitung', 'Homepage', 'mailto:service@unternehmer-netzwerke.de']) assert.ok(page.includes(copy), copy);
   assert.match(read('sitemap.ts'), /\/eigenes-portal/);
   assert.match(read('eigenes-portal/portal.css'), /max-width:\s*480px/);
 });

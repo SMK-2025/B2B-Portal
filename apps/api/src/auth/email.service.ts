@@ -124,13 +124,13 @@ export class EmailService {
       subject: "Sicherheitshinweis zu Ihrem Partnerportal-Konto",
       text:
         message +
-        "\n\nFalls Sie diese Änderung nicht veranlasst haben, wenden Sie sich umgehend an service@b2b-matching.de.",
+        "\n\nFalls Sie diese Änderung nicht veranlasst haben, wenden Sie sich umgehend an service@unternehmer-netzwerke.de.",
       html: this.template(
         "Sicherheitshinweis zu Ihrem Konto",
         this.escape(message),
         "Zum Partnerportal",
         this.webUrl() + "/anmelden",
-        "Falls Sie diese Änderung nicht veranlasst haben, wenden Sie sich umgehend an service@b2b-matching.de.",
+        "Falls Sie diese Änderung nicht veranlasst haben, wenden Sie sich umgehend an service@unternehmer-netzwerke.de.",
       ),
     });
   }

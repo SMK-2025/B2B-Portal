@@ -189,7 +189,7 @@ export function MarketingFooter({ prefix }: { prefix: string }) {
               <br />
               <strong>Media Online Innovations Group</strong>
             </p>
-            <a href="mailto:service@b2b-matching.de">service@b2b-matching.de</a>
+            <a href="mailto:service@unternehmer-netzwerke.de">service@unternehmer-netzwerke.de</a>
           </div>
           <nav aria-label="Netzwerke und Plattform">
             <h3>Netzwerke &amp; Plattform</h3>

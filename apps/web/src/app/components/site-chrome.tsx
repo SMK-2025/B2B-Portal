@@ -192,7 +192,7 @@ export function PageHero({
         <div>
           <a
             className="v2Button"
-            href="mailto:service@b2b-matching.de?subject=Partnerportal%20anfragen"
+            href="mailto:service@unternehmer-netzwerke.de?subject=Partnerportal%20anfragen"
           >
             {action} →
           </a>
@@ -217,7 +217,7 @@ export function CTA({
       <p>{text}</p>
       <a
         className="v2Button light"
-        href="mailto:service@b2b-matching.de?subject=Partnerportal%20anfragen"
+        href="mailto:service@unternehmer-netzwerke.de?subject=Partnerportal%20anfragen"
       >
         Unverbindlich anfragen →
       </a>

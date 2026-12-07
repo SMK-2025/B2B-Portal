@@ -118,8 +118,8 @@ export default function ParticipationStatusPage() {
               <h2>Nicht freigegeben</h2>
               <p>
                 Bei Fragen zu deiner Anfrage erreichst du uns unter{" "}
-                <a href="mailto:service@b2b-matching.de">
-                  service@b2b-matching.de
+                <a href="mailto:service@unternehmer-netzwerke.de">
+                  service@unternehmer-netzwerke.de
                 </a>
                 .
               </p>

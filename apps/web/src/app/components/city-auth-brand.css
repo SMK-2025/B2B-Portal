@@ -27,8 +27,8 @@
   width: 260px;
 }
 .cityNetworkAuth .primary {
-  background: var(--auth-primary, #536bdb) !important;
-  border-color: var(--auth-primary, #536bdb) !important;
+  background: var(--auth-primary, #c64b00) !important;
+  border-color: var(--auth-primary, #c64b00) !important;
 }
 @media (max-width: 620px) {
   .cityNetworkAuth > header,

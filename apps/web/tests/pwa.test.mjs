@@ -7,7 +7,7 @@ test('PWA has a stable same-origin identity, standalone mode and actual square i
  const app=manifest();
  assert.equal(app.id,'/');assert.equal(app.start_url,'/');assert.equal(app.scope,'/');
  assert.equal(app.display,'standalone');assert.equal(app.prefer_related_applications,false);
- assert.equal(app.theme_color,'#536bdb');
+ assert.equal(app.theme_color,'#171717');
  for(const size of [192,512]) assert.ok(app.icons.some(i=>i.sizes===`${size}x${size}`&&i.purpose==='any'));
  assert.ok(app.icons.some(i=>i.purpose==='maskable'));
  for(const icon of [...app.icons,{src:'/icons/apple-touch-icon-180.png',sizes:'180x180'}]){

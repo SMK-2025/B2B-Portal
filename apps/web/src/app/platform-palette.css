@@ -1,0 +1,23 @@
+/* Platform palette. Tenant colors still come from --network-* / --auth-* inline variables. */
+:root {
+  --platform-orange:#e65c00;
+  --platform-action:#c64b00;
+  --platform-action-hover:#a83f00;
+  --platform-ink:#171717;
+  --platform-muted:#606060;
+  --platform-page:#f6f6f6;
+  --platform-line:#dedede;
+  --platform-soft:#fff1e7;
+}
+.v2 { --t:var(--platform-action);--td:var(--platform-action-hover);--brand-indigo:var(--platform-action);--brand-indigo-dark:var(--platform-action-hover); }
+.v2 .v2Button:not(.outline):not(.publicLoginButton):not(.publicOwnPortalButton) {background:var(--platform-action);border-color:var(--platform-action);color:#fff;}
+.v2 .v2Button:not(.outline):hover {background:var(--platform-action-hover);border-color:var(--platform-action-hover);color:#fff;}
+.v2 .publicLoginButton {background:#171717;border-color:#171717;color:#fff;}
+.v2 .publicOwnPortalButton {background:var(--platform-action);border-color:var(--platform-action);color:#fff;}
+.cityMarketing .cm-hero h1 em,.cityMarketing .cm-hero .cm-eyebrow,.cityMarketing .cm-final .cm-eyebrow {color:#ffb47d;}
+.v2 .editorialAudience .audienceGrid>a:nth-child(n) {--card-bg:#f3f3f3;--card-accent:var(--platform-action);}
+.v2[class*="solutionTone-"] {--solution-bg:#f2f2f2;--solution-accent:var(--platform-action);}
+.consentDialog :is(button,.consentIcon) {accent-color:var(--platform-action);}
+.v2FooterTop b,.v2Footer h3 {color:#ffb47d;}
+.v2FooterTop a:not(.v2Logo),.v2FooterTop p {color:#dedede;}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {outline-color:var(--platform-action);}

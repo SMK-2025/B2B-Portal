@@ -6,7 +6,7 @@ const sharp = require('sharp');
 const root = path.resolve(__dirname, '../../..');
 const publicDir = path.join(root, 'apps/web/public');
 const font = fontkit.create(fs.readFileSync(path.join(publicDir, 'fonts/inter/InterVariable.woff2')));
-const navy = '#17263C', orange = '#E65C00';
+const navy = '#171717', orange = '#E65C00';
 const symbol = `<g fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path stroke="${orange}" d="M53 29 L72 9 Q78 3 87 5 Q101 8 101 23 Q101 37 85 43 Q101 48 101 62 Q101 78 86 81 Q77 83 71 76 L47 51"/><path stroke="${navy}" d="M53 57 L32 77 Q26 83 17 81 Q3 78 3 63 Q3 49 19 43 Q3 38 3 24 Q3 8 18 5 Q27 3 33 10 L57 35"/></g>`;
 let x = 132;
 let letters = '';

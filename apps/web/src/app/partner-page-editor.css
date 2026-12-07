@@ -105,7 +105,7 @@
   cursor: pointer;
 }
 .partnerPreviewImagePicker:focus-within {
-  outline: 3px solid var(--partner-primary, #5267d8);
+  outline: 3px solid var(--partner-primary, #c64b00);
   outline-offset: 3px;
 }
 .partnerInlineImage > small {
@@ -328,16 +328,16 @@
   box-sizing: border-box;
 }
 .partnerHeroPicker:hover {
-  border-color: var(--network-primary, #5267d8);
+  border-color: var(--network-primary, #c64b00);
 }
 .partnerHeroPicker:focus-within {
-  outline: 3px solid var(--network-primary, #5267d8);
+  outline: 3px solid var(--network-primary, #c64b00);
   outline-offset: 4px;
 }
 .partnerHeroPlaceholder svg {
   width: 72px;
   height: 54px;
-  stroke: var(--network-primary, #5267d8);
+  stroke: var(--network-primary, #c64b00);
   stroke-width: 2;
   opacity: 0.7;
 }

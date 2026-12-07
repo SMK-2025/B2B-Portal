@@ -9,7 +9,7 @@
   align-items: center;
   gap: 8px;
   padding: 13px 10px;
-  color: #e6e9f2;
+  color: #e9e9e9;
   cursor: pointer;
   list-style: none;
 }
@@ -94,7 +94,7 @@
 
 .networkPortal .networkMemberStats button,
 .networkPortal .networkStats article {
-  border-color: color-mix(in srgb, var(--network-accent) 18%, #d6d9e4);
+  border-color: color-mix(in srgb, var(--network-accent) 18%, #d9d9d9);
   background: linear-gradient(
     135deg,
     color-mix(in srgb, var(--network-accent) 6%, #fff),
@@ -120,7 +120,7 @@
 .networkPortal .networkCard,
 .networkPortal .networkPartnerCard,
 .networkPortal .networkRecapGrid > article {
-  border-color: color-mix(in srgb, var(--network-accent) 16%, #d6d9e4);
+  border-color: color-mix(in srgb, var(--network-accent) 16%, #d9d9d9);
   box-shadow: 0 12px 32px color-mix(in srgb, var(--network-dark) 9%, transparent);
 }
 
@@ -158,7 +158,7 @@
 .networkPortal .networkMemberActions button,
 .networkPortal .networkEventRows time,
 .networkPortal .networkActivity p > b {
-  border-color: color-mix(in srgb, var(--network-accent) 30%, #d4d8e4);
+  border-color: color-mix(in srgb, var(--network-accent) 30%, #d8d8d8);
   background: color-mix(in srgb, var(--network-accent) 8%, #fff);
   color: var(--network-accent);
 }
@@ -177,7 +177,7 @@
 }
 
 .networkPortal .networkTrialBanner {
-  border-color: color-mix(in srgb, var(--network-accent) 22%, #d9dce8);
+  border-color: color-mix(in srgb, var(--network-accent) 22%, #dcdcdc);
   background: linear-gradient(
     120deg,
     color-mix(in srgb, var(--network-accent) 7%, #fff),
@@ -222,7 +222,7 @@
 
 .networkPortal .networkModulePurpose {
   padding: 18px 20px;
-  border: 1px solid color-mix(in srgb, var(--network-accent) 28%, #d8dce8);
+  border: 1px solid color-mix(in srgb, var(--network-accent) 28%, #dcdcdc);
   border-left: 4px solid var(--network-accent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--network-soft) 52%, #fff);
@@ -235,7 +235,7 @@
 }
 .networkPortal .networkModulePurpose p {
   margin: 0;
-  color: #596178;
+  color: #616161;
   line-height: 1.6;
 }
 .networkPortal .networkContentCategory {
@@ -251,11 +251,11 @@
 .networkPortal .networkContentModal input[type="file"] {
   min-height: auto;
   padding: 12px;
-  border: 1px dashed color-mix(in srgb, var(--network-accent) 55%, #cbd0dd);
+  border: 1px dashed color-mix(in srgb, var(--network-accent) 55%, #d0d0d0);
   background: var(--network-soft);
 }
 .networkPortal .networkContentModal label > small {
-  color: #687086;
+  color: #707070;
   font-weight: 400;
   line-height: 1.5;
 }
@@ -318,10 +318,10 @@
 }
 .gameScheduleFilters button {
   padding: 10px 14px;
-  border: 1px solid #d7dbe8;
+  border: 1px solid #dbdbdb;
   border-radius: 99px;
   background: #fff;
-  color: #4c566f;
+  color: #565656;
 }
 .gameScheduleFilters button.active {
   border-color: var(--network-accent);
@@ -338,19 +338,19 @@
   align-items: center;
   gap: 18px;
   padding: 17px 20px;
-  border: 1px solid #dfe2ed;
+  border: 1px solid #e2e2e2;
   border-radius: 13px;
   background: #fff;
-  box-shadow: 0 8px 22px #20294c08;
+  box-shadow: 0 8px 22px #2a2a2a08;
 }
 .gameScheduleList > article.open {
-  border-color: color-mix(in srgb, var(--network-accent) 45%, #dfe2ed);
+  border-color: color-mix(in srgb, var(--network-accent) 45%, #e2e2e2);
 }
 .gameDate {
   display: grid;
   place-items: center;
   padding-right: 17px;
-  border-right: 1px solid #e2e4ed;
+  border-right: 1px solid #e4e4e4;
 }
 .gameDate strong {
   font:
@@ -363,10 +363,10 @@
   font-size: 10px;
 }
 .gameDate small {
-  color: #757d91;
+  color: #7d7d7d;
 }
 .gameMatch > small {
-  color: #7b8295;
+  color: #828282;
   font-size: 9px;
   letter-spacing: 0.8px;
 }
@@ -378,7 +378,7 @@
   margin: 7px 0 0;
 }
 .gameVersus {
-  color: #9ca2b1;
+  color: #a2a2a2;
 }
 .gameTeam {
   display: flex;
@@ -399,10 +399,10 @@
   height: 44px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid #e3e5ed;
+  border: 1px solid #e5e5e5;
   border-radius: 10px;
-  background: #f6f7fb;
-  color: #8a91a3;
+  background: #f7f7f7;
+  color: #919191;
   font-size: 11px;
   font-weight: 500;
 }
@@ -426,7 +426,7 @@
   color: var(--network-dark);
 }
 .gameScore small {
-  color: #7b8295;
+  color: #828282;
 }
 .gameActions {
   display: flex;
@@ -437,13 +437,13 @@
 .gameResultForm button,
 .gameDiscussion header button {
   padding: 9px 11px;
-  border: 1px solid #d5d9e5;
+  border: 1px solid #d9d9d9;
   border-radius: 8px;
   background: #fff;
-  color: #3d4862;
+  color: #484848;
 }
 .gameActions .discussion {
-  border-color: color-mix(in srgb, var(--network-accent) 42%, #d5d9e5);
+  border-color: color-mix(in srgb, var(--network-accent) 42%, #d9d9d9);
   color: var(--network-accent);
   background: var(--network-soft);
 }
@@ -453,7 +453,7 @@
   background: #fff7f6;
 }
 .networkRowActions .networkDeleteAction {
-  border-color: color-mix(in srgb, var(--network-accent) 30%, #d4d8e4);
+  border-color: color-mix(in srgb, var(--network-accent) 30%, #d8d8d8);
   color: var(--network-accent);
   background: color-mix(in srgb, var(--network-accent) 8%, #fff);
 }
@@ -472,7 +472,7 @@
   justify-content: flex-end;
   gap: 10px;
   padding-top: 16px;
-  border-top: 1px solid #e3e5ed;
+  border-top: 1px solid #e5e5e5;
 }
 .gameResultForm label {
   display: grid;
@@ -482,7 +482,7 @@
 .gameResultForm input {
   width: 100px;
   padding: 10px;
-  border: 1px solid #ccd1df;
+  border: 1px solid #d1d1d1;
   border-radius: 8px;
 }
 .gameResultForm button {
@@ -495,7 +495,7 @@
   padding: 22px;
   border-radius: 11px;
   background: color-mix(in srgb, var(--network-accent) 5%, #fff);
-  border: 1px solid color-mix(in srgb, var(--network-accent) 20%, #e1e4ed);
+  border: 1px solid color-mix(in srgb, var(--network-accent) 20%, #e4e4e4);
 }
 .gameDiscussion > header {
   display: flex;
@@ -529,7 +529,7 @@
 .gameComments article small {
   display: block;
   margin-top: 3px;
-  color: #747d91;
+  color: #7d7d7d;
 }
 .gameComments article p {
   margin: 10px 0 0;
@@ -544,7 +544,7 @@
 .gameDiscussionModal textarea {
   width: 100%;
   padding: 12px;
-  border: 1px solid #ccd1df;
+  border: 1px solid #d1d1d1;
   border-radius: 9px;
   font: inherit;
   line-height: 1.55;

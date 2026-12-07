@@ -26,7 +26,7 @@ export function LaunchPromotionNotice({
       className="full"
       style={{
         border:
-          "1px solid var(--auth-primary, var(--lev-brand, var(--network-accent, #536bdb)))",
+          "1px solid var(--auth-primary, var(--lev-brand, var(--network-accent, #c64b00)))",
         borderRadius: 14,
         padding: 18,
         marginBlock: 16,

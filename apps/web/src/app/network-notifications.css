@@ -6,7 +6,7 @@
 .networkPortal .networkActionableNews>.newsMarkAll{display:block!important;min-height:44px;width:100%;border:1px solid #dce3eb;border-radius:8px;background:#fff;color:#203b4e;font:inherit;font-size:14px;padding:10px;cursor:pointer}
 .networkActionableNews button:disabled{opacity:.6;cursor:default}
 .networkActionableNews .newsActionCard{min-width:0;max-width:100%;border:1px solid #dfe5ed;border-radius:12px;background:#fff;color:#243c4d;overflow:hidden}
-.networkActionableNews .newsActionCard.unread{border-left:3px solid var(--network-accent,#5267d8);background:#f8fafc}
+.networkActionableNews .newsActionCard.unread{border-left:3px solid var(--network-accent,#c64b00);background:#f8fafc}
 .networkActionableNews .newsOpen{display:flex;align-items:start;gap:12px;width:100%;min-width:0;padding:14px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .networkActionableNews .newsOpen>img{width:64px;height:60px;object-fit:cover;flex-shrink:0;border-radius:8px}
 .networkActionableNews .networkNewsCopy{min-width:0;overflow-wrap:anywhere}

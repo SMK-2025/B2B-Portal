@@ -651,8 +651,8 @@ export class NetworksService {
           ? input.websiteUrl.trim()
           : null,
       logoUrl: null,
-      primaryColor: "#536bdb",
-      secondaryColor: "#30264f",
+      primaryColor: "#c64b00",
+      secondaryColor: "#171717",
       status: "draft",
       trialEndsAt: null,
       enabledModules: fullPortalModules(),

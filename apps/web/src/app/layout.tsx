@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./styles.css";
 import "./public-brand.css";
 import "./public-card-system.css";
+import "./platform-palette.css";
 import { NetworkTextProvider } from "./components/network-text-editor";
 import { PwaRegister } from "./pwa-register";
 import { CookieConsent } from "./components/cookie-consent";
@@ -86,7 +87,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#536bdb",
+  themeColor: "#171717",
 };
 
 export default function RootLayout({

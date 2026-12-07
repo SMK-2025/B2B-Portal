@@ -9,6 +9,8 @@ import { AdminNetworkShare } from "./admin-network-share";
 import { AdminNetworkBilling } from "./admin-network-billing";
 import { AdminNetworkActivity } from "./admin-network-activity";
 import { LaunchPromotionSettings } from "./launch-promotion-settings";
+import { cityNetwork } from "../lib/city-networks";
+import { CITY_BRAND } from "../lib/city-brand";
 
 type NetworkStatus = "draft" | "trial" | "active" | "suspended";
 type Network = {
@@ -405,12 +407,12 @@ export function AdminNetworkWorkspace() {
                 key={network.id}
                 style={
                   {
-                    "--card-accent": /^#[0-9a-f]{6}$/i.test(
+                    "--card-accent": cityNetwork(network.slug) ? CITY_BRAND.primaryColor : /^#[0-9a-f]{6}$/i.test(
                       network.primaryColor || "",
                     )
                       ? network.primaryColor
-                      : "#5364d9",
-                    "--card-dark": /^#[0-9a-f]{6}$/i.test(
+                      : "#c64b00",
+                    "--card-dark": cityNetwork(network.slug) ? CITY_BRAND.secondaryColor : /^#[0-9a-f]{6}$/i.test(
                       network.secondaryColor || "",
                     )
                       ? network.secondaryColor

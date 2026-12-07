@@ -183,7 +183,7 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
         value={step}
         max={3}
         aria-label="Fortschritt der Teilnahmeanfrage"
-        style={{ width: "100%", accentColor: "var(--auth-primary, #5267d8)" }}
+        style={{ width: "100%", accentColor: "var(--auth-primary, #c64b00)" }}
       />
       <h1>
         <NetworkText id="ui.network-participation-request.9aa52fab6f2a139d">

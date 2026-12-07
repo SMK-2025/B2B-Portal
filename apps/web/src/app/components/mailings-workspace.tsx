@@ -2,8 +2,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { getPortalSession, portalRequest } from "../lib/portal-api";
 import { parseMailingCsv } from "../lib/mailing-csv";
-import { cityNetwork } from "../lib/city-networks";
-import { CITY_BRAND } from "../lib/city-brand";
 type Network = {
   id: string;
   name: string;
@@ -279,7 +277,7 @@ export function MailingsWorkspace() {
       onClick={(event) => event.stopPropagation()}
       style={
         {
-          "--mailing-accent": current && cityNetwork(current.slug) ? CITY_BRAND.primaryColor : current?.primaryColor || "#c64b00",
+          "--mailing-accent": current?.primaryColor || "#5364d9",
         } as CSSProperties
       }
     >

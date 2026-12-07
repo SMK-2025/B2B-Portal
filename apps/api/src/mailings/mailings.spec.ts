@@ -491,8 +491,7 @@ describe("owner mailing system", () => {
       }).id;
       const preview = s.service.preview("owner", id);
       expect(preview.html).toContain(name);
-      expect(preview.html).toContain('bgcolor="#c64b00"');
-      expect(s.a.primaryColor).toBe(color); // display-only; no stored branding migration
+      expect(preview.html).toContain(`bgcolor="${color}"`);
       expect(preview.html).toContain(`href="https://b2b-matching.de${path}"`);
       expect(preview.html).toContain(`network=${slug}`);
       expect(preview.html).toContain(

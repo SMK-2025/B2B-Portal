@@ -1,6 +1,6 @@
 .mailingsWorkspace {
-  --mailing-accent: #c64b00;
-  color: #343434;
+  --mailing-accent: #5364d9;
+  color: #21384a;
 }
 .mailingNetworks {
   display: flex;
@@ -11,10 +11,10 @@
 .mailingsWorkspace button {
   font: inherit;
   cursor: pointer;
-  border: 1px solid #dfdfdf;
+  border: 1px solid #d8e0eb;
   border-radius: 10px;
   background: #fff;
-  color: #343434;
+  color: #21384a;
   padding: 11px 16px;
   line-height: 1.4;
 }
@@ -39,7 +39,7 @@
   height: 42px;
   object-fit: contain;
   border-radius: 9px;
-  background: #f4f4f4;
+  background: #f2f4fa;
 }
 .mailingInitial {
   display: grid;
@@ -52,7 +52,7 @@
   font-weight: 700;
 }
 .mailingHero {
-  background: linear-gradient(115deg, #2e2e2e, #2d2d2d);
+  background: linear-gradient(115deg, #153347, #30284f);
   border-radius: 20px;
   padding: 30px;
   color: #fff;
@@ -68,7 +68,7 @@
 .mailingHero p {
   max-width: 700px;
   line-height: 1.6;
-  color: #e8e8e8;
+  color: #e3e9f1;
 }
 .mailingHero small {
   font-size: 11px;
@@ -92,7 +92,7 @@
 }
 .mailingCard {
   background: #fff;
-  border: 1px solid #e3e3e3;
+  border: 1px solid #dde4ed;
   border-radius: 18px;
   padding: 25px;
   margin-bottom: 22px;
@@ -121,9 +121,9 @@
   width: 100%;
   font: inherit;
   line-height: 1.5;
-  border: 1px solid #d6d6d6;
+  border: 1px solid #cdd7e5;
   background: #fff;
-  color: #343434;
+  color: #21384a;
   border-radius: 9px;
   padding: 12px;
 }
@@ -136,8 +136,8 @@
   gap: 18px;
 }
 .mailingEvidence {
-  border: 1px solid #e4e4e4;
-  background: #f9f9f9;
+  border: 1px solid #dfe5ee;
+  background: #f7f9fc;
   border-radius: 12px;
   padding: 16px;
   margin: 18px 0;
@@ -159,7 +159,7 @@
 }
 .mailingEvidence p {
   font-size: 14px;
-  color: #676767;
+  color: #526b7c;
   margin-bottom: 0;
 }
 .mailingColumns {
@@ -180,7 +180,7 @@
 }
 .mailingCampaign[aria-pressed="true"] {
   border-color: var(--mailing-accent);
-  background: #f5f5f5;
+  background: #f3f5fc;
 }
 .mailingActions {
   display: flex;
@@ -189,9 +189,9 @@
   margin-top: 20px;
 }
 .mailingsWorkspace .mailingPrimary {
-  background: #c64b00;
+  background: #4858c9;
   color: #fff;
-  border-color: #c64b00;
+  border-color: #4858c9;
   font-weight: 700;
 }
 .mailingTable {
@@ -205,13 +205,13 @@
 .mailingTable th,
 .mailingTable td {
   padding: 14px 12px;
-  border-bottom: 1px solid #e6e6e6;
+  border-bottom: 1px solid #e1e6ef;
   text-align: left;
   vertical-align: top;
   min-width: 90px;
 }
 .mailingTable th {
-  background: #f7f7f7;
+  background: #f5f7fb;
   font-weight: 600;
 }
 .mailingTable td button {
@@ -229,7 +229,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: #f6f6f6;
+  background: #f3f6fa;
   border-radius: 10px;
   padding: 18px;
 }
@@ -244,7 +244,7 @@
 .mailingNotice {
   padding: 16px 20px;
   border-radius: 12px;
-  background: #f2f2f2;
+  background: #eef2fc;
   margin: 16px 0;
   line-height: 1.6;
 }
@@ -255,7 +255,7 @@
   margin: 4px 0;
 }
 .mailingImportPreview {
-  background: #f5f5f5;
+  background: #f2f5fa;
   padding: 14px;
   border-radius: 10px;
 }
@@ -265,7 +265,7 @@
 .mailingOverlay {
   position: fixed;
   inset: 0;
-  background: #20202088;
+  background: #0d233788;
   z-index: 10000;
   display: grid;
   place-items: center;
@@ -296,7 +296,7 @@
 .mailingModal iframe {
   width: 100%;
   height: 65dvh;
-  border: 1px solid #e2e2e2;
+  border: 1px solid #dce2ee;
   border-radius: 10px;
 }
 .mailingModal .mailingPrimary {
@@ -355,14 +355,14 @@
   align-items: flex-start;
   gap: 8px;
   text-align: left;
-  background: #f6f6f6;
+  background: #f4f6fb;
   border: 1px solid transparent;
   padding: 20px 16px;
-  color: #2e2e2e;
+  color: #173346;
 }
 .mailingsWorkspace .reportStat.selected {
-  border-color: var(--mailing-accent, #c64b00);
-  background: #f1f1f1;
+  border-color: var(--mailing-accent, #5364d9);
+  background: #eef0ff;
 }
 .mailingsWorkspace .reportStat strong {
   font-size: 28px;
@@ -387,7 +387,7 @@
 }
 .mailingReportTable td small {
   display: block;
-  color: #777777;
+  color: #68798e;
   font-size: 12px;
   line-height: 1.5;
   margin-top: 6px;
@@ -400,7 +400,7 @@
   display: inline-block;
   padding: 5px 9px;
   border-radius: 6px;
-  background: #f3f3f3;
+  background: #f0f3f8;
   font-size: 12px;
   line-height: 1.4;
 }
@@ -419,7 +419,7 @@
   max-width: 260px;
 }
 .mailingClickChips span {
-  background: #f5f5f5;
+  background: #f3f5fa;
   padding: 4px 7px;
   border-radius: 5px;
   white-space: nowrap;
@@ -431,7 +431,7 @@
   align-items: center;
   gap: 12px;
   margin-top: 20px;
-  color: #707070;
+  color: #617287;
 }
 .mailingPagination div {
   display: flex;
@@ -450,18 +450,18 @@
   text-align: left;
   padding: 18px;
   background: #fff;
-  border: 1px solid #e2e2e2;
+  border: 1px solid #dce3ee;
   border-radius: 12px;
-  color: #2e2e2e;
+  color: #173346;
 }
 .mailingsWorkspace .mailingListTile[aria-pressed="true"] {
-  border-color: var(--mailing-accent, #c64b00);
-  background: #f6f6f6;
-  box-shadow: inset 3px 0 var(--mailing-accent, #c64b00);
+  border-color: var(--mailing-accent, #5364d9);
+  background: #f4f6fc;
+  box-shadow: inset 3px 0 var(--mailing-accent, #5364d9);
 }
 .mailingListTile span {
   font-size: 13px;
-  color: #707070;
+  color: #617287;
 }
 .mailingListSummary {
   display: flex;
@@ -469,9 +469,9 @@
   gap: 8px;
   padding: 18px;
   margin: 12px 0 22px;
-  background: #f6f6f6;
+  background: #f4f6fb;
   border-radius: 12px;
-  border-left: 3px solid var(--mailing-accent, #c64b00);
+  border-left: 3px solid var(--mailing-accent, #5364d9);
 }
 .mailingListSummary span {
   font-size: 14px;
@@ -501,7 +501,7 @@
     display: none;
   }
   .mailingsWorkspace .mailingReportTable tr {
-    border: 1px solid #e2e2e2;
+    border: 1px solid #dce3ee;
     border-radius: 12px;
     padding: 12px;
     margin-bottom: 12px;
@@ -516,11 +516,11 @@
   }
   .mailingReportTable td:nth-child(3)::before {
     content: "Öffnung: ";
-    color: #777777;
+    color: #68798e;
   }
   .mailingReportTable td:nth-child(5)::before {
     content: "Registrierung: ";
-    color: #777777;
+    color: #68798e;
   }
   .mailingPagination {
     flex-wrap: wrap;

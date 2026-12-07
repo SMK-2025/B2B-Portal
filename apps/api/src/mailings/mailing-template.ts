@@ -67,7 +67,7 @@ type TemplateInput = {
 };
 export function renderMailingTemplate(input: TemplateInput) {
   const e = escapeMail,
-    color = /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : "#c64b00";
+    color = /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : "#5364d9";
   const rgb = color
     .slice(1)
     .match(/../g)!

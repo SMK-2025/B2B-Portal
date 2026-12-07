@@ -13,6 +13,8 @@ test('new platform identity only changes display copy, not existing URLs and add
 test('outlined wordmark and shared marketing logo carry the new name',()=>{
  assert.match(read('public/images/unternehmer-netzwerke-logo.svg'),/<title>unternehmer-netzwerke.de<\/title>/);
  assert.doesNotMatch(read('public/images/unternehmer-netzwerke-logo.svg'),/<text\b/);
+ assert.match(read('public/images/unternehmer-netzwerke-logo.svg'),/#536bdb/i);
+ assert.doesNotMatch(read('public/images/unternehmer-netzwerke-logo.svg'),/#e65c00/i);
  assert.match(read('src/app/components/marketing-logo.tsx'),/unternehmer-netzwerke-480.webp/);
  assert.match(read('src/app/components/network-text-editor.tsx'),/platformBrandText\(rawValue\)/);
 });

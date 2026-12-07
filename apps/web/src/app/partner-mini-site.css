@@ -74,7 +74,7 @@
   right: 0;
   height: 3px;
   border-radius: 3px;
-  background: var(--partner-primary, #c64b00);
+  background: var(--partner-primary, #5267d8);
 }
 .partnerSiteClose {
   display: grid;
@@ -212,7 +212,7 @@
   cursor: pointer;
 }
 .partnerMiniSite button:focus-visible {
-  outline: 3px solid var(--partner-primary, #c64b00);
+  outline: 3px solid var(--partner-primary, #5267d8);
   outline-offset: 4px;
 }
 @media (max-width: 800px) {

@@ -2,8 +2,8 @@
   max-width: none;
   margin: 0;
   padding: 0;
-  --city-ink: #272727;
-  --city-muted: #656565;
+  --city-ink: #202735;
+  --city-muted: #606571;
   --city-line: #e8e3e4;
   --city-paper: #faf8f6;
   color: var(--city-ink);
@@ -97,7 +97,7 @@
   }
   .btn.outline {
     background: transparent;
-    border-color: #b9b9b9;
+    border-color: #b9b8bd;
     color: inherit;
   }
   .eyebrow {
@@ -114,7 +114,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    background: #1b1b1b center/cover;
+    background: #1c1a24 center/cover;
     color: white;
   }
   .hero:before {
@@ -123,9 +123,9 @@
     inset: 0;
     background: linear-gradient(
       90deg,
-      rgba(19,19,19, 0.96),
-      rgba(21,21,21, 0.8) 40%,
-      rgba(21,21,21, 0.12) 85%
+      rgba(19, 18, 27, 0.96),
+      rgba(24, 20, 28, 0.8) 40%,
+      rgba(24, 20, 28, 0.12) 85%
     );
   }
   .hero .wrap {
@@ -382,7 +382,7 @@
   }
   .url {
     background: #fff;
-    color: #5c5c5c;
+    color: #5b5c63;
     border-radius: 7px;
     padding: 12px 16px;
     font-size: 13px;
@@ -636,7 +636,7 @@
       align-items: flex-start;
     }
     .hero:before {
-      background: linear-gradient(180deg, #151515e8, #151515bb 65%, #15151540);
+      background: linear-gradient(180deg, #17131de8, #17131dbb 65%, #17131d40);
     }
     .hero .wrap {
       padding-top: 60px;

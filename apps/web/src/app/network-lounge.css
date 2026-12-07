@@ -109,10 +109,10 @@
   gap: 6px;
 }
 .networkConnectionControl button {
-  border: 1px solid var(--network-accent, #c64b00);
+  border: 1px solid var(--network-accent, #536bdb);
   border-radius: 9px;
   padding: 9px 14px;
-  color: var(--network-accent, #c64b00);
+  color: var(--network-accent, #536bdb);
   background: #fff;
   cursor: pointer;
 }
@@ -138,12 +138,12 @@
 .networkConnectionInbox button {
   margin: 4px;
   padding: 10px 14px;
-  border: 1px solid var(--network-accent, #c64b00);
+  border: 1px solid var(--network-accent, #536bdb);
   border-radius: 8px;
   cursor: pointer;
 }
 .networkConnectionInbox button:first-of-type {
-  background: var(--network-accent, #c64b00);
+  background: var(--network-accent, #536bdb);
   color: #fff;
 }
 .networkNotificationPanel {
@@ -1381,7 +1381,7 @@
   color: #17324a;
 }
 .homepageConsentPanel h2 {
-  color: var(--network-primary, #c64b00);
+  color: var(--network-primary, #536bdb);
   font-size: 24px;
 }
 .homepageConsentCard {
@@ -1409,7 +1409,7 @@
   height: 18px;
   flex: 0 0 18px;
   margin-top: 4px;
-  accent-color: var(--network-primary, #c64b00);
+  accent-color: var(--network-primary, #536bdb);
 }
 .homepageConsentActions {
   display: flex;
@@ -1427,7 +1427,7 @@
   cursor: pointer;
 }
 .homepageConsentActions .portalPrimary {
-  background: var(--network-primary, #c64b00);
+  background: var(--network-primary, #536bdb);
   color: #fff;
   border-color: transparent;
 }
@@ -1493,7 +1493,7 @@
   min-height: 20px;
   margin: 3px 0 0;
   padding: 0;
-  accent-color: var(--network-accent, #c64b00);
+  accent-color: var(--network-accent, #5267d8);
 }
 .networkEventPublishConsent > span {
   min-width: 0;
@@ -1675,7 +1675,7 @@
   text-align: left;
 }
 .networkPortal .networkNotificationPanel > button.networkNewsItem.unread {
-  border-left: 3px solid var(--network-accent, #c64b00);
+  border-left: 3px solid var(--network-accent, #5267d8);
   background: #f8fafc;
 }
 .networkNewsItem > img {
@@ -1712,7 +1712,7 @@
   color: #607080;
 }
 .networkNewsCopy .networkNewsCta {
-  color: var(--network-accent, #c64b00);
+  color: var(--network-accent, #5267d8);
 }
 @media (max-width: 480px) {
   .networkPortal .networkTopActions > button.networkNewsTrigger {
@@ -1741,7 +1741,7 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: var(--network-accent, #c64b00);
+  background: var(--network-accent, #5267d8);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -1786,7 +1786,7 @@
   gap: 3px;
   padding: 8px 4px;
   border-radius: 10px;
-  background: var(--network-accent, #c64b00);
+  background: var(--network-accent, #5267d8);
   color: #fff;
 }
 .loungeArticleDate strong {

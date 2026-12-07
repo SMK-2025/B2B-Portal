@@ -1350,8 +1350,8 @@ describe("personal annual membership billing", () => {
     const f=await fixture();
     f.network.slug="unternehmernetzwerkkoeln";f.network.primaryColor="#ff0000";f.network.secondaryColor="#110000";
     f.store.networkBySlug.set(f.network.slug,f.network.id);
-    expect(f.networks.branding(f.network.slug)).toMatchObject({primaryColor:"#c64b00",secondaryColor:"#171717",logoUrl:"/images/unternehmer-netzwerke-logo.png"});
-    expect(f.networks.publicBySlug(f.owner,f.network.slug)).toMatchObject({primaryColor:"#c64b00",colors:{primary:"#c64b00"}});
+    expect(f.networks.branding(f.network.slug)).toMatchObject({primaryColor:"#536bdb",secondaryColor:"#30264f",logoUrl:"/images/unternehmer-netzwerke-logo.png"});
+    expect(f.networks.publicBySlug(f.owner,f.network.slug)).toMatchObject({primaryColor:"#536bdb",colors:{primary:"#536bdb"}});
     f.network.slug="bayer04leverkusen";f.store.networkBySlug.set(f.network.slug,f.network.id);
     expect(f.networks.branding(f.network.slug).primaryColor).toBe("#ff0000");
   });

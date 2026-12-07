@@ -6,7 +6,7 @@
   background: #fff;
 }
 .cm-contribution > div > p {
-  color: #606060;
+  color: #566078;
 }
 .cityMarketing .cm-contribution h3 {
   font-size: 1.4rem;
@@ -14,35 +14,35 @@
 }
 .cm-contribution-calculator {
   padding: 32px;
-  border: 1px solid #dfdfdf;
+  border: 1px solid #d8dfef;
   border-radius: 10px;
-  background: #f6f6f6;
-  box-shadow: 0 12px 30px #3737370a;
+  background: #f5f6fc;
+  box-shadow: 0 12px 30px #29385c0a;
 }
 .cm-contribution-calculator label {
   display: grid;
   gap: 12px;
   font-size: 1rem;
-  color: #343434;
+  color: #273555;
 }
 .cm-contribution-calculator input {
   width: 100%;
   max-width: 230px;
-  border: 1px solid #c64b00;
+  border: 1px solid #aab8d7;
   border-radius: 5px;
   background: #fff;
-  color: #202020;
+  color: #182039;
   padding: 14px 16px;
   font: inherit;
   font-size: 1.65rem;
 }
 .cm-contribution-calculator input:focus-visible {
-  outline: 3px solid #c64b00;
+  outline: 3px solid #aebcf9;
   outline-offset: 3px;
 }
 .cm-contribution-calculator dl {
   margin: 25px 0;
-  border-top: 1px solid #dedede;
+  border-top: 1px solid #d7dfee;
   padding-top: 16px;
 }
 .cm-contribution-calculator dl > div {
@@ -59,7 +59,7 @@
 }
 .cm-contribution-total {
   padding-top: 16px;
-  border-top: 1px solid #dedede;
+  border-top: 1px solid #d7dfee;
   font-size: 1.2rem !important;
   font-weight: 650;
 }
@@ -69,9 +69,9 @@
 }
 .cityMarketing .cm-contribution-preview {
   font-size: 0.875rem;
-  border-left: 3px solid #c64b00;
+  border-left: 3px solid #8b96da;
   padding-left: 14px;
-  color: #606060;
+  color: #566078;
 }
 .cm-contribution-calculator > .cm-button {
   margin-top: 16px;

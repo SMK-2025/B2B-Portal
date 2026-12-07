@@ -28,8 +28,8 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
       { subset: true },
     );
   const supported = new Set(regular.getCharacterSet());
-  const ink = data.issuedOn >= "2026-12-07" ? rgb(0.09,0.09,0.09) : rgb(0.16, 0.15, 0.25),
-    accent = data.issuedOn >= "2026-12-07" ? rgb(0.78,0.29,0) : rgb(0.39, 0.49, 0.95);
+  const ink = rgb(0.16, 0.15, 0.25),
+    accent = rgb(0.39, 0.49, 0.95);
   const clean = (s: string) => {
     const normalized = s
       .normalize("NFC")

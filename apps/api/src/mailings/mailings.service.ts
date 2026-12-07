@@ -14,7 +14,7 @@ import { EmailService } from "../auth/email.service";
 import { opaqueToken, tokenHash } from "../auth/password";
 import { PortalStore } from "../core/portal.store";
 import { decodePublicImage } from "../networks/homepage-media";
-import { cityNetwork, cityBrand } from "../networks/city-networks";
+import { cityNetwork } from "../networks/city-networks";
 import {
   STORY_BODY,
   STORY_SUBJECT,
@@ -546,7 +546,7 @@ export class MailingsService implements OnModuleInit, OnModuleDestroy {
     const html = renderMailingTemplate({
       body,
       networkName: n.name,
-      color: cityBrand(n).primaryColor,
+      color: n.primaryColor,
       logo,
       web: this.web(),
       links,

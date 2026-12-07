@@ -6,7 +6,6 @@ import {
 } from "@nestjs/common";
 import { OPERATOR_EMAIL } from "../core/operator-mail";
 import { PortalStore } from "../core/portal.store";
-import { cityBrand } from "../networks/city-networks";
 
 @Injectable()
 export class EmailService {
@@ -462,9 +461,8 @@ export class EmailService {
         : undefined;
     const color = (value: string | undefined, fallback: string) =>
       value && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
-    const brand = network ? cityBrand(network) : undefined;
-    const primary = color(brand?.primaryColor, "#c64b00");
-    const secondary = color(brand?.secondaryColor, "#171717");
+    const primary = color(network?.primaryColor, "#5158bf");
+    const secondary = color(network?.secondaryColor, "#30284f");
     const logoUrl =
       network?.logoUrl && /^https:\/\//i.test(network.logoUrl)
         ? network.logoUrl
@@ -478,9 +476,9 @@ export class EmailService {
   <meta name="color-scheme" content="light">
   <title>${safeTitle} | unternehmer-netzwerke.de</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f6f6f6;font-family:Arial,Helvetica,sans-serif;color:#2d2d2d;-webkit-text-size-adjust:100%;">
+<body style="margin:0;padding:0;background-color:#f5f6fc;font-family:Arial,Helvetica,sans-serif;color:#30284f;-webkit-text-size-adjust:100%;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${safeTitle} bei unternehmer-netzwerke.de</div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background-color:#f6f6f6;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background-color:#f5f6fc;">
     <tr>
       <td align="center" style="padding:38px 14px;">
         <table role="presentation" width="620" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:620px;">
@@ -492,39 +490,39 @@ export class EmailService {
             </td>
           </tr>
           <tr>
-            <td style="background-color:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 16px 45px rgba(40,40,40,.12);">
+            <td style="background-color:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 16px 45px rgba(16,44,66,.12);">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td bgcolor="#2d2d2d" style="padding:25px 34px;background-color:#2d2d2d;background-image:linear-gradient(120deg,#2d2d2d 0%,#c64b00 100%);">
-                    <p style="margin:0 0 7px;color:#d8d8d8;font-size:11px;line-height:16px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">unternehmer-netzwerke.de · Partnerportal für Netzwerke</p>
+                  <td bgcolor="#30284f" style="padding:25px 34px;background-color:#30284f;background-image:linear-gradient(120deg,#30284f 0%,#5158bf 100%);">
+                    <p style="margin:0 0 7px;color:#c7d9ff;font-size:11px;line-height:16px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">unternehmer-netzwerke.de · Partnerportal für Netzwerke</p>
                     <h1 style="margin:0;color:#ffffff;font-family:Georgia,'Times New Roman',serif;font-size:29px;line-height:37px;font-weight:500;">${safeTitle}</h1>
                   </td>
                 </tr>
                 <tr>
                   <td style="padding:34px 34px 30px;">
-                    <p style="margin:0;color:#3a3a3a;font-size:17px;line-height:28px;">${intro}</p>
+                    <p style="margin:0;color:#243e50;font-size:17px;line-height:28px;">${intro}</p>
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td height="28" style="height:28px;line-height:28px;font-size:1px;">&nbsp;</td></tr></table>
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
-                        <td align="center" valign="middle" bgcolor="#c64b00" style="border-radius:9px;background-color:#c64b00;padding:16px 28px;mso-padding-alt:16px 28px;">
+                        <td align="center" valign="middle" bgcolor="#5158bf" style="border-radius:9px;background-color:#5158bf;padding:16px 28px;mso-padding-alt:16px 28px;">
                           <a href="${safeLink}" style="display:inline-block;color:#ffffff !important;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;font-weight:700;text-align:center;mso-line-height-rule:exactly;"><font color="#ffffff"><span style="color:#ffffff !important;text-decoration:none;">${this.escape(button)}</span></font></a>
                         </td>
                       </tr>
                     </table>
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td height="26" style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr></table>
-                    <p style="margin:0 0 17px;color:#737373;font-size:14px;line-height:22px;">${this.escape(note)}</p>
-                    <p style="margin:0;color:#828282;font-size:12px;line-height:19px;">Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:</p>
-                    <p style="margin:6px 0 0;font-size:12px;line-height:19px;word-break:break-all;"><a href="${safeLink}" style="color:#c64b00;text-decoration:underline;">${safeLink}</a></p>
+                    <p style="margin:0 0 17px;color:#607786;font-size:14px;line-height:22px;">${this.escape(note)}</p>
+                    <p style="margin:0;color:#718692;font-size:12px;line-height:19px;">Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:</p>
+                    <p style="margin:6px 0 0;font-size:12px;line-height:19px;word-break:break-all;"><a href="${safeLink}" style="color:#5158bf;text-decoration:underline;">${safeLink}</a></p>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td align="center" style="padding:24px 22px 0;color:#7c7c7c;font-size:11px;line-height:18px;">
+            <td align="center" style="padding:24px 22px 0;color:#6b808c;font-size:11px;line-height:18px;">
               <p style="margin:0 0 7px;">Diese Nachricht wurde automatisch durch unternehmer-netzwerke.de versendet.</p>
               <p style="margin:0;">Media Online Innovations Group · Inhaber Martin Kelm<br>Im Weidenblech 25 · 51371 Leverkusen</p>
-              <p style="margin:9px 0 0;"><a href="${this.escape(webUrl)}/impressum" style="color:#c64b00;">Impressum</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="${this.escape(webUrl)}/datenschutz/unternehmen" style="color:#c64b00;">Datenschutz</a></p>
+              <p style="margin:9px 0 0;"><a href="${this.escape(webUrl)}/impressum" style="color:#5158bf;">Impressum</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="${this.escape(webUrl)}/datenschutz/unternehmen" style="color:#5158bf;">Datenschutz</a></p>
             </td>
           </tr>
         </table>
@@ -534,8 +532,8 @@ export class EmailService {
 </body>
 </html>`;
     return html
-      .replaceAll("#c64b00", primary)
-      .replaceAll("#2d2d2d", secondary)
+      .replaceAll("#5158bf", primary)
+      .replaceAll("#30284f", secondary)
       .replace(
         "unternehmer-netzwerke.de · Partnerportal für Netzwerke",
         `${brandName} · Partnerportal`,

@@ -96,13 +96,13 @@ export const MARKETING_FAQS = [
     group: "Kosten",
     question: "Was kostet die Mitgliedschaft?",
     answer:
-      "Die Stadtmitgliedschaft beginnt standardmäßig bei 9,90 € netto pro Monat für zwölf Monate. Sie können freiwillig mehr zahlen; der Zugang zu den im Netzwerk aktivierten Funktionen bleibt für alle gleich. Vor der verbindlichen Buchung sehen Sie den Jahresbetrag, Umsatzsteuer und Gesamtbetrag. Maßgeblich sind die im jeweiligen Netzwerk vor Vertragsschluss ausgewiesenen Konditionen. Bestehende Buchungen bleiben unverändert.",
+      "Ein bis neun Stadtnetzwerke kosten jeweils 9,90 € netto pro Monat. Ab dem zehnten gilt ein fester Gesamtbeitrag von 149 € netto monatlich für alle Stadtnetzwerke. Die Laufzeit beträgt zwölf Monate. Freiwillige Mehrzahlungen sind nicht vorgesehen. Vor der verbindlichen Buchung sehen Sie den Jahresbetrag, Umsatzsteuer und Gesamtbetrag. Maßgeblich sind die im jeweiligen Netzwerk vor Vertragsschluss ausgewiesenen Konditionen. Bestehende Buchungen bleiben unverändert.",
   },
   {
     group: "Kosten",
-    question: "Was bewirkt ein freiwillig höherer Beitrag?",
+    question: "Kann ich mehrere Stadtnetzwerke nutzen?",
     answer:
-      "Der Mehrbeitrag unterstützt zusätzliche B2B-Kampagnen und die Mitgliedergewinnung für genau Ihr Stadtnetzwerk. Netzwerke mit mehr zusätzlichem Budget können bei der Bewerbung stärker berücksichtigt werden und ihre Reichweite ausbauen. Sie kaufen damit kein zusätzliches Funktionspaket und keine bessere persönliche Platzierung. Neue Mitglieder, Kontakte oder Aufträge sind nicht garantiert.",
+      "Ja. Wählen Sie Ihre Städte während der Registrierung. Bis neun Städte zahlen Sie 9,90 € netto je Stadt und Monat. Ab dem zehnten Netzwerk erhalten Sie für insgesamt 149 € netto monatlich Zugang zu allen Stadtnetzwerken. Ein Login genügt; private Chats bleiben im jeweiligen Netzwerk. Vereins- und geschlossene Netzwerke sind nicht enthalten.",
   },
   {
     group: "Kosten",

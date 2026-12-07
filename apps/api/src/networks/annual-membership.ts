@@ -35,7 +35,7 @@ export function pricing(network: NetworkRecord, selected?:unknown) {
     billing: network.settings.memberBilling || null,
     vatPercent: 19,
     currency: "EUR",
-    ...(contribution ? {contribution:{minimumMonthlyNetCents:contribution.minimumMonthlyNetCents,selectedMonthlyNetCents:monthlyNetCents,version:contribution.version}} : {}),
+    ...(contribution ? {contribution:{fixed:true,minimumMonthlyNetCents:contribution.minimumMonthlyNetCents,selectedMonthlyNetCents:monthlyNetCents,version:contribution.version}} : {}),
   };
 }
 export function validMemberPrice(value: unknown) {
@@ -159,7 +159,6 @@ export function annualOrder(
     pricingMode: "complete",
     moduleUnitPrices: {},
     monthlyNetCents: quote.monthlyNetCents,
-    ...(contribution?{voluntaryContribution:{networkId:network.id,minimumMonthlyNetCents:contribution.minimumMonthlyNetCents,selectedMonthlyNetCents:quote.monthlyNetCents,version:contribution.version}}:{}),
     annualNetCents: quote.annualNetCents,
     vatCents: quote.vatCents,
     grossCents: quote.grossCents,
@@ -185,7 +184,7 @@ export function annualOrder(
           },
         }
       : {}),
-      termsVersion: contribution ? "agb-2026-12-07" : "agb-2026-11-19",
+      termsVersion: contribution ? "agb-2026-12-07-festpreis" : "agb-2026-11-19",
     pricingVersion: "member-flat-annual-2026-10-19",
     // The operator's documented mandate is not a member's online acceptance.
     authorityConfirmed: !operatorMandate,

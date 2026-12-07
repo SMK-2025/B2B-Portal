@@ -1,8 +1,9 @@
 "use client";
 import {useState} from "react";
+import {citySelectionMonthly} from "../lib/member-contribution";
 import "./city-network-selection.css";
 export type CityChoice={slug:string;name:string;city:string};
-export const citySelectionMinimum=(count:number)=>Math.min(Math.max(1,count),10)*990;
+export const citySelectionMinimum=citySelectionMonthly;
 export function CityNetworkSelection({networks,selected,primary,onChange,disabled=false}:{networks:CityChoice[];selected:string[];primary:string;onChange:(slugs:string[])=>void;disabled?:boolean}) {
  const [query,setQuery]=useState("");
  const [individualSelection,setIndividualSelection]=useState(selected.length<10?selected:[primary]);
@@ -23,7 +24,7 @@ export function CityNetworkSelection({networks,selected,primary,onChange,disable
   <p>Ihre Unternehmensseite wird in den gebuchten Stadtnetzwerken geführt. Private Chats und Anfragen bleiben im jeweiligen Netzwerk.</p>
   <label className="cityNationwideChoice">
    <input type="checkbox" checked={nationwide} disabled={networks.length<10} onChange={e=>chooseNationwide(e.target.checked)}/>
-   <span><strong>Alle Stadtnetzwerke – bundesweit</strong><small>Ein Gesamtbeitrag ab 99 € netto monatlich. Ihren Betrag können Sie frei erhöhen – er gilt für alle Stadtnetzwerke zusammen, nicht je Stadt.</small></span>
+   <span><strong>Alle Stadtnetzwerke – bundesweit</strong><small>Ein fester Gesamtbeitrag von 149 € netto monatlich für alle Stadtnetzwerke zusammen – nicht je Stadt.</small></span>
   </label>
   {nationwide?<p className="cityNationwideActive">Alle {networks.length} Stadtnetzwerke sind enthalten. Deaktivieren Sie die bundesweite Auswahl, um wieder einzelne Städte zu wählen.</p>:<>
   <label>Ort suchen<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Zum Beispiel Berlin oder München" /></label>
@@ -34,7 +35,7 @@ export function CityNetworkSelection({networks,selected,primary,onChange,disable
    </label>)}
   </div>
   </>}
-  <p role="status"><strong>{selected.length>=10?"Bundesweiter Zugang zu allen Stadtnetzwerken":`${selected.length} Stadtnetzwerk${selected.length===1?"":"e"}`} · mindestens {money} netto pro Monat</strong></p>
-  <p>Je Stadt mindestens 9,90 € netto monatlich, ab zehn Städten insgesamt mindestens 99 €. Freiwillig mehr zu zahlen unterstützt zusätzliche Reichweite und Mitgliedergewinnung. Kontakte oder Aufträge sind nicht garantiert.</p>
+  <p role="status"><strong>{selected.length>=10?"Bundesweiter Zugang zu allen Stadtnetzwerken":`${selected.length} Stadtnetzwerk${selected.length===1?"":"e"}`} · {money} netto pro Monat</strong></p>
+  <p>Ein bis neun Netzwerke: 9,90 € je Stadt und Monat. Ab dem zehnten Netzwerk: insgesamt 149 € netto pro Monat für alle Stadtnetzwerke.</p>
  </fieldset>;
 }

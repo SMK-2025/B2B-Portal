@@ -14,12 +14,12 @@ function fixture(){
  const source=networks[0];return {store,networks,source,now,slugs:(count:number)=>networks.slice(0,count).map(n=>n.slug)};
 }
 describe("server-authoritative city package",()=>{
- it.each([[1,990,false],[5,4950,false],[9,8910,false],[10,9900,true],[50,9900,true]])("prices %i cities at %i cents and nationwide=%s",(count,minimum,nationwide)=>{
+ it.each([[1,990,false],[5,4950,false],[9,8910,false],[10,14900,true],[50,14900,true]])("prices %i cities at %i cents and nationwide=%s",(count,minimum,nationwide)=>{
   const f=fixture(),before=JSON.stringify(f.source),plan=cityPackagePlan(f.store,f.source,f.slugs(count));
   expect(plan.cityPackage).toMatchObject({minimumMonthlyNetCents:minimum,nationwide});
   expect(plan.cityPackage!.networkIds).toHaveLength(nationwide?50:count);
   expect(pricing(plan.network).monthlyNetCents).toBe(minimum);
-  expect(pricing(plan.network,minimum+2500).monthlyNetCents).toBe(minimum+2500);
+  expect(()=>pricing(plan.network,minimum+2500)).toThrow();
   expect(()=>pricing(plan.network,minimum-1)).toThrow();
   expect(JSON.stringify(f.source)).toBe(before);
  });

@@ -5,7 +5,7 @@ import type { PortalStore } from "../core/portal.store";
 import { cityNetwork } from "./city-networks";
 import { contributionPolicy } from "./member-contribution";
 
-export const CITY_PACKAGE_VERSION = "city-selection-990-cap9900-v1";
+export const CITY_PACKAGE_VERSION = "city-selection-fixed-990-14900-v2";
 export type CityPackage = {
   version: string;
   selectedSlugs: string[];
@@ -34,7 +34,7 @@ export function cityPackagePlan(store: Pick<PortalStore,"networks">, network: Ne
   const selectedSlugs=(raw as string[]).slice().sort();
   const nationwide=selectedSlugs.length>=10;
   const covered=(nationwide?active:selected as NetworkRecord[]).slice().sort((a,b)=>a.slug.localeCompare(b.slug));
-  const minimumMonthlyNetCents=Math.min(selectedSlugs.length,10)*990;
+  const minimumMonthlyNetCents=nationwide?14900:selectedSlugs.length*990;
   const policy=contributionPolicy(network)!;
   const version=CITY_PACKAGE_VERSION+":"+createHash("sha256").update(JSON.stringify([policy.version,selectedSlugs])).digest("hex").slice(0,24);
   const cityPackage:CityPackage={version,selectedSlugs,networkIds:covered.map(n=>n.id),networkNames:covered.map(n=>n.name),nationwide,minimumMonthlyNetCents};

@@ -226,7 +226,7 @@ export function AdminNetworkBilling({
                 </select>
               </label>
               <label>
-                {data.contribution ? "Mindestbeitrag (netto, €) – Mitglieder wählen selbst" : "Monatspreis je Mitglied (netto, €)"}
+                {data.contribution ? "Festpreis je Stadtnetzwerk (netto, €)" : "Monatspreis je Mitglied (netto, €)"}
                 <input
                   name="price"
                   type="number"
@@ -289,7 +289,7 @@ export function AdminNetworkBilling({
               </label>
               <LaunchPromotionSettings value={data.launchPromotion} used={data.launchCounter?.used || 0}/>
               <p className="full">
-                {data.contribution ? "Mindestbeitrag: " : "Aktuell gespeichert: "}{data.months} ×{" "}
+                {data.contribution ? "Festpreis: " : "Aktuell gespeichert: "}{data.months} ×{" "}
                 {money(data.monthlyNetCents)} ={" "}
                 {money(data.months * data.monthlyNetCents)} netto pro Mitglied.{" "}
                 {data.schedule &&

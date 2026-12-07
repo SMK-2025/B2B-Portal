@@ -4,7 +4,7 @@ import {cityNetwork} from "./city-networks";
 import {memberBillingSettings} from "./member-billing-settings";
 
 export const CONTRIBUTION_MINIMUM = 990;
-export const CITY_CONTRIBUTION_VERSION = "city-contribution-990-12m-v1";
+export const CITY_CONTRIBUTION_VERSION = "city-fixed-990-14900-12m-v2";
 export function defaultCityContributionSettings(network: NetworkRecord): NetworkRecord["settings"] {
   const before=network.settings;
   return {...before,memberPaymentModel:"individual",billingMode:"standard",memberMonthlyNetCents:CONTRIBUTION_MINIMUM,
@@ -30,14 +30,14 @@ export function applyCityContributionDefaults(store: {networks:Map<string,Networ
 }
 export function contributionPolicy(network:NetworkRecord) {
   const policy=network.settings.memberContribution;
-  return cityNetwork(network.slug) && policy?.enabled && network.settings.memberPaymentModel!=="network" && network.settings.billingMode!=="cooperation_free" ? policy : null;
+  return cityNetwork(network.slug) && policy?.enabled && network.settings.memberPaymentModel!=="network" && network.settings.billingMode!=="cooperation_free" ? {...policy,version:policy.version.startsWith("city-selection-fixed-990-14900-v2:")?policy.version:CITY_CONTRIBUTION_VERSION} : null;
 }
 export function contributionPrice(network:NetworkRecord,value:unknown) {
   const policy=contributionPolicy(network);
   if(!policy) return null;
   const cents=value===undefined?policy.minimumMonthlyNetCents:value;
-  if(typeof cents!=="number"||!Number.isSafeInteger(cents)||cents<policy.minimumMonthlyNetCents||cents>100_000_000)
-    throw new BadRequestException("Bitte einen gültigen Monatsbeitrag ab 9,90 € netto mit höchstens zwei Nachkommastellen angeben.");
+  if(typeof cents!=="number"||!Number.isSafeInteger(cents)||cents!==policy.minimumMonthlyNetCents)
+    throw new BadRequestException("Es gilt der feste Monatsbeitrag Ihrer Stadtauswahl. Freiwillige Mehrzahlungen sind nicht möglich. Bitte laden Sie die Konditionen erneut.");
   return cents;
 }
 // Only server-stored snapshots are considered, never fields from the request body.

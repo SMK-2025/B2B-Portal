@@ -4,8 +4,8 @@ import Link from "next/link";
 import { portalRequest } from "../lib/portal-api";
 import { LaunchPromotionNotice, type LaunchPromotion } from "./launch-promotion-notice";
 import { MemberContributionField } from "./member-contribution-field";
-import { contributionTotals, parseMonthlyContribution, type ContributionOffer } from "../lib/member-contribution";
-import {CityNetworkSelection,citySelectionMinimum,type CityChoice} from "./city-network-selection";
+import { type ContributionOffer } from "../lib/member-contribution";
+import {CityNetworkSelection,type CityChoice} from "./city-network-selection";
 type Quote = {
   networkSlug?:string;
   cityNetworks?:CityChoice[];
@@ -53,12 +53,11 @@ export function MemberAnnualRegistrationFields({
 }) {
   const [baseQuote, setQuote] = useState<Quote | null>(null),
     [error, setError] = useState("");
-  const [contribution, setContribution] = useState("9,90");
   const [selectedCities,setSelectedCities]=useState<string[]>([]);
   const [selectionLoading,setSelectionLoading]=useState(false);
   const quoteSequence=useRef(0);
-  const selectedCents = parseMonthlyContribution(contribution, baseQuote?.contribution?.minimumMonthlyNetCents ?? 990);
-  const quote = contributionTotals(baseQuote, selectedCents);
+  const selectedCents = baseQuote?.contribution?.minimumMonthlyNetCents??null;
+  const quote = baseQuote;
   function load(cities?:string[],amount?:number) {
     const sequence=++quoteSequence.current;
     setError("");
@@ -68,7 +67,6 @@ export function MemberAnnualRegistrationFields({
         if(sequence!==quoteSequence.current)return;
         setQuote(value);
         setSelectedCities(value.cityPackage?.selectedSlugs || (value.networkSlug?[value.networkSlug]:[]));
-        if(value.contribution) setContribution((value.contribution.selectedMonthlyNetCents / 100).toFixed(2).replace(".", ","));
         onPaymentModel?.(value.memberPaymentModel || "individual");
         onFreeStart?.(!!value.launchPromotion && (value.launchPromotion.available ?? ((value.launchPromotion.remaining || 0)>0 || !!value.launchPromotion.reserved)));
       })
@@ -77,10 +75,9 @@ export function MemberAnnualRegistrationFields({
   }
   useEffect(()=>load(), [invite]);
   function chooseCities(cities:string[]) {
-    const current=parseMonthlyContribution(contribution,990)??citySelectionMinimum(selectedCities.length);
-    const extra=Math.max(0,current-citySelectionMinimum(selectedCities.length));
+
     setSelectionLoading(true);
-    load(cities,citySelectionMinimum(cities.length)+extra);
+    load(cities);
   }
   if (!quote)
     return (
@@ -193,7 +190,7 @@ export function MemberAnnualRegistrationFields({
         <dl className="registrationPriceList">
           <div>
             <dt>Portalnutzung · alle Funktionen</dt>
-            <dd>{quote.contribution ? "Ab " : ""}{money(quote.monthlyNetCents)} netto / Monat</dd>
+            <dd>{money(quote.monthlyNetCents)} netto / Monat</dd>
           </div>
           <div>
             <dt>{quote.months || 12} Monate netto</dt>
@@ -222,7 +219,7 @@ export function MemberAnnualRegistrationFields({
             <label className="full legalConsent">
               <input type="checkbox" required name="priceUnderstood" />
               <span>
-                {quote.contribution ? "Ich habe den Mindestbeitrag verstanden. Meinen Beitrag und die verbindliche Buchung bestätige ich im nächsten Schritt." : "Ich bestätige die Preisangaben verbindlich und möchte am Online-Netzwerken teilnehmen."}
+                {quote.contribution ? "Ich habe den festen Beitrag verstanden. Die verbindliche Buchung bestätige ich im nächsten Schritt." : "Ich bestätige die Preisangaben verbindlich und möchte am Online-Netzwerken teilnehmen."}
               </span>
             </label>
             <small className="full">
@@ -241,7 +238,7 @@ export function MemberAnnualRegistrationFields({
     <div className="full pricingClarity">
       {quote.cityNetworks && !priceOnly && quote.networkSlug && <CityNetworkSelection networks={quote.cityNetworks} selected={selectedCities} primary={quote.networkSlug} onChange={chooseCities} disabled={selectionLoading}/>}
       {quote.cityPackage && <p><strong>{quote.cityPackage.nationwide?"Bundesweiter Zugang zu allen Stadtnetzwerken":`Gebuchte Stadtnetzwerke: ${quote.cityPackage.networkNames.join(", ")}`}</strong></p>}
-      {quote.contribution && !priceOnly && <MemberContributionField value={contribution} onChange={setContribution} minimum={quote.contribution.minimumMonthlyNetCents} />}
+      {quote.contribution && !priceOnly && <MemberContributionField minimum={quote.contribution.minimumMonthlyNetCents} />}
       <LaunchPromotionNotice promotion={quote.launchPromotion} monthlyNetCents={quote.monthlyNetCents}/>
       <h2>Ihre Mitgliedschaft im Unternehmernetzwerk</h2>
       <p>Alle im gebuchten Netzwerk verfügbaren Funktionen für Ihren persönlichen Mitgliederzugang. Anbieter und Vertragspartner: Media Online Innovations Group.</p>
@@ -298,7 +295,7 @@ export function MemberAnnualRegistrationFields({
       </p>
     </div>
   );
-  if (priceOnly && quote.contribution) return <div><h2>Ihr Beitrag für {quote.networkName}</h2><p>Ab {money(quote.contribution.minimumMonthlyNetCents)} netto pro Monat für zwölf Monate. Sie wählen Ihren Beitrag im Anmeldeformular selbst. Alle Mitglieder erhalten dieselben Funktionen.</p></div>;
+  if (priceOnly && quote.contribution) return <div><h2>Ihr Beitrag für {quote.networkName}</h2><p>{money(quote.contribution.minimumMonthlyNetCents)} netto pro Monat für zwölf Monate. Der Beitrag richtet sich ausschließlich nach Ihrer Stadtauswahl. Alle Mitglieder erhalten dieselben Funktionen.</p></div>;
   if (priceOnly) return price;
   return (
     <>

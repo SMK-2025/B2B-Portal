@@ -1296,7 +1296,7 @@ describe("personal annual membership billing", () => {
       expect(()=>f.networks.ownProfile(loggedIn,city.id)).toThrow();
     }
   });
-  it("books the freely selected city contribution immutably and rejects invalid or stale amounts", async()=>{
+  it("books the fixed city price and rejects higher, lower or stale amounts", async()=>{
     const f=await fixture();
     f.network.slug="unternehmernetzwerkkoeln";
     // This test exercises a new invitation issued under the new model.
@@ -1305,19 +1305,20 @@ describe("personal annual membership billing", () => {
     await f.networks.activateCityContributions(f.owner);
     invitation.endsAt=new Date(Date.now()+86400000).toISOString();
     const q=pricing(f.network);
-    const input={...f.input,acceptedBillingVersion:q.billing!.version,acceptedContributionVersion:q.contribution!.version,acceptedMonthlyNetCents:2500};
-    for(const amount of [0,989,-1,1000.5,NaN,Infinity,"2500",100_000_001])
+    const input={...f.input,acceptedBillingVersion:q.billing!.version,acceptedContributionVersion:q.contribution!.version,acceptedMonthlyNetCents:990};
+    for(const amount of [0,989,991,2500,-1,1000.5,NaN,Infinity,"2500",100_000_001])
       expect(()=>annualOrder(f.network,"member",{...input,acceptedMonthlyNetCents:amount})).toThrow();
     expect(()=>annualOrder(f.network,"member",{...input,acceptedContributionVersion:"stale"})).toThrow(/geändert/);
     f.orgs.create(f.member,input,true);
     const order=[...f.store.networkOrders.values()][0];
-    expect(order).toMatchObject({monthlyNetCents:2500,annualNetCents:30000,vatCents:5700,grossCents:35700,minimumTermMonths:12,voluntaryContribution:{networkId:f.network.id,minimumMonthlyNetCents:990,selectedMonthlyNetCents:2500}});
+    expect(order).toMatchObject({monthlyNetCents:990,annualNetCents:11880,vatCents:2257,grossCents:14137,minimumTermMonths:12});
+    expect(order.voluntaryContribution).toBeUndefined();
     const saved=structuredClone(order);
     f.networks.memberPricing(f.owner,f.network.id,{monthlyNetCents:990,launchPromotion:{enabled:false,limit:100,freeMonths:0}});
     expect(order).toEqual(saved);
     expect(()=>f.networks.memberPricing(f.owner,f.network.id,{monthlyNetCents:990,billing:{months:5}})).toThrow(/zwölf/);
   });
-  it("carries the selected landing-page contribution through request, invitation and booking", async()=>{
+  it("rejects an old cached voluntary price and books only the fixed price", async()=>{
     const f=await fixture();
     f.network.slug="unternehmernetzwerkkoeln";
     f.store.networkBySlug.set(f.network.slug,f.network.id);
@@ -1326,19 +1327,21 @@ describe("personal annual membership billing", () => {
     expect(f.store.userByEmail.has(request.email)).toBe(false);
     await f.networks.activateCityContributions(f.owner);
     request.offerVersion=f.networks.participationQuote(f.network.slug).version;
+    await expect(f.networks.requestParticipation(request)).rejects.toThrow(/feste/);
+    request.selectedMonthlyNetCents=990;
     await f.networks.requestParticipation(request);
     const stored=[...f.store.networkContents.values()].find(i=>i.data.email===request.email)!;
-    expect(stored.data.participationConsent).toMatchObject({offer:{monthlyNetCents:2500,contribution:{selectedMonthlyNetCents:2500}}});
+    expect(stored.data.participationConsent).toMatchObject({offer:{monthlyNetCents:990,contribution:{selectedMonthlyNetCents:990}}});
     const mail=vi.mocked(f.email.sendVerification).mock.calls.at(-1)![0];
     f.auth.verifyEmail(mail.token);
     const session=`Bearer ${(await f.auth.login({email:request.email,password:request.password})).token}`;
     const approved=f.networks.participationStatus(session,f.network.slug);
     const quote=f.networks.invitationQuote({invite:approved.invite});
-    expect(quote).toMatchObject({monthlyNetCents:2500,annualNetCents:30000,grossCents:35700});
-    f.orgs.create(session,{...f.input,networkInviteToken:approved.invite,acceptedMonthlyNetCents:2500,acceptedContributionVersion:quote.contribution!.version,acceptedBillingVersion:quote.billing!.version},true);
-    expect([...f.store.networkOrders.values()][0]).toMatchObject({monthlyNetCents:2500,annualNetCents:30000,grossCents:35700,voluntaryContribution:{selectedMonthlyNetCents:2500}});
+    expect(quote).toMatchObject({monthlyNetCents:990,annualNetCents:11880,grossCents:14137});
+    f.orgs.create(session,{...f.input,networkInviteToken:approved.invite,acceptedMonthlyNetCents:990,acceptedContributionVersion:quote.contribution!.version,acceptedBillingVersion:quote.billing!.version},true);
+    expect([...f.store.networkOrders.values()][0]).toMatchObject({monthlyNetCents:990,annualNetCents:11880,grossCents:14137});
   });
-  it.each([[5,4950,5],[10,9900,50],[10,12500,50]])("books %i selected cities with %i cents and %i isolated memberships",async(count,amount,accessCount)=>{
+  it.each([[5,4950,5],[9,8910,9],[10,14900,50],[50,14900,50]])("books %i selected cities with %i cents and %i isolated memberships",async(count,amount,accessCount)=>{
     const f=await fixture();f.network.slug="unternehmernetzwerkkoeln";f.store.networkBySlug.set(f.network.slug,f.network.id);
     await f.networks.activateCityContributions(f.owner);await f.networks.provisionCityNetworks(f.owner);
     const catalog=f.networks.participationQuote(f.network.slug).cityNetworks!;
@@ -1346,7 +1349,7 @@ describe("personal annual membership billing", () => {
     const quote=f.networks.participationQuote(f.network.slug,slugs);
     const request={network:f.network.slug,email:`bundle${amount}@example.de`,password:"Sicher-Portal-2026!",firstName:"Robin",lastName:"Städte",company:"Städte GmbH",affiliation:"Unternehmenssitz in Köln",accurate:true,costsAccepted:true,termsAccepted:true,privacyAcknowledged:true,selectedMonthlyNetCents:amount,cityNetworkSlugs:slugs,offerVersion:quote.version};
     const before=f.store.networkOrders.size;
-    await expect(f.networks.requestParticipation({...request,selectedMonthlyNetCents:count===5?4949:9899})).rejects.toThrow();
+    await expect(f.networks.requestParticipation({...request,selectedMonthlyNetCents:amount-1})).rejects.toThrow();
     await expect(f.networks.requestParticipation({...request,cityNetworkSlugs:[...slugs,"bayer04leverkusen"]})).rejects.toThrow();
     await f.networks.requestParticipation(request);
     expect(f.store.networkOrders.size).toBe(before);
@@ -1366,7 +1369,7 @@ describe("personal annual membership billing", () => {
     const memberships=f.networks.mine(session);expect(memberships).toHaveLength(accessCount);
     expect(f.store.networkOrders.size).toBe(before+1);
     const orders=f.networks.myBilling(session,f.network.id);expect(orders).toHaveLength(1);
-    expect(orders[0]).toMatchObject({monthlyNetCents:amount,annualNetCents:amount*12,termsVersion:"agb-2026-12-07",cityPackage:{selectedSlugs:[...slugs].sort(),nationwide:count>=10,minimumMonthlyNetCents:count>=10?9900:4950}});
+    expect(orders[0]).toMatchObject({monthlyNetCents:amount,annualNetCents:amount*12,termsVersion:"agb-2026-12-07-festpreis",cityPackage:{selectedSlugs:[...slugs].sort(),nationwide:count>=10,minimumMonthlyNetCents:count>=10?14900:count*990}});
     expect(memberships.every(m=>m.network.slug.startsWith("unternehmernetzwerk"))).toBe(true);
     const outside=catalog.find(c=>!slugs.includes(c.slug));
     if(count<10&&outside){const network=[...f.store.networks.values()].find(n=>n.slug===outside.slug)!;expect(()=>f.networks.dashboard(session,network.id)).toThrow();}

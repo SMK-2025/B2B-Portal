@@ -105,11 +105,11 @@ test("contribution preview explains equal access and network-specific additional
   for (const token of [
     "9,90",
     "zwölf",
-    "genau dieses Stadtnetzwerks",
-    "keine bessere persönliche Platzierung",
-    "Beitragsvorschau",
+    "149 €",
+    "keine freiwilligen Mehrzahlungen",
+    "Designvorschau",
     "19 %",
   ])
     assert.ok(source.includes(token), token);
-  assert.match(source, /parseMonthlyContribution/);
+  assert.doesNotMatch(source, /parseMonthlyContribution|<input/);
 });

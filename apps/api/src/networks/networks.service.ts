@@ -344,7 +344,7 @@ export class NetworksService {
       launchPromotion: publicLaunchOffer(network,this.store.launchUsed(network.id),this.store.launchReserved(network.id,this.store.userByEmail.get(String(invite.data.email)) || "")),
       ...(network.settings.memberPaymentModel === "network"
         ? {}
-        : pricing(network,contributionPolicy(network) ? input.selectedMonthlyNetCents ?? Math.max(contributionPolicy(network)!.minimumMonthlyNetCents,(invite.data.participationConsent as {offer?:{contribution?:{selectedMonthlyNetCents?:number}}}|undefined)?.offer?.contribution?.selectedMonthlyNetCents || 0) : undefined)),
+        : pricing(network,contributionPolicy(network) ? input.selectedMonthlyNetCents : undefined)),
     };
   }
   memberPricing(
@@ -363,7 +363,7 @@ export class NetworksService {
     const cents = validMemberPrice(input.monthlyNetCents);
     const nextSettings = {...network.settings,memberMonthlyNetCents:cents};
     if(input.memberContributionEnabled !== undefined) {
-      if(!cityNetwork(network.slug) || typeof input.memberContributionEnabled!=="boolean") throw new BadRequestException("Das freie Beitragsmodell ist nur für eigene Stadtnetzwerke verfügbar.");
+      if(!cityNetwork(network.slug) || typeof input.memberContributionEnabled!=="boolean") throw new BadRequestException("Das Stadtnetzwerk-Preismodell ist nur für eigene Stadtnetzwerke verfügbar.");
       const defaults=defaultCityContributionSettings(network).memberContribution!;
       nextSettings.memberContribution={...(network.settings.memberContribution || defaults),enabled:input.memberContributionEnabled};
     }
@@ -1498,7 +1498,7 @@ export class NetworksService {
         quote.billing?.autoRenew && quote.billing.paidThrough
           ? addCalendarDays(quote.billing.paidThrough, -15)
           : null,
-      termsVersion: contributionPolicy(network) ? "agb-2026-12-07" : "agb-2026-11-19",
+      termsVersion: contributionPolicy(network) ? "agb-2026-12-07-festpreis" : "agb-2026-11-19",
       privacyVersion: contributionPolicy(network) ? "datenschutz-2026-12-07" : "datenschutz-2026-11-19",
     };
     return { ...offer, version: tokenHash(JSON.stringify(offer)) };

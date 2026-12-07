@@ -86,7 +86,7 @@ export function LeverkusenOffer({
                 <strong>{offer.contribution ? "Ab " : ""}{money(offer.monthlyNetCents)}</strong>
                 <span>netto pro Monat · zzgl. {offer.vatPercent} % MwSt.</span>
               </p>
-              {offer.contribution && <p>Was ist Ihnen Ihr Unternehmernetzwerk wert? Sie bestimmen Ihren Monatsbeitrag selbst – ab {money(offer.contribution.minimumMonthlyNetCents)} netto. Alle Mitglieder nutzen dieselben Funktionen. Mit einem höheren Beitrag unterstützen Sie zusätzliche B2B-Kampagnen für genau dieses Stadtnetzwerk. Eine bestimmte Zahl neuer Kontakte oder Aufträge können wir nicht versprechen.</p>}
+              {offer.contribution && <p>Der feste Monatsbeitrag richtet sich nach Ihrer Stadtauswahl: ein bis neun Netzwerke jeweils 9,90 € netto; ab dem zehnten Netzwerk insgesamt 149 € netto monatlich für alle Stadtnetzwerke.</p>}
               <dl>
                 <div>
                   <dt>Laufzeit</dt>

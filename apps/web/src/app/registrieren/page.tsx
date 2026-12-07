@@ -145,7 +145,7 @@ export default function RegistrationPage() {
     const form = new FormData(event.currentTarget),
       legalName = String(form.get("legalName"));
     try {
-      await portalRequest("/organizations", {
+      const organization=await portalRequest<{id:string}>("/organizations", {
         token: sessionToken,
         body: {
           ...Object.fromEntries(form),
@@ -155,6 +155,8 @@ export default function RegistrationPage() {
           termsAccepted: form.get("termsAccepted") === "on",
           paymentObligationAccepted:
             form.get("paymentObligationAccepted") === "on",
+          monthlyPaymentAccepted:form.get("monthlyPaymentAccepted")==="on",
+          acceptedSepaMonthlyGrossCents:Number(form.get("acceptedSepaMonthlyGrossCents")),
           launchPromotionAccepted: form.get("launchPromotionAccepted"),
           legalName,
           displayName: legalName,
@@ -164,6 +166,20 @@ export default function RegistrationPage() {
           networkInviteToken,
         },
       });
+      if(form.get("paymentPlan")==="sepa_monthly") {
+        // The booking already exists: a provider failure must not invite a second booking.
+        setStep("submitted");
+        try {
+          const order=await portalRequest<{orderId:string}>(`/payments/organizations/${encodeURIComponent(organization.id)}/sepa`,{token:sessionToken});
+          const checkout=await portalRequest<{url:string}>(`/payments/orders/${encodeURIComponent(order.orderId)}/sepa-checkout`,{token:sessionToken,body:{}});
+          const url=new URL(checkout.url);
+          if(url.protocol!=="https:"||url.hostname!=="checkout.stripe.com")throw new Error("Ungültige Zahlungsadresse.");
+          window.location.assign(url.href);
+        }catch {
+          router.replace(`/portal/netzwerk/${encodeURIComponent(networkSlug)}/konto?sepa=offen` as never);
+        }
+        return;
+      }
       router.replace(
         `/portal/netzwerk/${encodeURIComponent(networkSlug)}/profil?einrichten=1` as never,
       );

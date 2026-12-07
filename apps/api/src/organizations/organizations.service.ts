@@ -236,7 +236,11 @@ export class OrganizationsService {
           style: "currency",
           currency: "EUR",
         });
-      if(!memberOrder.launchPromotion) enqueueOperatorMail(
+        if(memberOrder.paymentPlan==="sepa_monthly") enqueueOperatorMail(
+          this.store,`monthly-booking:${memberOrder.id}`,"Neue Mitgliedschaft – monatliche SEPA-Zahlung",
+          `Netzwerk: ${requestedNetwork.name}\nUnternehmen: ${memberOrder.invoiceCompany}\nBuchung: ${memberOrder.id}\nMonatsrate brutto: ${money(memberOrder.sepa!.monthlyGrossCents)}\nLaufzeit: ${memberOrder.minimumTermMonths} Monate\nMandat und Zahlungsstatus im Abrechnungsbereich prüfen. Keine zusätzliche Jahresrechnung erstellen.`,
+        );
+        else if(!memberOrder.launchPromotion) enqueueOperatorMail(
         this.store,
         `annual-booking:${memberOrder.id}`,
         "Neue Jahresmitgliedschaft – Rechnung erstellen",

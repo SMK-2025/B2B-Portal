@@ -18,7 +18,7 @@ export function CityContributionPresentation({networkName,networkSlug,prefix="",
    <p className="cm-eyebrow">Ein Stadtnetzwerk</p>
    <h3>9,90 € netto pro Monat</h3>
    <dl><div><dt>12 Monate netto</dt><dd>118,80 €</dd></div><div><dt>19 % Umsatzsteuer</dt><dd>22,57 €</dd></div><div className="cm-contribution-total"><dt>Gesamtbetrag</dt><dd>141,37 €</dd></div></dl>
-   <p>Abrechnung für zwölf Monate im Voraus. Ihre genaue Stadtauswahl und den verbindlichen Gesamtpreis sehen Sie vor der Buchung.</p>
+   <p>Preisbeispiel bei Jahresrechnung im Voraus. Ihre genaue Stadtauswahl, die verfügbaren Zahlungsarten und den verbindlichen Gesamtpreis sehen Sie vor der Buchung.</p>
    {preview&&<p className="cm-contribution-preview">Designvorschau – keine Buchung.</p>}
    <Link className="cm-button" href={href as never} onClick={()=>{if(networkSlug)trackMembershipStart(networkSlug);}}>{networkSlug?"Jetzt Mitglied werden":"Stadtnetzwerk auswählen"}</Link>
   </aside>

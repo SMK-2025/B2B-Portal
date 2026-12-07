@@ -1,7 +1,7 @@
 import { LegalPage, LegalSection } from "./legal-page";
 
 
-export function PrivacyContent({current=false,recommendationsEnabled=false,cityPackages=false,migratedContact=false}:{current?:boolean;recommendationsEnabled?:boolean;cityPackages?:boolean;migratedContact?:boolean}) {
+export function PrivacyContent({current=false,recommendationsEnabled=false,cityPackages=false,migratedContact=false,monthlySepa=false}:{current?:boolean;recommendationsEnabled?:boolean;cityPackages?:boolean;migratedContact?:boolean;monthlySepa?:boolean}) {
   const contactEmail=migratedContact?"service@unternehmer-netzwerke.de":"service@b2b-matching.de";
   return <LegalPage eyebrow="DATENSCHUTZ" title="Datenschutz im Partnerportal" intro="Informationen zur Nutzung durch Unternehmen und ihre Ansprechpartner." updated={cityPackages?"7. Dezember 2026":recommendationsEnabled?"27. November 2026":current?"19. November 2026":"3. November 2026"}>
     <LegalSection title="Verantwortlicher">
@@ -32,6 +32,10 @@ export function PrivacyContent({current=false,recommendationsEnabled=false,cityP
     <LegalSection title="Rechnungen und Empfänger">
       <p>Wir verarbeiten Vertrags-, Rechnungs- und Zahlungsdaten zur Abrechnung und zur Erfüllung steuer- und handelsrechtlicher Pflichten (Art. 6 Abs. 1 Buchst. b, c und bei Unternehmensansprechpartnern f DSGVO). Rechnungen erhalten der bestimmte Rechnungsempfänger und die Buchhaltung des Betreibers. Für den technischen Betrieb werden Dienste für Hosting, Datenbank und E-Mail-Versand eingesetzt. Informationen zu den eingesetzten Empfängern und, soweit Daten außerhalb des EWR verarbeitet werden, zu den anwendbaren Garantien und deren Bezug erhalten Sie unter der oben genannten Adresse.</p>
     </LegalSection>
+    {monthlySepa&&<LegalSection title="Monatliche SEPA-Zahlung über Stripe">
+      <p>Wenn Sie die monatliche SEPA-Zahlung wählen, übermitteln wir die zur Abrechnung erforderlichen Firmen-, Rechnungs-, Kontakt- und Buchungsdaten an Stripe Payments Europe, Limited, Irland. Ihre Bankverbindung und das Lastschriftmandat erfassen Sie direkt bei Stripe. Im Portal speichern wir die technischen Zuordnungen zu Kunde, Mandat, Abonnement und Rechnungen sowie die Zahlungsrückmeldungen. Die vollständige IBAN wird nicht in unserem Portal gespeichert. Diese Verarbeitung dient der Durchführung und dem Nachweis der vereinbarten Zahlung sowie der Erfüllung gesetzlicher Pflichten (Art. 6 Abs. 1 Buchst. b, c bzw. bei Unternehmensansprechpartnern f DSGVO).</p>
+      <p>Stripe verarbeitet Zahlungsdaten außerdem für eigene gesetzliche Pflichten und zur Betrugsprävention. Informationen zu Empfängern, Aufbewahrung, internationalen Datenübermittlungen und Schutzmaßnahmen finden Sie in der <a href="https://stripe.com/de/privacy" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Stripe</a>. Die Bankdaten werden nicht an die übrigen Netzwerkmitglieder oder an die Website-Analyse übermittelt.</p>
+    </LegalSection>}
     <LegalSection title="Speicherung und Löschung">
       <p>Kontodaten werden für die bestehenden Zugänge benötigt. Das Ende einer einzelnen Mitgliedschaft löscht nicht die Zugänge zu anderen Netzwerken. Antragsdaten werden für die Prüfung und, soweit erforderlich, den Nachweis der Entscheidung verarbeitet. Sicherheitscodes und Rücksetzlinks sind zeitlich begrenzt. Nach Wegfall des Zwecks werden personenbezogene Daten gelöscht, soweit sie nicht zur Rechtsverfolgung oder zur Erfüllung gesetzlicher Pflichten erforderlich sind. Rechnungen sind steuerrechtlich grundsätzlich acht Jahre aufzubewahren. Für den Browserspeicher gelten die Hinweise unter „Cookies“.</p>
     </LegalSection>

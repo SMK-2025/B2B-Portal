@@ -8,7 +8,7 @@ import {CityNetworkSelection,type CityChoice} from "./city-network-selection";
 import {LaunchPromotionNotice,type LaunchPromotion} from "./launch-promotion-notice";
 import {RegistrationSteps} from "./registration-steps";
 import "./network-participation-request.css";
-type Offer={cityNetworks?:CityChoice[];contribution?:{minimumMonthlyNetCents:number};version:string;monthlyNetCents:number;annualNetCents:number;vatCents:number;grossCents:number;months:number;centrallyFunded:boolean;launchPromotion?:LaunchPromotion|null};
+type Offer={monthlySepa?:{available:boolean};cityNetworks?:CityChoice[];contribution?:{minimumMonthlyNetCents:number};version:string;monthlyNetCents:number;annualNetCents:number;vatCents:number;grossCents:number;months:number;centrallyFunded:boolean;launchPromotion?:LaunchPromotion|null};
 const money=(cents:number)=>(cents/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 export function NetworkParticipationRequest({network}:{network:string}){
  const city=cityNetwork(network)?.city||"";
@@ -61,6 +61,7 @@ export function NetworkParticipationRequest({network}:{network:string}){
    <LaunchPromotionNotice promotion={offer.launchPromotion} monthlyNetCents={offer.monthlyNetCents}/>
    {offer.centrallyFunded?<p>Das Netzwerk übernimmt die Kosten.</p>:offer.launchPromotion?.available?<p>Für die kostenlose Startmitgliedschaft entstehen keine Mitgliedsgebühren. Die Konditionen bestätigen Sie abschließend in Schritt 3.</p>:<dl><div><dt>Monatlich netto</dt><dd>{money(offer.monthlyNetCents)}</dd></div><div><dt>{offer.months||12} Monate netto</dt><dd>{money(offer.annualNetCents)}</dd></div><div><dt>19 % Umsatzsteuer</dt><dd>{money(offer.vatCents)}</dd></div><div><dt>Gesamtbetrag im Voraus</dt><dd>{money(offer.grossCents)}</dd></div></dl>}
   </section>
+  {offer.monthlySepa?.available&&!offer.launchPromotion?.available&&<p className="full wizardNotice">In Schritt 3 können Sie alternativ zwölf monatliche SEPA-Raten wählen. Die Umsatzsteuer wird dann je Monatsrate berechnet; Monatsrate und Gesamtsumme bestätigen Sie vor der Buchung erneut.</p>}
   <p className="full wizardNotice">Noch keine kostenpflichtige Buchung. Diese bestätigen Sie erst in Schritt 3 nach der E-Mail-Bestätigung.</p>
   <label className="full legalConsent"><input type="checkbox" required checked={consents.costsAccepted} onChange={e=>setConsents(old=>({...old,costsAccepted:e.target.checked}))}/><span>Ich habe Stadtauswahl, Laufzeit und Preisübersicht zur Kenntnis genommen.</span></label>
   <label className="full legalConsent"><input type="checkbox" required checked={consents.termsAccepted} onChange={e=>setConsents(old=>({...old,termsAccepted:e.target.checked}))}/><span>Ich akzeptiere die <Link href="/agb" target="_blank" rel="noopener noreferrer">AGB</Link>.</span></label>

@@ -64,7 +64,7 @@ export async function createPortalApp() {
       _res: unknown,
       body: Buffer,
     ) => {
-      if (req.url?.split("?")[0] === "/api/mailings/public/webhook")
+      if (["/api/mailings/public/webhook", "/api/payments/stripe/webhook"].includes(req.url?.split("?")[0] || ""))
         req.rawBody = Buffer.from(body);
     },
   });

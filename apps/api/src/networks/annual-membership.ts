@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { NetworkRecord, NetworkOrderRecord } from "../core/domain";
 import { emailAddress, requiredText } from "../core/validation";
 import {contributionPolicy,contributionPrice} from "./member-contribution";
+import {applyMonthlySepa,monthlySepaOffer} from "../payments/sepa-policy";
 import {
   addCalendarDays,
   invoiceSchedule,
@@ -35,6 +36,7 @@ export function pricing(network: NetworkRecord, selected?:unknown) {
     billing: network.settings.memberBilling || null,
     vatPercent: 19,
     currency: "EUR",
+    monthlySepa: monthlySepaOffer(network),
     ...(contribution ? {contribution:{fixed:true,minimumMonthlyNetCents:contribution.minimumMonthlyNetCents,selectedMonthlyNetCents:monthlyNetCents,version:contribution.version}} : {}),
   };
 }
@@ -113,7 +115,7 @@ export function annualOrder(
   const serviceEnd = policy?.paidThrough
     ? berlinMidnight(addCalendarDays(policy.paidThrough, 1))
     : end.toISOString();
-  return {
+  const order: NetworkOrderRecord = {
     id: randomUUID(),
     kind: "member_annual",
     networkId: network.id,
@@ -220,4 +222,6 @@ export function annualOrder(
     invoiceSentAt: null,
     invoiceReference: null,
   };
+  applyMonthlySepa(order, network, input, !!operatorMandate, freeLaunch);
+  return order;
 }

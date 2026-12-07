@@ -1,0 +1,5 @@
+.sepaPaymentChoice{border:1px solid #dfe3ef;border-radius:12px;padding:18px;margin:0;min-width:0}
+.sepaPaymentChoice legend{font-weight:650;padding:0 6px}
+.sepaPaymentChoice label{display:flex!important;align-items:flex-start;gap:12px;padding:12px 0;line-height:1.45;cursor:pointer}
+.sepaPaymentChoice input[type=radio]{width:19px!important;height:19px;min-width:19px;flex:none;margin:2px 0 0;accent-color:var(--auth-primary,#536bdb)}
+.sepaPaymentChoice label+label{border-top:1px solid #e8ebf3}

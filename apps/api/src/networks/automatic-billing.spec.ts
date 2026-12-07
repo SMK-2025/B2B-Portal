@@ -62,9 +62,19 @@ function fixture() {
   } as NetworkOrderRecord;
   const issue = () =>
     (service as any).issue(order, "2027-01-16") as Promise<void>;
-  return { store, order, issue, send, row: () => row, count: () => counter };
+  return { store, service, order, issue, send, row: () => row, count: () => counter };
 }
 describe("automatic invoice delivery safeguards", () => {
+  it("never issues an annual advance invoice alongside monthly SEPA, but retains legacy annual billing",async()=>{
+    const f=fixture();f.service.formatValidated=true;vi.spyOn(f.store,"homepageReadsSafe").mockReturnValue(true);
+    Object.assign(f.order,{networkId:"n",membershipId:"m",status:"accepted",paymentPlan:"sepa_monthly",billingPolicy:{automaticInvoices:true,pdfConsentAt:"2026-01-01",invoiceDate:"2026-01-01"}});
+    f.store.networkOrders.set(f.order.id,f.order);
+    f.store.networks.set("n",{status:"active",settings:{memberPaymentModel:"individual"}} as any);
+    f.store.networkMemberships.push({id:"m",status:"active",role:"member"} as any);
+    const issue=vi.spyOn(f.service as any,"issue").mockResolvedValue(undefined);
+    await f.service.tick();expect(issue).not.toHaveBeenCalled();
+    delete f.order.paymentPlan;await f.service.tick();expect(issue).toHaveBeenCalledTimes(1);
+  });
   it.each([1,5,8])("applies at most the billed months, without changing the contract (%s credits)", async credits=>{
     vi.spyOn(generator,"zugferdInvoice").mockResolvedValue(new Uint8Array([1]));
     const f=fixture();Object.assign(f.order,{networkId:"n",orderedByUserId:"u",monthlyNetCents:6900,minimumTermMonths:5,annualNetCents:34500,serviceEndsAt:"2027-07-01"});

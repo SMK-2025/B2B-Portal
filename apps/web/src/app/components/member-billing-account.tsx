@@ -7,6 +7,8 @@ import { AccountIcon } from "./account-icon";
 import { MemberContributionField } from "./member-contribution-field";
 import { type ContributionOffer } from "../lib/member-contribution";
 type Order = {
+  paymentPlan?:"sepa_monthly";
+  sepa?:{status:string;monthlyGrossCents:number;invoices:{id:string;status:string;amount:number;created:number;url?:string}[]};
   cityPackage?:{nationwide:boolean;networkNames:string[]};
   launchPromotion?:{id:string;slot:number;limit?:number;paidFrom:string};
   hasPdf?:boolean;paymentStatus?:string;paidAt?:string;id:string;monthlyNetCents:number;grossCents:number;
@@ -65,12 +67,23 @@ export function MemberBillingAccount({historyNetwork}: {historyNetwork?:{id:stri
       const a=document.createElement("a");a.href=url;a.download=pdf.number+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }catch{setNotice("Rechnung konnte nicht geladen werden. Bitte versuche es erneut.");}finally{setBusy(false);}
   }
+  async function mandate(o:Order){
+    setBusy(true);setNotice("");
+    try{
+      const {url}=await portalRequest<{url:string}>(`/payments/orders/${encodeURIComponent(o.id)}/sepa-checkout`,{token:getPortalSession()||"",body:{}});
+      const target=new URL(url);
+      if(target.protocol!=="https:"||target.hostname!=="checkout.stripe.com")throw new Error("Ungültige Zahlungsadresse.");
+      window.location.assign(target.href);
+    }catch(e){setNotice(e instanceof Error?e.message:"Mandat konnte nicht geöffnet werden.");}finally{setBusy(false);}
+  }
   function orderCard(o:Order){
     const free=!!o.launchPromotion||o.grossCents===0,expired=Number.isFinite(Date.parse(o.serviceEndsAt))&&Date.parse(o.serviceEndsAt)<=Date.now();
     const paid=o.paymentStatus==="paid",overdue=o.paymentStatus==="overdue";
+    const monthly=o.paymentPlan==="sepa_monthly"&&o.sepa;
+    const sepaLabel=monthly?({mandate_pending:"Mandat ausstehend",collecting:"Mandat erfasst · Einzug in Bearbeitung",active:"Monatliche Lastschrift aktiv",payment_failed:"Lastschrift fehlgeschlagen",cancelled:"Lastschrift beendet",completed:"Alle Raten bezahlt",review:"Zahlung wird geprüft"} as Record<string,string>)[monthly.status]:null;
     return <article key={o.id} className="accountOrder">
       <div className="accountOrderTop"><div><h3>{free?"Kostenlose Mitgliedschaft":"Deine Netzwerknutzung"}</h3><p>{o.launchPromotion?"Herzlichen Glückwunsch zu deiner kostenlosen Startmitgliedschaft.":o.minimumTermMonths+" Monate · alle gebuchten Netzwerkfunktionen"}</p></div>
-        <span className={"accountBadge "+(expired?"":free||paid?"positive":overdue?"overdue":"attention")}>{expired?"Abgelaufen":free?"Kostenlos":paid?"Gezahlt":overdue?"Überfällig":"Zahlung offen"}</span></div>
+        <span className={"accountBadge "+(expired?"":free||paid?"positive":overdue?"overdue":"attention")}>{expired?"Abgelaufen":sepaLabel|| (free?"Kostenlos":paid?"Gezahlt":overdue?"Überfällig":"Zahlung offen")}</span></div>
       {o.cityPackage&&<p>{o.cityPackage.nationwide?"Bundesweiter Zugang zu allen Stadtnetzwerken":`Gebuchte Stadtnetzwerke: ${o.cityPackage.networkNames.join(", ")}`}. Vereins- und geschlossene Netzwerke sind nicht enthalten.</p>}
       <dl className="accountOrderFacts">
         <div><dt>Deine Laufzeit</dt><dd>{date(o.serviceStartsAt)} – {lastDay(o.serviceEndsAt)}<small>{o.minimumTermMonths} Monate</small></dd></div>
@@ -78,11 +91,16 @@ export function MemberBillingAccount({historyNetwork}: {historyNetwork?:{id:stri
         <div><dt>{free?"Nutzung":"Monatspreis"}</dt><dd>{free?o.minimumTermMonths+" Monate frei":money(o.monthlyNetCents)}<small>{free?"Keine Zahlung erforderlich":"netto pro Monat"}</small></dd></div>
       </dl>
       {!free&&o.billingPolicy?.freeUntil&&<p className="accountMuted">Kostenlos bis einschließlich {date(o.billingPolicy.freeUntil)}.</p>}
-      <div className="accountInvoiceRow"><div>
+      {monthly?<div className="accountInvoiceRow"><div>
+        <p>{money(monthly.monthlyGrossCents)} inklusive Umsatzsteuer monatlich per SEPA</p>
+        <small>{o.minimumTermMonths} Monatsraten · keine monatliche Kündigung · keine zusätzliche Jahresrechnung.</small>
+        {monthly.status==="mandate_pending"&&<p>Bitte das Mandat innerhalb von 24 Stunden nach Buchung direkt bei Stripe erteilen. Eine Rückkehr von der Zahlungsseite ist noch keine Zahlungsbestätigung.</p>}
+        <ul>{monthly.invoices.map(i=><li key={i.id}>{date(new Date(i.created*1000).toISOString())} · {money(i.amount)} · {i.status==="paid"?"Bezahlt":i.status==="review"?"In Prüfung":"Zahlung fehlgeschlagen"}{i.url&&/^https:\/\/invoice\.stripe\.com\//.test(i.url)&&<> · <a href={i.url} target="_blank" rel="noopener noreferrer">Rechnung bei Stripe öffnen</a></>}</li>)}</ul>
+      </div>{monthly.status==="mandate_pending"&&<button type="button" className="accountButton" disabled={busy} onClick={()=>void mandate(o)}>SEPA-Mandat erteilen</button>}<button type="button" className="accountButton secondary" disabled={busy} onClick={()=>void load()}>Zahlungsstatus aktualisieren</button></div>:<div className="accountInvoiceRow"><div>
         <p>{free?"Keine Rechnung erforderlich":o.invoiceReference?"Rechnung "+o.invoiceReference:"Rechnung noch nicht erstellt"}</p>
         {!free&&<small>{o.invoiceSentAt?"Versendet am "+date(o.invoiceSentAt):o.billingPolicy?.invoiceDate?"Versand geplant: "+date(o.billingPolicy.invoiceDate):"Deine Rechnung wird hier bereitgestellt."}{o.billingPolicy?.paymentDueDate?" · Zahlbar bis "+date(o.billingPolicy.paymentDueDate):""}</small>}
         {!free&&paid&&o.paidAt&&<small>Bezahlt am {date(o.paidAt)}</small>}
-      </div>{o.hasPdf&&<button type="button" className="accountButton secondary" disabled={busy} onClick={()=>void download(o)}><AccountIcon name="download"/>Rechnung herunterladen</button>}</div>
+      </div>{o.hasPdf&&<button type="button" className="accountButton secondary" disabled={busy} onClick={()=>void download(o)}><AccountIcon name="download"/>Rechnung herunterladen</button>}</div>}
     </article>;
   }
   if(!networkId&&networks.length)return <div className="accountBillingList">{networks.map(n=><MemberBillingAccount key={n.id} historyNetwork={n}/>)}</div>;
@@ -92,7 +110,7 @@ export function MemberBillingAccount({historyNetwork}: {historyNetwork?:{id:stri
     {loading?<div className="accountEmpty" role="status"><p>Mitgliedschaft wird geladen …</p></div>:orders.length?<>
       {orderCard(orders[0])}
       {orders.length>1&&<details className="accountHistory"><summary>Frühere Buchungen ({orders.length-1})</summary>{orders.slice(1).map(orderCard)}</details>}
-      {offer?.billing&&!offer.centrallyFunded&&!orders[0].billingPolicy&&!orders[0].invoiceReference&&orders[0].paymentStatus!=="paid"&&<details className="accountAgreement"><summary>Neue Abrechnungsvereinbarung ansehen</summary><form className="accountForm" onSubmit={e=>void accept(e,orders[0])}>
+      {offer?.billing&&!offer.centrallyFunded&&!orders[0].paymentPlan&&!orders[0].billingPolicy&&!orders[0].invoiceReference&&orders[0].paymentStatus!=="paid"&&<details className="accountAgreement"><summary>Neue Abrechnungsvereinbarung ansehen</summary><form className="accountForm" onSubmit={e=>void accept(e,orders[0])}>
         <h3>Freiwillige Umstellung</h3><p>{money(offer.monthlyNetCents)} netto pro Monat × {offer.months} Monate · {money(offer.grossCents)} inklusive MwSt.</p>
         {offer.contribution && <MemberContributionField minimum={offer.contribution.minimumMonthlyNetCents}/>}
         {offer.billing.freeUntil&&<p>Kostenlos bis {date(offer.billing.freeUntil)}. Rechnung 15 Tage vor Ende der kostenlosen Nutzung, zahlbar innerhalb von 14 Tagen. Bei späterer Zustimmung nach Bestätigung.</p>}

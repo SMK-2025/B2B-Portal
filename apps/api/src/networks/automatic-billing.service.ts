@@ -108,7 +108,7 @@ export class AutomaticBillingService
           (m) => m.id === order.membershipId,
         );
         const network = this.store.networks.get(order.networkId);
-        if(order.launchPromotion || order.id.startsWith("renewal:")) continue;
+        if(order.launchPromotion || order.id.startsWith("renewal:") || order.paymentPlan === "sepa_monthly") continue;
         if (
           !p?.automaticInvoices ||
           !p.pdfConsentAt ||

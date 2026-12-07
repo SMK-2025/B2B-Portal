@@ -31,6 +31,7 @@ export function AccountSettingsWorkspace({networkSlug}:{networkSlug?:string}) {
     catch {setCredits(null);}
   }
   useEffect(()=>{void load();},[]);
+  useEffect(()=>{if(new URLSearchParams(window.location.search).has("sepa"))setTab("billing");},[]);
   async function submit(event:FormEvent<HTMLFormElement>,kind:"password"|"email"|"cancel") {
     event.preventDefault();
     const element=event.currentTarget,form=new FormData(element),token=getPortalSession();

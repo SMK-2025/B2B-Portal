@@ -357,6 +357,18 @@ export interface NetworkRevenueRecord {
 }
 
 export interface NetworkOrderRecord {
+  paymentPlan?: "sepa_monthly";
+  sepa?: {
+    version: string; acceptedAt: string;
+    status: "mandate_pending" | "collecting" | "active" | "payment_failed" | "cancelled" | "completed" | "review";
+    monthlyVatCents: number; monthlyGrossCents: number;
+    customerId?: string; checkoutId?: string; checkoutAttempt?: number;
+    setupIntentId?: string; paymentMethodId?: string; mandateId?: string;
+    scheduleId?: string; subscriptionId?: string; scheduleAttemptedAt?: string;
+    error?: string;
+    lastSyncedAt?: string; lastSyncError?: string;
+    invoices: { id: string; status: "paid" | "failed" | "review"; amount: number; created: number; paidAt?: string; periodStart?: number; periodEnd?: number; url?: string }[];
+  };
   cityPackage?: import("../networks/city-package").CityPackage;
   manualServiceInvoice?: boolean;
   kind?: "member_annual";

@@ -487,6 +487,7 @@ export class NetworksService {
     const network = this.raw(networkId);
     if (
       !source ||
+      source.paymentPlan === "sepa_monthly" || input.paymentPlan === "sepa_monthly" ||
       source.billingPolicy ||
       !network.settings.memberBilling ||
       network.settings.memberPaymentModel === "network"
@@ -563,6 +564,8 @@ export class NetworksService {
     const order = this.store.networkOrders.get(id);
     if (!order || order.kind !== "member_annual")
       throw new NotFoundException("Mitgliedsbuchung nicht gefunden.");
+    if(order.paymentPlan==="sepa_monthly")
+      throw new BadRequestException("Monatliche SEPA-Zahlungen werden über die bestätigten Stripe-Rückmeldungen zugeordnet. Keine zusätzliche Jahresrechnung oder manuelle Gesamtzahlung erfassen.");
     if (input.invoiceSent === true) {
       if (order.manualServiceInvoice)
         throw new BadRequestException(

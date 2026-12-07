@@ -308,7 +308,7 @@ describe("personal annual membership billing", () => {
     await f.networks.waiveService(f.owner,id,userId,async()=>{});
     expect(f.store.users.get(userId)?.serviceSetup).toMatchObject({orderId:null,complimentaryAccess:true});
   });
-  it.each(["unternehmerfreunde", "bayer04leverkusen", "unternehmernetzwerkleverkusen", "unternehmernetzwerkkoeln"])("keeps %s participation requests locked until owner approval and normal booking", async (slug) => {
+  it.each(["unternehmernetzwerkleverkusen", "unternehmernetzwerkkoeln"])("keeps legacy %s requests locked until owner approval and normal booking", async (slug) => {
     const f = await fixture();
     f.store.networkBySlug.delete(f.network.slug);
     f.network.slug = slug;
@@ -341,6 +341,10 @@ describe("personal annual membership billing", () => {
     const stored = [...f.store.networkContents.values()].find(
       (i) => i.data.email === "request@example.de",
     )!;
+    // A request saved before direct city registration remains approval-gated.
+    stored.data.admissionStatus="pending";
+    delete stored.data.admissionOnboardingToken;
+    delete stored.data.directCityRegistration;
     expect(stored.data.participationConsent).toMatchObject({
       costsAccepted: true,
       termsAccepted: true,
@@ -1328,12 +1332,55 @@ describe("personal annual membership billing", () => {
     const mail=vi.mocked(f.email.sendVerification).mock.calls.at(-1)![0];
     f.auth.verifyEmail(mail.token);
     const session=`Bearer ${(await f.auth.login({email:request.email,password:request.password})).token}`;
-    await f.networks.adminUserAction(f.owner,f.network.id,{email:request.email,action:"approveRequest"});
     const approved=f.networks.participationStatus(session,f.network.slug);
     const quote=f.networks.invitationQuote({invite:approved.invite});
     expect(quote).toMatchObject({monthlyNetCents:2500,annualNetCents:30000,grossCents:35700});
     f.orgs.create(session,{...f.input,networkInviteToken:approved.invite,acceptedMonthlyNetCents:2500,acceptedContributionVersion:quote.contribution!.version,acceptedBillingVersion:quote.billing!.version},true);
     expect([...f.store.networkOrders.values()][0]).toMatchObject({monthlyNetCents:2500,annualNetCents:30000,grossCents:35700,voluntaryContribution:{selectedMonthlyNetCents:2500}});
+  });
+  it.each([[5,4950,5],[10,9900,50],[10,12500,50]])("books %i selected cities with %i cents and %i isolated memberships",async(count,amount,accessCount)=>{
+    const f=await fixture();f.network.slug="unternehmernetzwerkkoeln";f.store.networkBySlug.set(f.network.slug,f.network.id);
+    await f.networks.activateCityContributions(f.owner);await f.networks.provisionCityNetworks(f.owner);
+    const catalog=f.networks.participationQuote(f.network.slug).cityNetworks!;
+    const slugs=[f.network.slug,...catalog.filter(n=>n.slug!==f.network.slug).slice(0,count-1).map(n=>n.slug)];
+    const quote=f.networks.participationQuote(f.network.slug,slugs);
+    const request={network:f.network.slug,email:`bundle${amount}@example.de`,password:"Sicher-Portal-2026!",firstName:"Robin",lastName:"Städte",company:"Städte GmbH",affiliation:"Unternehmenssitz in Köln",accurate:true,costsAccepted:true,termsAccepted:true,privacyAcknowledged:true,selectedMonthlyNetCents:amount,cityNetworkSlugs:slugs,offerVersion:quote.version};
+    const before=f.store.networkOrders.size;
+    await expect(f.networks.requestParticipation({...request,selectedMonthlyNetCents:count===5?4949:9899})).rejects.toThrow();
+    await expect(f.networks.requestParticipation({...request,cityNetworkSlugs:[...slugs,"bayer04leverkusen"]})).rejects.toThrow();
+    await f.networks.requestParticipation(request);
+    expect(f.store.networkOrders.size).toBe(before);
+    const mail=vi.mocked(f.email.sendVerification).mock.calls.at(-1)![0];
+    const uid=f.store.userByEmail.get(request.email)!;
+    expect(f.store.networkMemberships.filter(m=>m.userId===uid)).toHaveLength(0);
+    f.auth.verifyEmail(mail.token);
+    const session=`Bearer ${(await f.auth.login({email:request.email,password:request.password})).token}`;
+    const ready=f.networks.participationStatus(session,f.network.slug);expect(ready.status).toBe("approved");
+    expect(f.networks.mine(session)).toHaveLength(0);
+    const offer=f.networks.invitationQuote({invite:ready.invite});
+    expect(offer.monthlyNetCents).toBe(amount);
+    const input={...f.input,networkInviteToken:ready.invite,acceptedMonthlyNetCents:amount,acceptedContributionVersion:offer.contribution!.version,acceptedBillingVersion:offer.billing!.version,cityNetworkSlugs:slugs,pdfInvoiceAccepted:true};
+    expect(()=>f.orgs.create(session,{...input,acceptedMonthlyNetCents:989},true)).toThrow();
+    expect(f.networks.mine(session)).toHaveLength(0);
+    await f.orgs.createNetwork(session,input);
+    const memberships=f.networks.mine(session);expect(memberships).toHaveLength(accessCount);
+    expect(f.store.networkOrders.size).toBe(before+1);
+    const orders=f.networks.myBilling(session,f.network.id);expect(orders).toHaveLength(1);
+    expect(orders[0]).toMatchObject({monthlyNetCents:amount,annualNetCents:amount*12,termsVersion:"agb-2026-12-07",cityPackage:{selectedSlugs:[...slugs].sort(),nationwide:count>=10,minimumMonthlyNetCents:count>=10?9900:4950}});
+    expect(memberships.every(m=>m.network.slug.startsWith("unternehmernetzwerk"))).toBe(true);
+    const outside=catalog.find(c=>!slugs.includes(c.slug));
+    if(count<10&&outside){const network=[...f.store.networks.values()].find(n=>n.slug===outside.slug)!;expect(()=>f.networks.dashboard(session,network.id)).toThrow();}
+    expect(()=>f.networks.dashboard(session,"bayer04leverkusen")).toThrow();
+    await expect(f.orgs.createNetwork(session,input)).rejects.toThrow();
+    expect(f.store.networkOrders.size).toBe(before+1);
+  });
+  it.each(["bayer04leverkusen","unternehmerfreunde"])("requires invitations rather than public registration in %s",async(slug)=>{
+    const f=await fixture();f.network.slug=slug;
+    expect(()=>f.networks.participationQuote(slug)).toThrow();
+    await expect(f.networks.requestParticipation({network:slug})).rejects.toThrow();
+    // Existing personal invitations remain usable, with no city-package escalation.
+    expect(f.networks.invitationQuote({invite:f.invite})).toBeTruthy();
+    expect(()=>f.networks.invitationQuote({invite:f.invite,cityNetworkSlugs:[slug,"unternehmernetzwerkkoeln"]})).toThrow();
   });
   it("honors an already sent invitation including its free months after the rollout",async()=>{
     const f=await fixture();f.network.slug="unternehmernetzwerkkoeln";

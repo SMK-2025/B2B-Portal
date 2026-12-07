@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import { CITY_NETWORKS, cityNetwork, acceptsParticipation, cityBrand, CITY_BRAND } from "./city-networks";
 import { reconcileCityMembers, eligibleCitySource, headquartersCity, networkKind, premiumInCity } from "./city-member-access";
 import {bookingNetwork,contributionPolicy,CONTRIBUTION_MINIMUM,defaultCityContributionSettings} from "./member-contribution";
+import {availableCityNetworks,cityPackagePlan} from "./city-package";
 import { networkPulse, updatePulse, visibleCooperation, activatePulseOnReply, pulsePeople } from './network-pulse';
 import { createRecommendation, respondRecommendation, recommendationRows, recommendationPulse } from './member-recommendations';
 import {memberPhoto} from './member-photo';
@@ -320,7 +321,9 @@ export class NetworksService {
       throw new BadRequestException(
         "Die Einladung ist ungültig oder abgelaufen.",
       );
-    const network = bookingNetwork(this.raw(invite.networkId),invite);
+    const storedNetwork = bookingNetwork(this.raw(invite.networkId),invite);
+    const plan = cityPackagePlan(this.store,storedNetwork,input.cityNetworkSlugs ?? invite.data.cityNetworkSlugs);
+    const network = plan.network;
     if (
       invite.data.admissionStatus &&
       invite.data.admissionStatus !== "approved"
@@ -335,12 +338,13 @@ export class NetworksService {
     return {
       networkName: network.name,
       networkSlug: network.slug,
+      ...(cityNetwork(network.slug) && contributionPolicy(network) ? {cityNetworks:availableCityNetworks(this.store),cityPackage:plan.cityPackage} : {}),
       initiator: invite.data.role === "network_admin",
       memberPaymentModel: network.settings.memberPaymentModel || "individual",
       launchPromotion: publicLaunchOffer(network,this.store.launchUsed(network.id),this.store.launchReserved(network.id,this.store.userByEmail.get(String(invite.data.email)) || "")),
       ...(network.settings.memberPaymentModel === "network"
         ? {}
-        : pricing(network,contributionPolicy(network) ? (invite.data.participationConsent as {offer?:{contribution?:{selectedMonthlyNetCents?:number}}}|undefined)?.offer?.contribution?.selectedMonthlyNetCents : undefined)),
+        : pricing(network,contributionPolicy(network) ? input.selectedMonthlyNetCents ?? Math.max(contributionPolicy(network)!.minimumMonthlyNetCents,(invite.data.participationConsent as {offer?:{contribution?:{selectedMonthlyNetCents?:number}}}|undefined)?.offer?.contribution?.selectedMonthlyNetCents || 0) : undefined)),
     };
   }
   memberPricing(
@@ -457,8 +461,11 @@ export class NetworksService {
     const user = this.auth.authenticate(authorization);
     this.requireNetworkAccess(user.id, networkId);
     const network = this.raw(networkId);
+    const membership=this.store.networkMemberships.find(m=>m.userId===user.id&&m.networkId===networkId);
+    const packageOrder=membership?.cityAccess?.reason==="package"?this.store.networkOrders.get(membership.cityAccess.sourceOrderId||""):undefined;
     return {
       networkName: network.name,
+      ...(packageOrder?.orderedByUserId===user.id ? {includedInCityPackage:this.store.networks.get(packageOrder.networkId)?.name||"Stadtnetzwerk-Paket"} : {}),
       complimentaryAccess: this.store.networkMemberships.some(
         (m) =>
           m.userId === user.id &&
@@ -1465,20 +1472,23 @@ export class NetworksService {
       expiresAt: record.endsAt,
     };
   }
-  participationQuote(slug: string) {
-    const network = [...this.store.networks.values()].find(
+  participationQuote(slug: string, cityNetworkSlugs?: unknown) {
+    const storedNetwork = [...this.store.networks.values()].find(
       (n) => n.slug === slug && n.status === "active",
     );
     if (
       !acceptsParticipation(slug) ||
-      !network
+      !storedNetwork
     )
       throw new BadRequestException(
         "Teilnahmeanfragen sind derzeit nicht verfügbar.",
       );
+    const plan=cityPackagePlan(this.store,storedNetwork,cityNetworkSlugs);
+    const network=plan.network;
     const quote = pricing(network);
     const offer = {
       ...quote,
+      ...(cityNetwork(network.slug) && contributionPolicy(network) ? {cityNetworks:availableCityNetworks(this.store),cityPackage:plan.cityPackage} : {}),
       launchPromotion: publicLaunchOffer(network,this.store.launchUsed(network.id)),
       centrallyFunded: network.settings.memberPaymentModel === "network",
       schedule: quote.billing?.freeUntil
@@ -1488,8 +1498,8 @@ export class NetworksService {
         quote.billing?.autoRenew && quote.billing.paidThrough
           ? addCalendarDays(quote.billing.paidThrough, -15)
           : null,
-      termsVersion: "agb-2026-11-19",
-      privacyVersion: "datenschutz-2026-11-19",
+      termsVersion: contributionPolicy(network) ? "agb-2026-12-07" : "agb-2026-11-19",
+      privacyVersion: contributionPolicy(network) ? "datenschutz-2026-12-07" : "datenschutz-2026-11-19",
     };
     return { ...offer, version: tokenHash(JSON.stringify(offer)) };
   }
@@ -1509,14 +1519,15 @@ export class NetworksService {
         "Das Netzwerk ist derzeit nicht verfügbar.",
       );
     const email = emailAddress(input.email);
-    const baseOffer = this.participationQuote(String(input.network));
+    const plan=cityPackagePlan(this.store,network,input.cityNetworkSlugs);
+    const baseOffer = this.participationQuote(String(input.network),input.cityNetworkSlugs);
     if(input.selectedMonthlyNetCents !== undefined && !contributionPolicy(network))
       throw new BadRequestException("Der gewählte Beitrag kann noch nicht gebucht werden. Das Beitragsmodell ist für dieses Netzwerk nicht aktiviert. Es wird kein anderer Preis übernommen.");
     if (input.offerVersion !== baseOffer.version)
       throw new BadRequestException(
         "Die Konditionen wurden aktualisiert. Bitte lade die Kostenübersicht erneut und bestätige sie.",
       );
-    const offer={...baseOffer,...pricing(network,contributionPolicy(network)?input.selectedMonthlyNetCents:undefined)};
+    const offer={...baseOffer,...pricing(plan.network,contributionPolicy(plan.network)?input.selectedMonthlyNetCents:undefined)};
     if(contributionPolicy(network) && input.selectedMonthlyNetCents===undefined)
       throw new BadRequestException("Bitte Ihren monatlichen Beitrag auswählen und bestätigen.");
     if (
@@ -1537,7 +1548,7 @@ export class NetworksService {
     if (
       !(
         cityNetwork(network.slug)
-          ? [`Unternehmenssitz in ${cityNetwork(network.slug)!.city}`]
+          ? [`Unternehmenssitz in ${cityNetwork(network.slug)!.city}`,`Standort oder geschäftlich in ${cityNetwork(network.slug)!.city} aktiv`]
           : network.slug === "unternehmerfreunde"
             ? ["Mitglied der Unternehmerfreunde", "Interesse an einer Mitgliedschaft", "Sonstiger Bezug"]
           : [
@@ -1583,7 +1594,9 @@ export class NetworksService {
         role: "member",
         inviteTokenHash: tokenHash(token),
         usedAt: null,
-        admissionStatus: "pending",
+        admissionStatus: cityNetwork(network.slug) ? "approved" : "pending",
+        ...(cityNetwork(network.slug) ? {admissionOnboardingToken:token,directCityRegistration:true} : {}),
+        ...(plan.cityPackage ? {cityNetworkSlugs:plan.cityPackage.selectedSlugs} : {}),
         participationConsent: {
           offer,
           acceptedAt: now,
@@ -1625,10 +1638,10 @@ export class NetworksService {
     enqueueOperatorMail(
       this.store,
       `participation:${record.id}`,
-      "Neue Teilnahmeanfrage – Prüfung erforderlich",
-      `Netzwerk: ${network.name}\nUnternehmen: ${company}\nE-Mail: ${email}\nZugehörigkeit: ${affiliation}\nBitte in der Nutzerübersicht prüfen und freigeben oder ablehnen. Noch kein Netzwerkzugriff und keine Buchung.`,
+      cityNetwork(network.slug) ? "Neue Registrierung im Stadtnetzwerk" : "Neue Teilnahmeanfrage – Prüfung erforderlich",
+      `Netzwerk: ${network.name}\nUnternehmen: ${company}\nE-Mail: ${email}\nZugehörigkeit: ${affiliation}\n${cityNetwork(network.slug) ? "Direkte Registrierung. E-Mail-Bestätigung und verbindliche Buchung sind noch offen. Keine manuelle Betreiberfreigabe erforderlich." : "Bitte in der Nutzerübersicht prüfen und freigeben oder ablehnen. Noch kein Netzwerkzugriff und keine Buchung."}`,
     );
-    return { requested: true };
+    return { requested: true, directRegistration: Boolean(cityNetwork(network.slug)), ...(cityNetwork(network.slug)?{invite:token}:{}) };
   }
   participationNetworks(authorization: string | undefined) {
     const user = this.auth.authenticate(authorization);

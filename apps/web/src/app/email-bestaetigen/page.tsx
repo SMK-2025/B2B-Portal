@@ -50,10 +50,10 @@ function Confirmation() {
         <div className="check">✓</div>
         <h1>E-Mail bestätigt</h1>
         <p className="lead">
-          Ihre E-Mail-Adresse ist bestätigt. Melden Sie sich an, um Ihren
-          Zugangsstatus zu sehen und die nächsten Schritte aufzurufen. Bei einer
-          Teilnahmeanfrage ist zunächst die Freigabe durch den Betreiber
-          erforderlich.
+          Ihre E-Mail-Adresse ist bestätigt. Melden Sie sich an, um die
+          Registrierung fortzusetzen und Ihre Buchung zu den angezeigten Konditionen
+          abzuschließen. Die E-Mail-Bestätigung allein ist noch keine Buchung und
+          aktiviert keine zusätzlichen Netzwerke.
         </p>
         <Link
           className="primary linkButton"

@@ -138,7 +138,7 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
   write("Monate", 384, 363, 9, true, true);
   write("Netto / Monat", 465, 363, 9, true, true);
   write("Netto", 543, 363, 9, true, true);
-  write("Portalnutzung und Vernetzung", 52, 332, 10, true);
+  write(data.order.cityPackage ? (data.order.cityPackage.nationwide ? "Bundesweiter Zugang zu allen Stadtnetzwerken" : `Zugang zu ${data.order.cityPackage.selectedSlugs.length} Stadtnetzwerken`) : "Portalnutzung und Vernetzung", 52, 332, 10, true);
   if (data.referralMonths) write(`Berücksichtigt: ${data.referralMonths} Freimonat(e) aus Empfehlung`, 52, 314, 9);
   write(String(o.minimumTermMonths - (data.referralMonths || 0)), 384, 332, 10, false, true);
   write(money(o.monthlyNetCents), 465, 332, 10, false, true);

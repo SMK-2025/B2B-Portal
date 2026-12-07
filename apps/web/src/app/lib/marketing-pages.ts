@@ -90,7 +90,7 @@ export const MARKETING_FAQS = [
     group: "Mitgliedschaft",
     question: "Wie kann ich teilnehmen?",
     answer:
-      "Wählen Sie Ihre Stadt, fragen Sie die Mitgliedschaft an und bestätigen Sie Ihre E-Mail-Adresse. Nach Prüfung und Freigabe schließen Sie die Buchung zu den dann angezeigten Konditionen ab. Die Anfrage allein löst noch keine Rechnung aus.",
+      "Wählen Sie Ihre Stadt und bei Bedarf weitere Stadtnetzwerke. Registrieren Sie sich und bestätigen Sie Ihre E-Mail-Adresse. Anschließend schließen Sie die Buchung zu den angezeigten Konditionen ab. Die Registrierung allein löst noch keine Rechnung aus. Vereins- und geschlossene Netzwerke benötigen eine Einladung.",
   },
   {
     group: "Kosten",

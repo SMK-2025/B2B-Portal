@@ -6,4 +6,4 @@ export const CITY_NETWORKS = cities.map(city => ({
   route: city.key === "koeln" ? "/Koeln" : city.key === "leverkusen" ? "/Leverkusen" : `/${city.key}`,
 }));
 export const cityNetwork = (slug: string) => CITY_NETWORKS.find(city => city.slug === slug);
-export const acceptsParticipation = (slug: string) => Boolean(cityNetwork(slug)) || ["unternehmerfreunde", "bayer04leverkusen"].includes(slug);
+export const acceptsParticipation = (slug: string) => Boolean(cityNetwork(slug));

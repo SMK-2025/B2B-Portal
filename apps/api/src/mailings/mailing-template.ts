@@ -12,7 +12,7 @@ Dafür gibt es das {{networkName}}! Kernkompetenz: B2B-Matching. Online-Netzwerk
 
 Mit Ihrer eigenen Unternehmensseite zeigen Sie, was Sie anbieten und wobei Sie anderen Unternehmen helfen können. Mit kurzen Stichpunkten werden Sie gefunden und Sie finden ebenso passende Unternehmen und deren Leistungen und Produkte. Im Unternehmer-Chat kommen Sie direkt miteinander ins Gespräch. Ob ein neuer Auftrag, eine gemeinsame Aktion oder ein hilfreicher Kontakt: Alles beginnt damit, voneinander zu wissen. Und mit einem kleinen Scan mit Ihrer Smartphone-Kamera speichern Sie den neuen Kontakt direkt ab.
 
-Lernen Sie unser Netzwerk jetzt kennen und stellen Sie Ihre Mitgliedsanfrage. Nicht ganz kostenlos, denn wir bauen und betreiben das Portal, um Ihnen bei Ihren B2B-Themen weiterzuhelfen. {{launchOffer}}
+Lernen Sie unser Netzwerk jetzt kennen und registrieren Sie sich in Ihrem Stadtnetzwerk. Wir bauen und betreiben das Portal, um Ihnen bei Ihren B2B-Themen weiterzuhelfen. {{launchOffer}}
 
 Ach, und noch etwas: unternehmer-netzwerke.de ist so fortschrittlich entwickelt, dass Sie Ihre ganz persönliche Unternehmensseite auch vollautomatisiert mit unserer KI – der PagePilot AI – ohne Mühe in wenigen Augenblicken erstellen und aktivieren können.
 

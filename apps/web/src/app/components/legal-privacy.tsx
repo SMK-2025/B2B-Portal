@@ -1,11 +1,15 @@
 import { LegalPage, LegalSection } from "./legal-page";
 
 
-export function PrivacyContent({current=false,recommendationsEnabled=false}:{current?:boolean;recommendationsEnabled?:boolean}) {
-  return <LegalPage eyebrow="DATENSCHUTZ" title="Datenschutz im Partnerportal" intro="Informationen zur Nutzung durch Unternehmen und ihre Ansprechpartner." updated={recommendationsEnabled?"27. November 2026":current?"19. November 2026":"3. November 2026"}>
+export function PrivacyContent({current=false,recommendationsEnabled=false,cityPackages=false}:{current?:boolean;recommendationsEnabled?:boolean;cityPackages?:boolean}) {
+  return <LegalPage eyebrow="DATENSCHUTZ" title="Datenschutz im Partnerportal" intro="Informationen zur Nutzung durch Unternehmen und ihre Ansprechpartner." updated={cityPackages?"7. Dezember 2026":recommendationsEnabled?"27. November 2026":current?"19. November 2026":"3. November 2026"}>
     <LegalSection title="Verantwortlicher">
       <p>Media Online Innovations Group, Inhaber Martin Kelm, Im Weidenblech 25, 51371 Leverkusen, Telefon 0214 / 330 140 60, E-Mail: service@b2b-matching.de.</p>
     </LegalSection>
+    {cityPackages&&<LegalSection title="Gebuchte Stadtnetzwerke">
+      <p>Bei einer direkten Registrierung und Buchung speichern wir die ausgewählten Städte, den vereinbarten Beitrag, die Laufzeit sowie Ihre Buchungsbestätigungen. Bei einem bundesweiten Stadtnetzwerk-Paket umfasst die Zuordnung alle eigenen Stadtnetzwerke. Diese Verarbeitung dient der Durchführung der gebuchten Mitgliedschaft auf den oben genannten Rechtsgrundlagen.</p>
+      <p>Die veröffentlichte Unternehmensdarstellung wird mit den gebuchten Stadtnetzwerken synchronisiert und dort den jeweils berechtigten Mitgliedern angezeigt. Private Chats, Empfehlungen, Anfragen und Nachrichten werden nicht in andere Netzwerke kopiert. Ein Stadtnetzwerk-Paket berechtigt nicht zum Zugriff auf Vereins- oder sonstige geschlossene Netzwerke. Einladungen und andere eigenständige Mitgliedschaften werden getrennt verwaltet.</p>
+    </LegalSection>}
     <LegalSection title="Registrierung und Netzwerkzugang">
       <p>Wir verarbeiten Name, geschäftliche Kontaktdaten, Unternehmen, Netzwerkzuordnung, Rolle und gegebenenfalls Angaben zum geschäftlichen Bezug zum Netzwerk. Diese Angaben erhalten wir von Ihnen oder, etwa bei Einladungen, vom einladenden Netzwerk oder Ihrem Unternehmen. Wir prüfen Teilnahmeanfragen und verwalten die Zugänge. Ohne die dafür erforderlichen Angaben ist eine Aufnahme nicht möglich. Eine Teilnahmeentscheidung erfolgt nicht ausschließlich automatisiert.</p>
       <p>Bei natürlichen Personen als Vertragspartner stützen wir diese Verarbeitung auf Art. 6 Abs. 1 Buchst. b DSGVO; bei Ansprechpartnern eines Unternehmens auf unser berechtigtes Interesse an der Durchführung der Geschäftsbeziehung und der Zugangskontrolle (Buchst. f). Verifizierung, Passwortwiederherstellung und auf Wunsch zusätzliche E-Mail-Sicherheitscodes dienen dem Schutz der Konten. Für die interne Nutzungsstatistik sieht der Plattformbetreiber die Anzahl erfolgreicher Anmeldungen und den Zeitpunkt des letzten Logins (Buchst. f).</p>

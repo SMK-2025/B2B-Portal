@@ -1,0 +1,8 @@
+.cityNetworkSelection{min-width:0;border:1px solid #dfe3ee;border-radius:12px;padding:20px;margin:12px 0;background:#f7f8fb}
+.cityNetworkSelection legend{font-weight:700;padding:0 6px}.cityNetworkSelection p{font-size:14px;line-height:1.6;margin:10px 0;color:#46516b}
+.cityNetworkSelection>label{display:grid;gap:7px}.cityNetworkSelection input[type=search]{width:100%;min-height:44px;background:white}
+.cityNetworkSelectionList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:250px;overflow:auto;margin-top:12px;overscroll-behavior:contain}
+.cityNetworkSelectionList>label{display:flex;flex-direction:row;align-items:center;text-align:left;gap:10px;padding:10px;background:#fff;border:1px solid #e1e4ee;border-radius:7px;min-height:48px;cursor:pointer}
+.cityNetworkSelectionList input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;flex:0 0 18px;accent-color:var(--auth-primary,#536bdb)}
+.cityNetworkSelectionList span{min-width:0;overflow-wrap:anywhere}.cityNetworkSelectionList small{display:block;color:#606b80;font-size:12px}
+@media(max-width:500px){.cityNetworkSelection{padding:14px}.cityNetworkSelectionList{grid-template-columns:1fr}}

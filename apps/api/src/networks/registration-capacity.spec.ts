@@ -19,14 +19,14 @@ describe("registration burst and tenant boundaries", () => {
     store.users.set(ownerId,{id:ownerId,email:"owner@example.test",passwordHash:await hashPassword("Audit-Sicher-2026!"),firstName:"Owner",lastName:"Audit",accountRole:"platform_admin",emailVerifiedAt:now,createdAt:now});
     store.sessions.set(tokenHash(ownerToken),{tokenHash:tokenHash(ownerToken),userId:ownerId,expiresAt:new Date(Date.now()+600000).toISOString()});
     const owner="Bearer "+ownerToken;
-    const slugs=["unternehmerfreunde","bayer04leverkusen","unternehmernetzwerkleverkusen","unternehmernetzwerkkoeln"];
+    const slugs=["unternehmernetzwerkberlin","unternehmernetzwerkmuenchen","unternehmernetzwerkleverkusen","unternehmernetzwerkkoeln"];
     const net=slugs.map((slug,i)=>{const n=networks.create(owner,{name:"Audit Netzwerk "+i,slug});networks.setAccess(owner,n.id,{status:"active"});return n;});
     const duration:number[]=[];const start=performance.now();
     const results=await Promise.all(Array.from({length:100},async(_,i)=>{
       const n=net[i%4],t=performance.now();
       const quote=networks.participationQuote(n.slug);
       await networks.requestParticipation({network:n.slug,email:"audit-"+i+"@example.test",password:"Audit-Sicher-2026!",firstName:"Audit",lastName:"Mitglied"+i,company:"Audit Betrieb "+i,
-        affiliation:n.slug==="unternehmerfreunde"?"Interesse an einer Mitgliedschaft":n.slug==="bayer04leverkusen"?"Hospitality-/VIP-Gast":n.slug==="unternehmernetzwerkkoeln"?"Unternehmenssitz in Köln":"Unternehmenssitz in Leverkusen",
+        affiliation:n.slug==="unternehmernetzwerkberlin"?"Unternehmenssitz in Berlin":n.slug==="unternehmernetzwerkmuenchen"?"Unternehmenssitz in München":n.slug==="unternehmernetzwerkkoeln"?"Unternehmenssitz in Köln":"Unternehmenssitz in Leverkusen",
         accurate:true,costsAccepted:true,termsAccepted:true,privacyAcknowledged:true,offerVersion:quote.version,...(quote.contribution?{selectedMonthlyNetCents:990}:{})});
       duration.push(performance.now()-t);return n;
     }));
@@ -37,7 +37,7 @@ describe("registration burst and tenant boundaries", () => {
       const mail=mails.find(m=>m.email==="audit-"+i+"@example.test")!;auth.verifyEmail(mail.token);
       const token="audit-user-"+i;store.sessions.set(tokenHash(token),{tokenHash:tokenHash(token),userId,expiresAt:new Date(Date.now()+600000).toISOString()});
       const bearer="Bearer "+token;
-      expect(networks.participationStatus(bearer,n.slug).status).toBe("pending");
+      expect(networks.participationStatus(bearer,n.slug).status).toBe("approved");
       expect(()=>networks.listMembers(bearer,n.id)).toThrow();
       expect(()=>networks.dashboard(bearer,net[(i+1)%4].id)).toThrow();
     }

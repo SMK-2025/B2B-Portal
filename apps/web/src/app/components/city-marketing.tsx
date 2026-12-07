@@ -556,7 +556,7 @@ const faq = [
   ],
   [
     "Wie werde ich Mitglied?",
-    "Wählen Sie Ihre Stadt und fragen Sie Ihre Mitgliedschaft an. Nach der E-Mail-Bestätigung und Prüfung Ihrer Anfrage schließen Sie die Buchung zu den angezeigten Konditionen ab. Die Anfrage allein löst noch keine Rechnung aus.",
+    "Wählen Sie Ihre Stadt und bei Bedarf weitere Stadtnetzwerke. Nach Registrierung und E-Mail-Bestätigung schließen Sie die Buchung zu den angezeigten Konditionen ab. Die Registrierung allein löst noch keine Rechnung aus. Vereins- und geschlossene Netzwerke benötigen eine Einladung.",
   ],
   [
     "Wann sehe ich die Kosten?",

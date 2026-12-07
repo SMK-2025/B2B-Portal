@@ -185,7 +185,7 @@ export function annualOrder(
           },
         }
       : {}),
-      termsVersion: "agb-2026-11-19",
+      termsVersion: contribution ? "agb-2026-12-07" : "agb-2026-11-19",
     pricingVersion: "member-flat-annual-2026-10-19",
     // The operator's documented mandate is not a member's online acceptance.
     authorityConfirmed: !operatorMandate,

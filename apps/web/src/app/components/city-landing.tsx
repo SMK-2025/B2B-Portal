@@ -97,7 +97,7 @@ export function CityLanding({
     ],
     [
       "Was kostet die Mitgliedschaft?",
-      "Die aktuellen Konditionen werden aus den Einstellungen dieses Netzwerks geladen und vor dem verbindlichen Abschluss mit Laufzeit, Nettobetrag, Umsatzsteuer und Gesamtpreis angezeigt. Die Teilnahmeanfrage allein löst noch keine Rechnung aus.",
+      "Die aktuellen Konditionen werden vor dem verbindlichen Abschluss mit Laufzeit, Nettobetrag, Umsatzsteuer und Gesamtpreis angezeigt. Die Registrierung und E-Mail-Bestätigung allein lösen noch keine Rechnung aus.",
     ],
     [
       "Sind meine Unternehmensseite und Chats öffentlich?",
@@ -171,7 +171,7 @@ export function CityLanding({
             </p>
             <div className="actions">
               <a className="btn" href={request}>
-                Mitgliedschaft anfragen <span aria-hidden="true">↗</span>
+                Mitglied werden <span aria-hidden="true">↗</span>
               </a>
               <a className="btn outline" href="#mehrwert">
                 Was bringt mir das?
@@ -219,7 +219,7 @@ export function CityLanding({
                 in {districts[1]} oder nur wenige Straßen weiter. Sie wissen nur
                 noch nichts voneinander.
               </p>}
-              {newCity && <p><strong>Das Netzwerk befindet sich im Aufbau.</strong> Sie können Ihre Mitgliedschaft bereits anfragen. Mitgliederzahl, verfügbare Angebote und Veranstaltungen wachsen mit den teilnehmenden Unternehmen. Wir versprechen keine Aufträge oder bereits vorhandenen Kontakte.</p>}
+              {newCity && <p><strong>Das Netzwerk befindet sich im Aufbau.</strong> Sie können sich bereits registrieren. Mitgliederzahl, verfügbare Angebote und Veranstaltungen wachsen mit den teilnehmenden Unternehmen. Wir versprechen keine Aufträge oder bereits vorhandenen Kontakte.</p>}
               <p>
                 Genau das wollen wir ändern. Das{" "}
                 <strong>Unternehmernetzwerk {city} auf unternehmer-netzwerke.de</strong>{" "}
@@ -381,14 +381,14 @@ export function CityLanding({
             <div className="steps">
               {[
                 [
-                  "01 · TEILNAHME ANFRAGEN",
+                  "01 · DIREKT REGISTRIEREN",
                   "Wir lernen Sie kennen.",
-                  "Registrieren Sie Ihr Unternehmen und bestätigen Sie Ihre E-Mail-Adresse. Wir prüfen Ihre Anfrage für das geschlossene Netzwerk.",
+                  "Registrieren Sie Ihr Unternehmen, wählen Sie Ihre Stadtnetzwerke und bestätigen Sie Ihre E-Mail-Adresse. Anschließend schließen Sie die Buchung zu den angezeigten Konditionen ab.",
                 ],
                 [
                   "02 · UNTERNEHMEN PRÄSENTIEREN",
                   "Zeigen Sie Ihre Stärken.",
-                  "Nach der Freigabe schließen Sie die Buchung zu Ihren angezeigten Konditionen ab und richten Ihre Unternehmensseite ein – selbst oder mit PagePilot AI.",
+                  "Nach der verbindlichen Buchung richten Sie Ihre Unternehmensseite ein – selbst oder mit PagePilot AI. Sie wird in Ihren gebuchten Stadtnetzwerken angezeigt.",
                 ],
                 [
                   "03 · KONTAKTE AUFBAUEN",
@@ -434,7 +434,7 @@ export function CityLanding({
                   verbindlichen Abschluss angezeigt.
                 </p>
                 <a className="btn" href={request}>
-                  Jetzt Mitgliedschaft anfragen ↗
+                  Jetzt Mitglied werden ↗
                 </a>
               </div>
               <div className="offerbox">
@@ -474,7 +474,7 @@ export function CityLanding({
           </p>
           <div className="actions">
             <a className="btn" href={request}>
-              Mitgliedschaft anfragen ↗
+              Mitglied werden ↗
             </a>
             <a href={login}>Bereits Mitglied? Zum Login →</a>
           </div>

@@ -149,6 +149,7 @@ export default function RegistrationPage() {
         body: {
           ...Object.fromEntries(form),
           acceptedMonthlyNetCents: Number(form.get("acceptedMonthlyNetCents")),
+          ...(form.get("cityNetworkSlugs")?{cityNetworkSlugs:JSON.parse(String(form.get("cityNetworkSlugs")))}:{}),
           authorityConfirmed: form.get("authorityConfirmed") === "on",
           termsAccepted: form.get("termsAccepted") === "on",
           paymentObligationAccepted:

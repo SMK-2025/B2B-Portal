@@ -439,6 +439,10 @@ export class NetworksController {
   ) {
     return this.networks.requestParticipation(body);
   }
+  @Post("participation/quote") async citySelectionQuote(@Body() body: Record<string,unknown>) {
+    await this.networks.refreshLaunchCounter();
+    return this.networks.participationQuote(String(body.network||""),body.cityNetworkSlugs);
+  }
   @Get("participation/mine") participationNetworks(
     @Headers("authorization") auth: string | undefined,
   ) {

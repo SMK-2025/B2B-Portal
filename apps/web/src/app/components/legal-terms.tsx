@@ -1,11 +1,16 @@
 import { LegalPage, LegalSection } from "./legal-page";
 
 
-export function AgbContent({current=false}:{current?:boolean}) {
-  return <LegalPage eyebrow="VERTRAGSBEDINGUNGEN" title="Allgemeine Geschäftsbedingungen" intro={current?"Bedingungen für die geschäftliche Nutzung der Partnerportale von unternehmer-netzwerke.de.":"Bedingungen für die geschäftliche Nutzung der B2B-Matching-Partnerportale."} updated={current?"19. November 2026":"5. November 2026"}>
+export function AgbContent({current=false,cityPackages=false}:{current?:boolean;cityPackages?:boolean}) {
+  return <LegalPage eyebrow="VERTRAGSBEDINGUNGEN" title="Allgemeine Geschäftsbedingungen" intro={current?"Bedingungen für die geschäftliche Nutzung der Partnerportale von unternehmer-netzwerke.de.":"Bedingungen für die geschäftliche Nutzung der B2B-Matching-Partnerportale."} updated={cityPackages?"7. Dezember 2026":current?"19. November 2026":"5. November 2026"}>
     <LegalSection title="Anbieter und Vertragspartner">
       <p>Anbieter ist die Media Online Innovations Group, Inhaber Martin Kelm, Im Weidenblech 25, 51371 Leverkusen. Das Angebot richtet sich ausschließlich an Unternehmen, die in Ausübung ihrer gewerblichen oder selbständigen beruflichen Tätigkeit handeln (§ 14 BGB). Wer für ein Unternehmen bucht, muss dazu berechtigt sein. Eine Privatnutzung ist nicht vorgesehen. Individuelle Vereinbarungen gehen diesen Bedingungen vor.</p>
     </LegalSection>
+    {cityPackages && <LegalSection title="Direkte Registrierung und mehrere Stadtnetzwerke">
+      <p>In den eigenen Stadtnetzwerken erfolgt die Registrierung direkt. Erst nach E-Mail-Bestätigung und verbindlicher Buchung wird der gebuchte Zugang aktiviert. Vereins- und geschlossene Netzwerke erfordern eine entsprechende Einladung und sind nicht Bestandteil eines Stadtnetzwerk-Pakets.</p>
+      <p>Bei einem bis neun Stadtnetzwerken beträgt der Mindestgesamtbeitrag 9,90 € netto pro ausgewähltem Stadtnetzwerk und Monat. Ab zehn ausgewählten Städten beträgt der Mindestgesamtbeitrag 99 € netto monatlich und umfasst den Zugang zu allen eigenen Stadtnetzwerken. Ein freiwillig höherer Gesamtbeitrag bleibt möglich. Es gelten zwölf Monate Laufzeit und Abrechnung im Voraus zuzüglich gesetzlicher Umsatzsteuer. Stadtauswahl, Geltungsbereich und Gesamtpreis werden vor der Buchung bestätigt und gespeichert.</p>
+      <p>Die Unternehmensdarstellung wird in die gebuchten Stadtnetzwerke übernommen. Private Nachrichten und Anfragen bleiben im jeweiligen Netzwerk. Freiwillige Mehrbeiträge unterstützen die Reichweite und Mitgliedergewinnung der gebuchten Stadtnetzwerke; ein bestimmter Erfolg wird nicht zugesagt. Bereits bestehende Verträge, Mitgliedschaften und zugesagte Konditionen bleiben unverändert.</p>
+    </LegalSection>}
     <LegalSection title="Zugang zum Netzwerk">
       <p>Der Zugang erfolgt je nach Netzwerk über eine Einladung, einen teilbaren Registrierungslink oder eine geprüfte Teilnahmeanfrage. Ein Antrag und die Bestätigung der E-Mail-Adresse sind noch keine kostenpflichtige Buchung. Vor der Freigabe eines Antrags bleiben die Netzwerkfunktionen gesperrt. Besucherzugänge berechtigen nur zur Ansicht. Die Darstellung eines Netzwerks bedeutet nicht, dass der namensgebende Verein Betreiber oder Vertragspartner ist.</p>
     </LegalSection>

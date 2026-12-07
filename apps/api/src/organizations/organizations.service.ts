@@ -19,6 +19,8 @@ import { opaqueToken, tokenHash } from "../auth/password";
 import { EmailService } from "../auth/email.service";
 import { annualOrder, fullPortalModules } from "../networks/annual-membership";
 import {bookingNetwork} from "../networks/member-contribution";
+import {cityPackagePlan} from "../networks/city-package";
+import {reconcileCityMembers} from "../networks/city-member-access";
 import { enqueueOperatorMail } from "../core/operator-mail";
 import { applyLaunch, launchEnabled, launchSummary } from "../networks/launch-promotion";
 
@@ -33,7 +35,8 @@ export class OrganizationsService {
     const user=this.auth.authenticate(authorization);
     const invite=[...this.store.networkContents.values()].find(i=>i.data.kind==="network_invitation" && i.data.inviteTokenHash===tokenHash(String(input.networkInviteToken || "")) && i.data.email===user.email && !i.data.usedAt && i.endsAt && Date.parse(i.endsAt)>Date.now());
     const storedNetwork=invite && this.store.networks.get(invite.networkId);
-    const network=storedNetwork?bookingNetwork(storedNetwork,invite):undefined;
+    const baseNetwork=storedNetwork?bookingNetwork(storedNetwork,invite):undefined;
+    const network=baseNetwork?cityPackagePlan(this.store,baseNetwork,input.cityNetworkSlugs ?? invite?.data.cityNetworkSlugs).network:undefined;
     const launch=network && launchSummary(network,this.store.launchUsed(network.id));
     if(input.launchPromotionAccepted && input.launchPromotionAccepted!==launch?.version)
       throw new BadRequestException("Die Startaktion wurde geändert. Bitte Konditionen neu laden; es wurde keine kostenpflichtige Buchung ausgelöst.");
@@ -100,7 +103,9 @@ export class OrganizationsService {
     const storedRequestedNetwork = invitation
       ? this.store.networks.get(invitation.networkId)
       : undefined;
-    const requestedNetwork=storedRequestedNetwork?bookingNetwork(storedRequestedNetwork,invitation):undefined;
+    const baseRequestedNetwork=storedRequestedNetwork?bookingNetwork(storedRequestedNetwork,invitation):undefined;
+    const plan=baseRequestedNetwork?cityPackagePlan(this.store,baseRequestedNetwork,input.cityNetworkSlugs ?? invitation?.data.cityNetworkSlugs):undefined;
+    const requestedNetwork=plan?.network;
     const networkAccessible =
       requestedNetwork &&
       (requestedNetwork.status === "active" ||
@@ -147,6 +152,7 @@ export class OrganizationsService {
         ? annualOrder(requestedNetwork, user.id, input,undefined,!!launchGrant)
         : null;
     if (memberOrder && launchGrant) applyLaunch(memberOrder,launchGrant);
+    if(memberOrder && plan?.cityPackage && plan.cityPackage.selectedSlugs.length>1) memberOrder.cityPackage=plan.cityPackage;
     if (requestedNetwork && launchEnabled(requestedNetwork) && input.launchPromotionAccepted && !launchGrant)
       throw new BadRequestException("Bitte die Startaktion über die gesicherte Registrierung abschließen.");
     const websiteUrl = safeUrl(input.websiteUrl);
@@ -224,6 +230,7 @@ export class OrganizationsService {
       )?.id;
       requestedNetwork.enabledModules = fullPortalModules();
       this.store.networkOrders.set(memberOrder.id, memberOrder);
+      reconcileCityMembers(this.store,user.id);
       const money = (n: number) =>
         (n / 100).toLocaleString("de-DE", {
           style: "currency",

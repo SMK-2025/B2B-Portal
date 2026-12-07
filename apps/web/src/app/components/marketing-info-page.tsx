@@ -151,7 +151,7 @@ function Steps({ prefix }: { prefix: string }) {
               "Auf Ihrer Stadtseite erfahren Sie, wofür das Netzwerk gedacht ist und welche Konditionen aktuell gelten.",
             ],
             [
-              "Mitgliedschaft anfragen",
+              "Direkt registrieren",
               "Geben Sie Ihre Unternehmens- und Kontaktdaten an. Bestätigen Sie Ihre E-Mail-Adresse und warten Sie auf die Prüfung Ihrer Anfrage.",
             ],
             [

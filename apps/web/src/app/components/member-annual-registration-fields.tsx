@@ -1,11 +1,15 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { portalRequest } from "../lib/portal-api";
 import { LaunchPromotionNotice, type LaunchPromotion } from "./launch-promotion-notice";
 import { MemberContributionField } from "./member-contribution-field";
 import { contributionTotals, parseMonthlyContribution, type ContributionOffer } from "../lib/member-contribution";
+import {CityNetworkSelection,citySelectionMinimum,type CityChoice} from "./city-network-selection";
 type Quote = {
+  networkSlug?:string;
+  cityNetworks?:CityChoice[];
+  cityPackage?:{selectedSlugs:string[];nationwide:boolean;minimumMonthlyNetCents:number;networkNames:string[]};
   contribution?: ContributionOffer;
   launchPromotion?: LaunchPromotion | null;
   networkName: string;
@@ -50,27 +54,40 @@ export function MemberAnnualRegistrationFields({
   const [baseQuote, setQuote] = useState<Quote | null>(null),
     [error, setError] = useState("");
   const [contribution, setContribution] = useState("9,90");
+  const [selectedCities,setSelectedCities]=useState<string[]>([]);
+  const [selectionLoading,setSelectionLoading]=useState(false);
+  const quoteSequence=useRef(0);
   const selectedCents = parseMonthlyContribution(contribution, baseQuote?.contribution?.minimumMonthlyNetCents ?? 990);
   const quote = contributionTotals(baseQuote, selectedCents);
-  function load() {
+  function load(cities?:string[],amount?:number) {
+    const sequence=++quoteSequence.current;
     setError("");
-    setQuote(null);
-    portalRequest<Quote>("/networks/invitations/quote", { body: { invite } })
+    if(!cities) setQuote(null);
+    portalRequest<Quote>("/networks/invitations/quote", { body: { invite,...(cities?{cityNetworkSlugs:cities,selectedMonthlyNetCents:amount}:{}) } })
       .then((value) => {
+        if(sequence!==quoteSequence.current)return;
         setQuote(value);
+        setSelectedCities(value.cityPackage?.selectedSlugs || (value.networkSlug?[value.networkSlug]:[]));
         if(value.contribution) setContribution((value.contribution.selectedMonthlyNetCents / 100).toFixed(2).replace(".", ","));
         onPaymentModel?.(value.memberPaymentModel || "individual");
         onFreeStart?.(!!value.launchPromotion && (value.launchPromotion.available ?? ((value.launchPromotion.remaining || 0)>0 || !!value.launchPromotion.reserved)));
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => {if(sequence===quoteSequence.current){setError(e.message);setQuote(null);}})
+      .finally(()=>{if(sequence===quoteSequence.current)setSelectionLoading(false);});
   }
-  useEffect(load, [invite]);
+  useEffect(()=>load(), [invite]);
+  function chooseCities(cities:string[]) {
+    const current=parseMonthlyContribution(contribution,990)??citySelectionMinimum(selectedCities.length);
+    const extra=Math.max(0,current-citySelectionMinimum(selectedCities.length));
+    setSelectionLoading(true);
+    load(cities,citySelectionMinimum(cities.length)+extra);
+  }
   if (!quote)
     return (
       <div className="full">
         <p role="status">{error || "Einladung wird geprüft …"}</p>
         {error && (
-          <button type="button" onClick={load}>
+          <button type="button" onClick={()=>load()}>
             Einladung erneut prüfen
           </button>
         )}
@@ -222,10 +239,12 @@ export function MemberAnnualRegistrationFields({
     );
   const price = (
     <div className="full pricingClarity">
+      {quote.cityNetworks && !priceOnly && quote.networkSlug && <CityNetworkSelection networks={quote.cityNetworks} selected={selectedCities} primary={quote.networkSlug} onChange={chooseCities} disabled={selectionLoading}/>}
+      {quote.cityPackage && <p><strong>{quote.cityPackage.nationwide?"Bundesweiter Zugang zu allen Stadtnetzwerken":`Gebuchte Stadtnetzwerke: ${quote.cityPackage.networkNames.join(", ")}`}</strong></p>}
       {quote.contribution && !priceOnly && <MemberContributionField value={contribution} onChange={setContribution} minimum={quote.contribution.minimumMonthlyNetCents} />}
       <LaunchPromotionNotice promotion={quote.launchPromotion} monthlyNetCents={quote.monthlyNetCents}/>
-      <h2>Deine Nutzung des Netzwerkpartner-Portals</h2>
-      <p>Alle Funktionen für deinen persönlichen Partnerzugang. Anbieter und Vertragspartner: Media Online Innovations Group.</p>
+      <h2>Ihre Mitgliedschaft im Unternehmernetzwerk</h2>
+      <p>Alle im gebuchten Netzwerk verfügbaren Funktionen für Ihren persönlichen Mitgliederzugang. Anbieter und Vertragspartner: Media Online Innovations Group.</p>
       <p>
         <b>
           {money(quote.monthlyNetCents)} netto pro Monat × {quote.months || 12}{" "}
@@ -284,6 +303,7 @@ export function MemberAnnualRegistrationFields({
   return (
     <>
       {(!hidePrice || quote.contribution) && price}
+      {quote.cityNetworks && <input type="hidden" name="cityNetworkSlugs" value={JSON.stringify(selectedCities)} />}
       {quote.contribution && <input type="hidden" name="acceptedContributionVersion" value={quote.contribution.version} />}
       {promotional && quote.launchPromotion &&
         <input type="hidden" name="launchPromotionAccepted" value={quote.launchPromotion.version}/>}
@@ -306,7 +326,7 @@ export function MemberAnnualRegistrationFields({
       <input
         type="hidden"
         name="acceptedMonthlyNetCents"
-        value={quote.monthlyNetCents}
+        value={selectionLoading || (quote.contribution && selectedCents===null) ? "" : quote.monthlyNetCents}
       />
       <h2 className="full">Rechnungsdaten</h2>
       <label className="full">
@@ -392,7 +412,7 @@ export function MemberAnnualRegistrationFields({
         </span>
       </label>
       <label className="full memberAnnualConsent">
-        <input key={quote.monthlyNetCents} type="checkbox" name="paymentObligationAccepted" required />
+        <input key={`${quote.monthlyNetCents}:${quote.contribution?.version||""}:${selectedCities.join(",")}`} type="checkbox" name="paymentObligationAccepted" required />
         <span>
           {promotional ? `Ich starte für ${quote.launchPromotion!.freeMonths} Monate kostenlos. Wenn ich die automatische Verlängerung nicht fristgerecht ausschalte, buche ich anschließend für insgesamt` : "Ich buche verbindlich für insgesamt"} {money(quote.grossCents)}{" "}
           inklusive 19 % MwSt. für {quote.months || 12} Monate.{" "}
@@ -401,7 +421,7 @@ export function MemberAnnualRegistrationFields({
             : "Die Zahlungspflicht besteht auch bei sofortiger Freischaltung."}
         </span>
       </label>
-      <button className="primary full" disabled={loading || (!!quote.contribution && selectedCents === null)}>
+      <button className="primary full" disabled={loading || selectionLoading || (!!quote.contribution && selectedCents === null)}>
         {loading
           ? "Jahresmitgliedschaft wird angelegt …"
           : promotional ? "Kostenlos starten · kostenpflichtige Verlängerung bestätigen" : "Zahlungspflichtige Jahresmitgliedschaft buchen"}

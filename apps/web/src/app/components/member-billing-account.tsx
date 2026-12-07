@@ -7,13 +7,14 @@ import { AccountIcon } from "./account-icon";
 import { MemberContributionField } from "./member-contribution-field";
 import { contributionTotals, parseMonthlyContribution, type ContributionOffer } from "../lib/member-contribution";
 type Order = {
+  cityPackage?:{nationwide:boolean;networkNames:string[]};
   launchPromotion?:{id:string;slot:number;limit?:number;paidFrom:string};
   hasPdf?:boolean;paymentStatus?:string;paidAt?:string;id:string;monthlyNetCents:number;grossCents:number;
   minimumTermMonths:number;serviceStartsAt:string;serviceEndsAt:string;
   invoiceReference?:string|null;invoiceSentAt?:string|null;
   billingPolicy?:{freeUntil:string|null;invoiceDate:string;paymentDueDate:string};
 };
-type Offer = {contribution?:ContributionOffer;annualNetCents:number;vatCents:number;networkName?:string;monthlyNetCents:number;grossCents:number;months:number;centrallyFunded:boolean;complimentaryAccess?:boolean;
+type Offer = {includedInCityPackage?:string;contribution?:ContributionOffer;annualNetCents:number;vatCents:number;networkName?:string;monthlyNetCents:number;grossCents:number;months:number;centrallyFunded:boolean;complimentaryAccess?:boolean;
   billing:{version:string;freeUntil:string|null;paidFrom:string|null;paidThrough:string|null;automaticInvoices:boolean}|null};
 const money=(n:number)=>(n/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 const date=(v?:string|null)=>{
@@ -71,6 +72,7 @@ export function MemberBillingAccount({historyNetwork}: {historyNetwork?:{id:stri
     return <article key={o.id} className="accountOrder">
       <div className="accountOrderTop"><div><h3>{free?"Kostenlose Mitgliedschaft":"Deine Netzwerknutzung"}</h3><p>{o.launchPromotion?"Herzlichen Glückwunsch zu deiner kostenlosen Startmitgliedschaft.":o.minimumTermMonths+" Monate · alle gebuchten Netzwerkfunktionen"}</p></div>
         <span className={"accountBadge "+(expired?"":free||paid?"positive":overdue?"overdue":"attention")}>{expired?"Abgelaufen":free?"Kostenlos":paid?"Gezahlt":overdue?"Überfällig":"Zahlung offen"}</span></div>
+      {o.cityPackage&&<p>{o.cityPackage.nationwide?"Bundesweiter Zugang zu allen Stadtnetzwerken":`Gebuchte Stadtnetzwerke: ${o.cityPackage.networkNames.join(", ")}`}. Vereins- und geschlossene Netzwerke sind nicht enthalten.</p>}
       <dl className="accountOrderFacts">
         <div><dt>Deine Laufzeit</dt><dd>{date(o.serviceStartsAt)} – {lastDay(o.serviceEndsAt)}<small>{o.minimumTermMonths} Monate</small></dd></div>
         <div><dt>{free?"Dein Beitrag":"Gesamtbeitrag"}</dt><dd>{money(o.grossCents)}<small>{free?"Kostenlose Mitgliedschaft":"inklusive 19 % MwSt."}</small></dd></div>
@@ -99,6 +101,6 @@ export function MemberBillingAccount({historyNetwork}: {historyNetwork?:{id:stri
         <label className="accountConsent"><input key={offer.monthlyNetCents} type="checkbox" required/><span>Ich bin zur Buchung für mein Unternehmen berechtigt und stimme dem Gesamtpreis, den <a href="/agb" target="_blank" rel="noopener noreferrer">AGB</a> und dem Rechnungsversand als E-Rechnung mit PDF-Darstellung zu. Meine bestehende Buchung wird erst nach dieser Bestätigung umgestellt.</span></label>
         <button className="accountButton" disabled={busy||!!access?.readOnly|| (!!offer.contribution && selectedCents===null)}>Vereinbarung verbindlich bestätigen</button>
       </form></details>}
-    </>:!notice&&<div className="accountEmpty"><span className="accountPanelIcon"><AccountIcon name="receipt"/></span><h3>{offer?.complimentaryAccess?"Dein Zugang ist beitragsfrei":offer?.centrallyFunded?"Dein Netzwerk übernimmt die Kosten":"Keine persönlichen Buchungen"}</h3><p>{offer?.complimentaryAccess||offer?.centrallyFunded?"Für diesen Zugang gibt es keine persönliche Rechnung.":"Sobald eine Mitgliedschaft gebucht ist, findest du hier deine Laufzeit und die zugehörigen Rechnungen."}</p></div>}
+    </>:!notice&&<div className="accountEmpty"><span className="accountPanelIcon"><AccountIcon name="receipt"/></span><h3>{offer?.includedInCityPackage?"In deinem Stadtnetzwerk-Paket enthalten":offer?.complimentaryAccess?"Dein Zugang ist beitragsfrei":offer?.centrallyFunded?"Dein Netzwerk übernimmt die Kosten":"Keine persönlichen Buchungen"}</h3><p>{offer?.includedInCityPackage?`Die gemeinsame Buchung und Rechnung findest du bei ${offer.includedInCityPackage}. Für diese Stadt wird keine zusätzliche Rechnung erstellt.`:offer?.complimentaryAccess||offer?.centrallyFunded?"Für diesen Zugang gibt es keine persönliche Rechnung.":"Sobald eine Mitgliedschaft gebucht ist, findest du hier deine Laufzeit und die zugehörigen Rechnungen."}</p></div>}
   </section>;
 }

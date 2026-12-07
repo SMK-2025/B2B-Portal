@@ -4,13 +4,16 @@ import { cityNetwork } from "../lib/city-networks";
 import { readContributionSelection, saveContributionSelection, selectedContributionText } from "../lib/contribution-selection";
 import {MemberContributionField} from "./member-contribution-field";
 import {contributionTotals,parseMonthlyContribution,type ContributionOffer} from "../lib/member-contribution";
-import { useEffect, useState, type FormEvent, type ChangeEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent, type ChangeEvent } from "react";
+import {CityNetworkSelection,citySelectionMinimum,type CityChoice} from "./city-network-selection";
 import Link from "next/link";
 import { portalRequest } from "../lib/portal-api";
 import { authorizedMailingToken } from "../lib/mailing-token";
 import "./network-participation-request.css";
 import { LaunchPromotionNotice, type LaunchPromotion } from "./launch-promotion-notice";
 type Offer = {
+  cityNetworks?:CityChoice[];
+  cityPackage?:{selectedSlugs:string[];nationwide:boolean;minimumMonthlyNetCents:number;networkNames:string[]};
   contribution?:ContributionOffer;
   launchPromotion?: LaunchPromotion | null;
   version: string;
@@ -40,6 +43,9 @@ const date = (value?: string) =>
 export function NetworkParticipationRequest({ network }: { network: string }) {
   const local = Boolean(cityNetwork(network));
   const city = cityNetwork(network)?.city || "";
+  const [selectedCities,setSelectedCities]=useState<string[]>([network]);
+  const [onboardingInvite,setOnboardingInvite]=useState("");
+  const quoteSequence=useRef(0);
   const [step, setStep] = useState(1),
     [busy, setBusy] = useState(false),
     [sent, setSent] = useState(false),
@@ -57,8 +63,8 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
     if (cents !== null) {
       setContribution(selectedContributionText(cents));
       setHasSelectedContribution(true);
-      void loadOffer();
     }
+    void loadOffer([network]);
   }, [network]);
   const [fields, setFields] = useState({
     firstName: "",
@@ -74,32 +80,37 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
     termsAccepted: false,
     privacyAcknowledged: false,
   });
-  async function loadOffer() {
+  async function loadOffer(cities=selectedCities) {
+    const sequence=++quoteSequence.current;
     setLoading(true);
     setError("");
-    setOffer(null);
     setConsents({
       costsAccepted: false,
       termsAccepted: false,
       privacyAcknowledged: false,
     });
     try {
-      setOffer(
-        await portalRequest<Offer>(
-          `/networks/participation/quote/${encodeURIComponent(network)}`,
-        ),
-      );
+      const next=await portalRequest<Offer>("/networks/participation/quote",{body:{network,...(local?{cityNetworkSlugs:cities}:{})}});
+      if(sequence===quoteSequence.current) setOffer(next);
     } catch (e) {
-      setError(
+      if(sequence===quoteSequence.current) setOffer(null);
+      if(sequence===quoteSequence.current) setError(
         e instanceof Error ? e.message : "Kosten konnten nicht geladen werden.",
       );
     } finally {
-      setLoading(false);
+      if(sequence===quoteSequence.current) setLoading(false);
     }
   }
   useEffect(() => {
     if (step === 3) void loadOffer();
   }, [step]);
+  function chooseCities(cities:string[]) {
+    const current=parseMonthlyContribution(contribution,990)??citySelectionMinimum(selectedCities.length);
+    const extra=Math.max(0,current-citySelectionMinimum(selectedCities.length));
+    setSelectedCities(cities);
+    setContribution(selectedContributionText(citySelectionMinimum(cities.length)+extra));
+    void loadOffer(cities);
+  }
   function field(name: keyof typeof fields) {
     return {
       value: fields[name],
@@ -119,7 +130,7 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
     if(offer.contribution && selectedCents===null){setError("Bitte einen gültigen Monatsbeitrag eingeben.");return;}
     setBusy(true);
     try {
-      await portalRequest("/networks/participation/request", {
+      const result=await portalRequest<{invite?:string}>("/networks/participation/request", {
         body: {
           ...fields,
           accurate,
@@ -127,11 +138,13 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
           renewalAccepted: new FormData(event.currentTarget).get("renewalAccepted") === "on",
           network,
           offerVersion: offer.version,
+          ...(local?{cityNetworkSlugs:selectedCities}:{}),
           ...(offer.contribution?{selectedMonthlyNetCents:selectedCents}:{}),
           referral: new URLSearchParams(window.location.search).get("ref"),
           mailingToken: authorizedMailingToken(),
         },
       });
+      setOnboardingInvite(result.invite||"");
       setSent(true);
     } catch (e) {
       setError(
@@ -148,17 +161,18 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
       <section role="status">
         <h1>
           <NetworkText id="ui.network-participation-request.4e69eef931053457">
-            {local ? "Vielen Dank für Ihre Teilnahmeanfrage." : "Danke für deine Teilnahmeanfrage."}
+            {local ? "Ihre Registrierung ist angelegt." : "Danke für deine Teilnahmeanfrage."}
           </NetworkText>
         </h1>
         <p>
           <NetworkText id="ui.network-participation-request.ab2699c4d79ce245">
-            {local ? "Falls noch nicht erfolgt, bestätigen Sie bitte Ihre E-Mail-Adresse über den zugesandten Link. Wir prüfen Ihre Zugehörigkeit und informieren Sie über die Freigabe." : "Falls noch nicht erfolgt, bestätige bitte deine E-Mail-Adresse über den zugesandten Link. Wir prüfen deine Zugehörigkeit und informieren dich über die Freigabe."}
+            {local ? "Bestätigen Sie Ihre E-Mail-Adresse über den zugesandten Link. Danach melden Sie sich an und schließen die Buchung mit Ihren Rechnungsdaten ab. Eine Betreiberfreigabe ist nicht erforderlich." : "Falls noch nicht erfolgt, bestätige bitte deine E-Mail-Adresse über den zugesandten Link. Wir prüfen deine Zugehörigkeit und informieren dich über die Freigabe."}
           </NetworkText>
         </p>
         <p>
-          {local ? "Ihre Bestätigungen sind gespeichert. Bis zur Freigabe bleiben Netzwerkinhalte und Unternehmensanlage gesperrt. Danach schließen Sie die Buchung mit Ihren Rechnungsangaben ab und richten Ihre Unternehmensseite ein." : "Deine Bestätigungen sind gespeichert. Bis zur Freigabe bleiben Netzwerkinhalte und Unternehmensanlage gesperrt. Danach schließt du die Buchung mit deinen Rechnungsangaben ab und richtest deine Unternehmensseite ein."}
+          {local ? "Ihre Stadtauswahl und Ihr Beitrag bleiben gespeichert. Nach der verbindlichen Buchung werden ausschließlich die gebuchten Stadtnetzwerke aktiviert. Zwischen diesen können Sie mit demselben Zugang wechseln." : "Deine Bestätigungen sind gespeichert. Bis zur Freigabe bleiben Netzwerkinhalte und Unternehmensanlage gesperrt. Danach schließt du die Buchung mit deinen Rechnungsangaben ab und richtest deine Unternehmensseite ein."}
         </p>
+        {local && <Link className="primary linkButton" href={`/anmelden?network=${encodeURIComponent(network)}&invite=${encodeURIComponent(onboardingInvite)}` as never}>Anmelden und Buchung abschließen</Link>}
       </section>
     );
   return (
@@ -182,7 +196,7 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
       <progress
         value={step}
         max={3}
-        aria-label="Fortschritt der Teilnahmeanfrage"
+        aria-label={local?"Fortschritt der Registrierung":"Fortschritt der Teilnahmeanfrage"}
         style={{ width: "100%", accentColor: "var(--auth-primary, #5267d8)" }}
       />
       <h1>
@@ -247,7 +261,7 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
                   Bitte auswählen
                 </option>
                 {local ? (
-                  <option>Unternehmenssitz in {city}</option>
+                  <><option>Unternehmenssitz in {city}</option><option>Standort oder geschäftlich in {city} aktiv</option></>
                 ) : network === "unternehmerfreunde" ? (
                   <>
                     <option>Mitglied der Unternehmerfreunde</option>
@@ -272,11 +286,11 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
               />
               <span>
                 <NetworkText id="ui.network-participation-request.b73244b9024bebc4">
-                  Ich bestätige, dass meine Angaben korrekt sind. Mein Zugang
-                  wird erst nach Prüfung freigeschaltet.
+                  {local?"Ich bestätige, dass meine Angaben korrekt sind. Nach E-Mail-Bestätigung und Buchung wird mein Zugang aktiviert.":"Ich bestätige, dass meine Angaben korrekt sind. Mein Zugang wird erst nach Prüfung freigeschaltet."}
                 </NetworkText>
               </span>
             </label>
+            {local && baseOffer?.cityNetworks && <CityNetworkSelection networks={baseOffer.cityNetworks} selected={selectedCities} primary={network} onChange={chooseCities} />}
           </>
         )}
         {step === 2 && (
@@ -325,7 +339,7 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
               <button
                 className="portalSecondary full"
                 type="button"
-                onClick={loadOffer}
+                onClick={()=>loadOffer()}
               >
                 <NetworkText id="ui.network-participation-request.b33d7d1271f09534">
                   Kosten erneut laden
@@ -431,7 +445,7 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
                       })
                     }
                   />
-                  <span>{offer.launchPromotion?.available ? "Ich möchte die kostenlose Mitgliedschaft anfragen." : "Ich akzeptiere die dargestellten Kostenbeiträge."}</span>
+                  <span>{offer.launchPromotion?.available ? "Ich möchte die dargestellte kostenlose Startmitgliedschaft nutzen." : "Ich akzeptiere die dargestellten Kostenbeiträge."}</span>
                 </label>
                 <label className="full legalConsent">
                   <input
@@ -512,9 +526,9 @@ export function NetworkParticipationRequest({ network }: { network: string }) {
         >
           <NetworkText id="ui.network-participation-request.adefdfe728e461d5">
             {busy
-              ? "Anfrage wird gesendet …"
+              ? (local?"Registrierung wird angelegt …":"Anfrage wird gesendet …")
               : step === 3
-                ? "Registrieren & Teilnahme anfragen"
+                ? (local?"Registrieren und E-Mail bestätigen":"Registrieren & Teilnahme anfragen")
                 : "Weiter"}
           </NetworkText>
         </button>

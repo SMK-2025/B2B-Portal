@@ -228,7 +228,7 @@ export interface NetworkRecord {
 }
 
 export interface NetworkMembershipRecord {
-  cityAccess?: { sourceMembershipId: string; reason: "premium" | "club_city"; managedInactive?: boolean };
+  cityAccess?: { sourceMembershipId: string; reason: "premium" | "club_city" | "package"; sourceOrderId?: string; managedInactive?: boolean };
   homepageHidden?: boolean;
   homepageGrants?: Partial<
     Record<
@@ -357,6 +357,7 @@ export interface NetworkRevenueRecord {
 }
 
 export interface NetworkOrderRecord {
+  cityPackage?: import("../networks/city-package").CityPackage;
   manualServiceInvoice?: boolean;
   kind?: "member_annual";
   membershipId?: string;

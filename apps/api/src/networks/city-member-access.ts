@@ -33,7 +33,7 @@ export function premiumInCity(store: PortalStore, userId: string, networkId: str
 // a user's original membership, or copies private chats / orders / applications.
 export function reconcileCityMembers(store: PortalStore, userId?: string) {
   const now=new Date().toISOString();
-  const desired=new Map<string,{source:NetworkMembershipRecord;reason:"premium"|"club_city"}>();
+  const desired=new Map<string,{source:NetworkMembershipRecord;reason:"premium"|"club_city"|"package";sourceOrderId?:string}>();
   const targets=[...store.networks.values()].filter(n=>networkKind(n)==="city" && n.status==="active");
   const sources=store.networkMemberships.filter(m=>(!userId || m.userId===userId) && eligibleCitySource(store,m));
   for (const source of sources) {
@@ -51,12 +51,25 @@ export function reconcileCityMembers(store: PortalStore, userId?: string) {
     if (!source) continue;
     for (const target of targets) if(target.id!==source.networkId) desired.set(`${user.id}:${target.id}`,{source,reason:"premium"});
   }
+  // Paid city packages are explicit booking grants, independent of profile publication.
+  // No invoice is duplicated in the derived networks; all local conversations stay local.
+  for(const order of store.networkOrders.values()) {
+    if(!order.cityPackage || order.kind!=="member_annual" || order.status!=="accepted" || (userId && order.orderedByUserId!==userId) || !order.serviceEndsAt || !Number.isFinite(Date.parse(order.serviceEndsAt)) || Date.parse(order.serviceEndsAt)<=Date.now()) continue;
+    const source=store.networkMemberships.find(m=>m.id===order.membershipId && m.userId===order.orderedByUserId && m.networkId===order.networkId && m.status==="active" && !m.cityAccess && m.role!=="visitor");
+    const user=source&&store.users.get(source.userId);
+    if(!source || !user?.emailVerifiedAt || user.visitorNetworkId || !store.organizations.has(source.organizationId) || !cityNetwork(store.networks.get(source.networkId)?.slug||"") || store.networks.get(source.networkId)?.status!=="active") continue;
+    for(const target of targets) if(target.id!==source.networkId && (order.cityPackage.nationwide || order.cityPackage.networkIds.includes(target.id))) {
+      const key=`${source.userId}:${target.id}`;
+      if(!desired.has(key))desired.set(key,{source,reason:"package",sourceOrderId:order.id});
+    }
+  }
   for (const [key,entry] of desired) {
     const targetId=key.slice(entry.source.userId.length+1);
     let member=store.networkMemberships.find(m=>m.userId===entry.source.userId && m.networkId===targetId);
     if (member && !member.cityAccess) continue;
     if (member && member.status!=="active" && !(member.status==="left" && member.cityAccess?.managedInactive)) continue;
-    const sourceOrg=store.organizations.get(entry.source.organizationId)!;
+    const sourceOrg=store.organizations.get(entry.source.organizationId);
+    if(!sourceOrg) continue;
     const visibleProfile=sourceOrg.networkProfile?.status==="published"?sourceOrg.networkProfile:undefined;
     if (!member) {
       const organizationId=randomUUID();
@@ -69,7 +82,7 @@ export function reconcileCityMembers(store: PortalStore, userId?: string) {
       member={id:randomUUID(),networkId:targetId,userId:entry.source.userId,organizationId,role:"member",status:"active",complimentaryAccess:true,invitedByUserId:null,reviewedByUserId:null,reviewedAt:now,createdAt:now,updatedAt:now};
       store.networkMemberships.push(member);
     }
-    const link={sourceMembershipId:entry.source.id,reason:entry.reason};
+    const link={sourceMembershipId:entry.source.id,reason:entry.reason,...(entry.sourceOrderId?{sourceOrderId:entry.sourceOrderId}:{})};
     if(JSON.stringify(member.cityAccess)!==JSON.stringify(link) || member.status!=="active") {
       member.cityAccess=link;member.status="active";member.updatedAt=now;
     }

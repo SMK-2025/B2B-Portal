@@ -1,6 +1,13 @@
 # Monatliche SEPA-Zahlung – kontrollierte Einführung
 
-Stand: 7. Dezember 2026. **Technisch vorbereitet, nicht für echte Buchungen freigeschaltet.** Im Stripe-Konto ist SEPA deaktiviert; Stripe verlangt zusätzliche Identitätsprüfung durch den Kontoinhaber. Keine Bestandsbuchung wurde umgestellt, keine echte Lastschrift angelegt. Ein lokaler Mock-Test ersetzt keinen Stripe-Testmodus-End-to-End-Test.
+Stand: 7. Dezember 2026. **Technisch vorbereitet, nicht für echte Buchungen freigeschaltet.** Die persönliche Verifizierung wurde erledigt; SEPA ist im Live-Konto als aktiviert geprüft. Keine Bestandsbuchung wurde umgestellt, keine echte Lastschrift angelegt. Ein lokaler Mock-Test ersetzt keinen Stripe-Testmodus-End-to-End-Test.
+
+## Aktueller Integrationsstand
+
+- Ein eigener beschränkter Testschlüssel wurde in der bereits vorhandenen, getrennten Sandbox eingerichtet: `Unternehmer-Netzwerke SEPA Sandbox 2026-12-07`. Der bisherige Schlüssel blieb unverändert. Neue API-Authentifizierung gegen den Preis-Endpunkt erfolgreich (HTTP 200); noch kein vollständiger Zahlungs-/Webhook-Test.
+- Der Testschlüssel ist außerhalb des Git-Repositories benutzergebunden per Windows-DPAPI verschlüsselt abgelegt. Kein Schlüssel steht in Git oder den Protokollen. Der temporäre, nur lokal erreichbare Übergabedienst wurde beendet.
+- Der Live-Schlüssel `Unternehmer-Netzwerke SEPA Live 2026-12-07` ist mit sechs Schreib- und sechs Leseberechtigungen vorbereitet, aber noch nicht fertig erstellt: Stripe fordert nach der E-Mail-Bestätigung zusätzlich einen Authenticator-Code. Keine Auszahlungs-, Überweisungs- oder Erstattungsrechte.
+- Weder Test- noch Live-Zugang wurde in die laufende Produktionsumgebung eingetragen. Der Produktionsschalter bleibt aus. Die vollständigen Sandbox-Prüfungen und der Live-Webhook stehen noch aus.
 
 ## Vertrags- und Preisgrenzen
 
@@ -37,7 +44,7 @@ Zu abonnierende Events: `checkout.session.completed`, `setup_intent.succeeded`, 
 
 ## Freigabecheck – noch offen
 
-- Kontoinhaber erledigt Ausweis-/Selfie-Prüfung persönlich und aktiviert SEPA. Dies darf nicht durch den Agenten umgangen werden.
+- Erledigt: Kontoinhaber hat Ausweis-/Selfie-Prüfung durchgeführt; SEPA ist aktiviert. Offen: zusätzliche Authenticator-Bestätigung für die Live-Schlüsselerstellung persönlich abschließen. Sicherheitsprüfungen dürfen nicht umgangen werden.
 - Testschlüssel und Test-Webhook sicher hinterlegen; Stripe-Rechnungsangaben und SEPA-Bestätigung/Vorabankündigung konfigurieren.
 - Im isolierten Testbetrieb regulären Einzug, verzögerte Zahlung, Ablehnung, Rücklastschrift, Widerruf, Erstattung, Doppelzustellung, ausbleibende Rückmeldung und exakt zwölf Raten mit Test Clock prüfen. Kein echter Kunde/keine echte Bankverbindung.
 - Vertrags-/Datenschutzhinweise und Rechnungsgestaltung fachlich prüfen; insbesondere bestehende Empfehlungsguthaben vor einem Wechsel des Zahlungswegs berücksichtigen. Keine automatische Umstellung oder Verrechnung von Bestandsbuchungen.

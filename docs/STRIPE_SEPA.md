@@ -4,10 +4,10 @@ Stand: 7. Dezember 2026. **Technisch vorbereitet, nicht für echte Buchungen fre
 
 ## Aktueller Integrationsstand
 
-- Ein eigener beschränkter Testschlüssel wurde in der bereits vorhandenen, getrennten Sandbox eingerichtet: `Unternehmer-Netzwerke SEPA Sandbox 2026-12-07`. Der bisherige Schlüssel blieb unverändert. Neue API-Authentifizierung gegen den Preis-Endpunkt erfolgreich (HTTP 200); noch kein vollständiger Zahlungs-/Webhook-Test.
+- Ein eigener beschränkter Testschlüssel wurde in der bereits vorhandenen, getrennten Sandbox eingerichtet: `Unternehmer-Netzwerke SEPA Sandbox 2026-12-07`. Der bisherige Schlüssel blieb unverändert. API-Authentifizierung erfolgreich (HTTP 200). Echte Sandbox-Checkout-, Zahlungs- und Signaturrückmeldungen wurden mit synthetischen Registrierungen geprüft; Details in [STRIPE_SEPA_TEST_2026-12-07.md](STRIPE_SEPA_TEST_2026-12-07.md).
 - Der Testschlüssel ist außerhalb des Git-Repositories benutzergebunden per Windows-DPAPI verschlüsselt abgelegt. Kein Schlüssel steht in Git oder den Protokollen. Der temporäre, nur lokal erreichbare Übergabedienst wurde beendet.
-- Der Live-Schlüssel `Unternehmer-Netzwerke SEPA Live 2026-12-07` ist mit sechs Schreib- und sechs Leseberechtigungen vorbereitet, aber noch nicht fertig erstellt: Stripe fordert nach der E-Mail-Bestätigung zusätzlich einen Authenticator-Code. Keine Auszahlungs-, Überweisungs- oder Erstattungsrechte.
-- Weder Test- noch Live-Zugang wurde in die laufende Produktionsumgebung eingetragen. Der Produktionsschalter bleibt aus. Die vollständigen Sandbox-Prüfungen und der Live-Webhook stehen noch aus.
+- Der Live-Schlüssel `Unternehmer-Netzwerke SEPA Live 2026-12-07` ist nach persönlicher Sicherheitsbestätigung erstellt und ebenfalls benutzergebunden verschlüsselt gespeichert. Sechs Schreib- und sechs Leseberechtigungen, keine Auszahlungs-, Überweisungs- oder Erstattungs-Schreibrechte. Eine rein lesende Authentifizierungsprüfung war erfolgreich (HTTP 200); kein Live-Kunde, kein Live-Mandat und keine Live-Zahlung angelegt.
+- Weder Test- noch Live-Zugang wurde in die laufende Produktionsumgebung eingetragen. Der Produktionsschalter bleibt aus. Live-Webhook, Rechnungs-/Vorabankündigungs-Konfiguration und abschließende Produktionsprüfung stehen noch aus.
 
 ## Vertrags- und Preisgrenzen
 
@@ -25,7 +25,7 @@ Stand: 7. Dezember 2026. **Technisch vorbereitet, nicht für echte Buchungen fre
 3. Eigentümergeschützter `POST /api/payments/orders/:id/sepa-checkout` erstellt ausschließlich ein Stripe-Checkout-Setup zur Mandatserfassung (keine Zahlung). Rückkehr nach `/portal/netzwerk/:slug/konto?sepa=...` öffnet die Abrechnungsrubrik, bestätigt aber keine Zahlung.
 4. Signierte Rückmeldung plus kanonische Stripe-Abfragen verifizieren Kunde, SetupIntent, wiederverwendbares aktives SEPA-Mandat und Zahlungsart. Erst dann entsteht ein auf zwölf Monatsraten begrenzter Subscription Schedule mit `end_behavior=cancel`.
 5. Monatsrechnungen werden anhand ihrer Rechnungs-ID idempotent abgeglichen. Eine bezahlte Rate markiert nicht das ganze Jahr bezahlt. Fehlgeschlagene, rückerstattete oder strittige Zahlungen erhalten eigene Zustände. Unklare Anlageversuche werden nicht blind wiederholt.
-6. Alle fünf Minuten werden bis zu zehn Buchungen rollierend mit Stripe abgeglichen. Der Abgleich bleibt für bestehende SEPA-Buchungen aktiv, auch wenn die Neuanmeldung per Freischalter deaktiviert wird. Offene, noch verarbeitete SEPA-Rechnungen werden nicht pauschal als fehlgeschlagen markiert.
+6. Alle fünf Minuten werden bis zu zehn Buchungen rollierend mit Stripe abgeglichen. Der Abgleich bleibt für bestehende SEPA-Buchungen aktiv, auch wenn die Neuanmeldung per Freischalter deaktiviert wird. Offene, noch verarbeitete SEPA-Rechnungen werden nicht pauschal als fehlgeschlagen markiert. Bezahlte Raten werden zusätzlich auf Erstattungen und Streitfälle geprüft, damit verlorene Rückbuchungs-Webhooks aufgeholt werden. Eine Vertragsbeendigung verdeckt keinen offenen Prüfstatus.
 
 ## Konfiguration (ausschließlich Backend)
 
@@ -44,9 +44,9 @@ Zu abonnierende Events: `checkout.session.completed`, `setup_intent.succeeded`, 
 
 ## Freigabecheck – noch offen
 
-- Erledigt: Kontoinhaber hat Ausweis-/Selfie-Prüfung durchgeführt; SEPA ist aktiviert. Offen: zusätzliche Authenticator-Bestätigung für die Live-Schlüsselerstellung persönlich abschließen. Sicherheitsprüfungen dürfen nicht umgangen werden.
+- Erledigt: Kontoinhaber hat Ausweis-/Selfie- und Authenticator-Prüfung durchgeführt; SEPA ist aktiviert. Getrennte Test-/Live-Zugänge erstellt, verschlüsselt gespeichert und authentifiziert.
 - Testschlüssel und Test-Webhook sicher hinterlegen; Stripe-Rechnungsangaben und SEPA-Bestätigung/Vorabankündigung konfigurieren.
-- Im isolierten Testbetrieb regulären Einzug, verzögerte Zahlung, Ablehnung, Rücklastschrift, Widerruf, Erstattung, Doppelzustellung, ausbleibende Rückmeldung und exakt zwölf Raten mit Test Clock prüfen. Kein echter Kunde/keine echte Bankverbindung.
+- Erledigt: regulärer Einzug, verzögerte Zahlung, Ablehnung, Rücklastschrift, Widerruf, Erstattung, Doppelzustellung, verlorene Erstattungsrückmeldung und exakt zwölf Raten mit Test Clock geprüft. Auch im simulierten 13. Monat keine weitere Rate. Kein echter Kunde/keine echte Bankverbindung. Offen: abschließender Bereitstellungs-/Frontend-/Live-Webhook-Test nach Konfiguration, ohne reale Kundenzahlung.
 - Vertrags-/Datenschutzhinweise und Rechnungsgestaltung fachlich prüfen; insbesondere bestehende Empfehlungsguthaben vor einem Wechsel des Zahlungswegs berücksichtigen. Keine automatische Umstellung oder Verrechnung von Bestandsbuchungen.
 - Erst danach Live-Schlüssel und eigenen Live-Webhook konfigurieren; Produktionsschalter bewusst aktivieren. Vor Freigabe ist die Option unsichtbar und serverseitig gesperrt.
 - Nach Freigabe kontrollierte erste neue Buchung überwachen. Fehler im Abgleich/`review`-Status im Stripe-Dashboard prüfen; niemals durch manuelles „Jahr bezahlt“ oder eine zweite Jahresrechnung überspielen.

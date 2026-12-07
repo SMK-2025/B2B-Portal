@@ -56,6 +56,18 @@ describe("monthly SEPA booking policy",()=>{
 });
 
 describe("Stripe boundary",()=>{
+  it("allows local return URLs only in isolated test mode with a sandbox key",()=>{
+    const f=fixture();vi.stubEnv("NODE_ENV","test");vi.stubEnv("STRIPE_TEST_RETURN_ORIGIN","http://127.0.0.1:8118");
+    expect((f.service as any).baseUrl()).toBe("http://127.0.0.1:8118");
+    vi.stubEnv("NODE_ENV","production");
+    expect((f.service as any).baseUrl()).toBe("https://unternehmer-netzwerke.de");
+    vi.stubEnv("NODE_ENV","test");vi.stubEnv("STRIPE_SECRET_KEY","rk_live_fake");
+    expect((f.service as any).baseUrl()).toBe("https://unternehmer-netzwerke.de");
+  });
+  it.each(["https://127.0.0.1:8118","http://example.test","http://user:pass@127.0.0.1:8118"])("rejects unsafe test return origin %s",origin=>{
+    const f=fixture();vi.stubEnv("NODE_ENV","test");vi.stubEnv("STRIPE_TEST_RETURN_ORIGIN",origin);
+    expect(()=>(f.service as any).baseUrl()).toThrow(/Testadresse/);
+  });
   it("checks exact raw body, timestamp, signature and test/live mode",()=>{
     enable();const e=event("invoice.paid",{id:"in_1"});
     expect(stripe.verifyStripeEvent(e.raw,e.signature).type).toBe("invoice.paid");
@@ -175,5 +187,24 @@ describe("authoritative, idempotent monthly payment reporting",()=>{
     const paid=event("invoice.paid",v);await f.service.webhook(paid.raw,paid.signature);
     const refund=event("charge.refunded",{id:"ch_test"});await f.service.webhook(refund.raw,refund.signature);await f.service.webhook(paid.raw,paid.signature);
     expect(f.order.sepa!.status).toBe("review");expect(f.order.sepa!.invoices[0].status).toBe("review");expect(f.order.paymentStatus).not.toBe("paid");
+  });
+  it("does not hide an unresolved refund/dispute review when the subscription ends",async()=>{
+    const f=fixture();f.order.sepa!.subscriptionId="sub_test";f.order.sepa!.status="review";
+    vi.spyOn(stripe,"stripeRequest").mockResolvedValue({status:"canceled"});
+    const deleted=event("customer.subscription.deleted",{id:"sub_test"});
+    await f.service.webhook(deleted.raw,deleted.signature);
+    expect(f.order.sepa!.status).toBe("review");expect(f.order.paymentStatus).toBe("open");
+  });
+  it.each([{refunded:true},{amount_refunded:1},{disputed:true}])("recovers a missed reversal webhook from canonical payment state: %j",charge=>{
+    const f=fixture(),v=invoice(f);vi.spyOn(f.store,"homepageReadsSafe").mockReturnValue(true);
+    vi.spyOn(stripe,"stripeRequest").mockImplementation(async path=>{
+      if(path.startsWith("/invoices?"))return {data:[v]};
+      if(path.startsWith("/invoice_payments?"))return {data:[{invoice:v.id,payment:{type:"payment_intent",payment_intent:"pi_test"}}]};
+      if(path.startsWith("/payment_intents/"))return {customer:"cus_test",latest_charge:charge};
+      if(path.startsWith("/subscriptions/"))return {status:"canceled"};return v;
+    });
+    return f.service.reconcile().then(()=>{
+      expect(f.order.sepa!.status).toBe("review");expect(f.order.sepa!.invoices[0].status).toBe("review");expect(f.order.paymentStatus).toBe("open");
+    });
   });
 });

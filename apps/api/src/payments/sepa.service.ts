@@ -39,6 +39,8 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
         const invoices=await stripeRequest("/invoices?subscription="+encodeURIComponent(s.subscriptionId)+"&limit=100");
         if(invoices.has_more)throw new ServiceUnavailableException("Unvollständige Monatsrechnungsübersicht.");
         for(const invoice of invoices.data || [])await this.syncInvoice(invoice);
+        // A lost refund/dispute webhook must not leave a reversed debit counted as paid.
+        await this.auditPaymentReversals(o);
         const subscription=await stripeRequest("/subscriptions/"+encodeURIComponent(s.subscriptionId));
         if(subscription.status==="canceled"&&s.status!=="completed"&&s.status!=="review")s.status="cancelled";
         s.lastSyncedAt=new Date().toISOString();s.lastSyncError=undefined;
@@ -58,6 +60,13 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
     return o;
   }
   private baseUrl() {
+    // Test redirects are confined to loopback and can never be enabled with a live key.
+    if(process.env.NODE_ENV === "test" && /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY || "") && process.env.STRIPE_TEST_RETURN_ORIGIN){
+      const local=new URL(process.env.STRIPE_TEST_RETURN_ORIGIN);
+      if(local.protocol!=="http:" || local.hostname!=="127.0.0.1" || local.username || local.password)
+        throw new ServiceUnavailableException("Ungültige lokale Testadresse.");
+      return local.origin;
+    }
     const url=new URL(process.env.PUBLIC_WEB_URL || "https://unternehmer-netzwerke.de");
     if(url.protocol!=="https:" || !["unternehmer-netzwerke.de","b2b-matching.de"].includes(url.hostname))
       throw new ServiceUnavailableException("Öffentliche Zahlungsadresse nicht eingerichtet.");
@@ -154,7 +163,7 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
       const o=[...this.store.networkOrders.values()].find(o=>o.sepa?.subscriptionId===v.id);
       if(o?.sepa) {
         const current=await stripeRequest("/subscriptions/"+encodeURIComponent(v.id));
-        if(current.status==="canceled" && o.sepa.status!=="completed")o.sepa.status="cancelled";
+        if(current.status==="canceled" && o.sepa.status!=="completed" && o.sepa.status!=="review")o.sepa.status="cancelled";
         await this.store.persist();
       }
     }
@@ -238,5 +247,22 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
       s.scheduleId=schedule.id;s.subscriptionId=idOf(schedule.subscription);s.status="collecting";
       await this.store.persist();
     } finally {this.working.delete(o.id);}
+  }
+  private async auditPaymentReversals(o:NetworkOrderRecord) {
+    const s=o.sepa!;
+    for(const entry of s.invoices.filter(i=>i.status==="paid")) {
+      const payments=await stripeRequest("/invoice_payments?invoice="+encodeURIComponent(entry.id)+"&limit=100");
+      if(payments.has_more)throw new ServiceUnavailableException("Unvollständige Zahlungsübersicht.");
+      for(const payment of payments.data || []) {
+        if(idOf(payment.invoice)!==entry.id || payment.payment?.type!=="payment_intent")continue;
+        const pi=await stripeRequest("/payment_intents/"+encodeURIComponent(idOf(payment.payment.payment_intent))+"?expand%5B%5D=latest_charge");
+        if(idOf(pi.customer)!==s.customerId)throw new BadRequestException("Zahlungszuordnung stimmt nicht überein.");
+        const charge=typeof pi.latest_charge==="object"?pi.latest_charge:pi.latest_charge?await stripeRequest("/charges/"+encodeURIComponent(pi.latest_charge)):null;
+        if(charge && (charge.refunded || charge.amount_refunded>0 || charge.disputed)) {
+          entry.status="review";s.status="review";o.paymentStatus="open";o.paidAt=null;
+          await this.store.persist();
+        }
+      }
+    }
   }
 }

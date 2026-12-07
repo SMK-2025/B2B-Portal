@@ -533,6 +533,11 @@ describe("owner mailing system", () => {
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1kAAAAASUVORK5CYII=";
     expect(s.service.brandLogo(s.a.id).type).toBe("image/png");
     expect(s.service.preview("owner", id).html).toContain(
+      "/images/unternehmer-netzwerke-logo.png",
+    );
+    // Tenant-owned club branding remains independent of the platform rebrand.
+    s.a.slug = "bayer04leverkusen";
+    expect(s.service.preview("owner", id).html).toContain(
       "/api/mailings/public/brand/" + s.a.id,
     );
     s.a.status = "draft";

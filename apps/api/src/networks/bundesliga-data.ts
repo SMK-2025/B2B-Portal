@@ -80,7 +80,9 @@ export function parseOfficialGames(html: string): BundesligaGame[] {
   return [...games.values()].sort((a, b) => a.matchday - b.matchday);
 }
 export function parseOfficialTable(html: string): typeof BUNDESLIGA_TABLE {
-  const rows = new Map<number, (typeof BUNDESLIGA_TABLE)[number]>();
+  // Official standings can share a rank when every tie-breaker is equal.
+  // Key by club, otherwise the second club silently replaces the first.
+  const rows = new Map<string, (typeof BUNDESLIGA_TABLE)[number]>();
   for (const item of officialObjects(html)) {
     const team = item.club?.nameFull;
     if (
@@ -107,7 +109,7 @@ export function parseOfficialTable(html: string): typeof BUNDESLIGA_TABLE {
       item.points !== item.wins * 3 + item.draws
     )
       continue;
-    rows.set(item.rank, {
+    rows.set(team, {
       rank: item.rank,
       team,
       logoUrl: BUNDESLIGA_LOGOS[team],

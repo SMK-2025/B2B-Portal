@@ -124,4 +124,17 @@ describe("official Bundesliga data", () => {
     expect(() => parseOfficialGames(page([]))).toThrow(/Unvollständiger/);
     expect(() => parseOfficialTable(page([]))).toThrow(/Unvollständige/);
   });
+  it("preserves every club when official standings contain a shared rank", () => {
+    const entries = BUNDESLIGA_TABLE.map((row) => ({
+      club: { nameFull: row.team }, rank: row.rank, gamesPlayed: row.played,
+      wins: row.wins, draws: row.draws, losses: row.losses,
+      goalsScored: row.goalsFor, goalsAgainst: row.goalsAgainst, points: row.points,
+    }));
+    entries[13] = { ...entries[12], club: entries[13].club };
+    const rows = parseOfficialTable(page({ entries }));
+    expect(rows).toHaveLength(18);
+    expect(rows.filter(row => row.rank === entries[12].rank)).toHaveLength(2);
+    expect(new Set(rows.map(row => row.team)).size).toBe(18);
+    expect(() => parseOfficialTable(page({ entries: entries.slice(1) }))).toThrow(/Unvollständige/);
+  });
 });

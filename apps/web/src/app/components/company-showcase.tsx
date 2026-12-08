@@ -4,7 +4,7 @@ import {portalApiUrl} from '../lib/portal-api';
 import './company-showcase.css';
 type Company={key:string;name:string;websiteUrl:string|null;logoPath:string|null};
 export function CompanyShowcase(){
- const [companies,setCompanies]=useState<Company[]>([]),[paused,setPaused]=useState(false);
+ const [companies,setCompanies]=useState<Company[]>([]);
  useEffect(()=>{
   if(!portalApiUrl)return;let mounted=true;let controller:AbortController|undefined;
   const load=async()=>{if(document.visibilityState!=='visible')return;controller?.abort();controller=new AbortController();const timeout=setTimeout(()=>controller?.abort(),6000);
@@ -16,11 +16,11 @@ export function CompanyShowcase(){
  if(!companies.length)return null;
  const repeats=Math.max(1,Math.ceil(10/companies.length)),cards=Array.from({length:repeats},()=>companies).flat();
  const card=(company:Company,duplicate:boolean,index:number)=>{
-  const body=<>{company.logoPath&&<img src={`${portalApiUrl}${company.logoPath}`} alt="" width={160} height={64} loading="lazy" decoding="async" onError={e=>{e.currentTarget.style.visibility='hidden';}}/>}<span>{company.name}</span></>;
-  return company.websiteUrl?<a className="companyShowcaseCard" key={`${company.key}-${index}`} href={company.websiteUrl} target="_blank" rel="noopener noreferrer" tabIndex={duplicate?-1:undefined} aria-label={`${company.name} – Unternehmenshomepage öffnen`}>{body}</a>:<div className="companyShowcaseCard" key={`${company.key}-${index}`}>{body}</div>;
+  const body=company.logoPath?<img src={`${portalApiUrl}${company.logoPath}`} alt={company.name} width={160} height={64} loading="lazy" decoding="async" onError={e=>{e.currentTarget.style.visibility='hidden';}}/>:<span>{company.name}</span>;
+  return company.websiteUrl?<a className="companyShowcaseCard" key={`${company.key}-${index}`} href={company.websiteUrl} title={company.name} target="_blank" rel="noopener noreferrer" tabIndex={duplicate?-1:undefined} aria-label={`${company.name} – Unternehmenshomepage öffnen`}>{body}</a>:<div className="companyShowcaseCard" title={company.name} key={`${company.key}-${index}`}>{body}</div>;
  };
- return <section className={`companyShowcase${paused?' is-paused':''}`} aria-labelledby="company-showcase-title">
-  <div className="companyShowcaseHeading"><div><p>Unternehmen auf unserer Plattform</p><h2 id="company-showcase-title">Hier sind Unternehmen bereits dabei.</h2></div><button type="button" onClick={()=>setPaused(v=>!v)} aria-pressed={paused}>{paused?'Laufband fortsetzen':'Laufband pausieren'}</button></div>
+ return <section className="companyShowcase" aria-labelledby="company-showcase-title">
+  <div className="companyShowcaseHeading"><h2 id="company-showcase-title">Ihr nächster Geschäftskontakt wartet schon.</h2><p>Entdecken Sie Unternehmen aus unseren Netzwerken. Und werden Sie Teil davon.</p></div>
   <div className="companyShowcaseViewport" tabIndex={0} aria-label="Unternehmenslogos und Links. Beim Fokussieren pausiert das Laufband.">
    <div className="companyShowcaseTrack" style={{'--company-duration':`${Math.max(35,cards.length*4)}s`} as CSSProperties}>
     <div className="companyShowcaseGroup">{cards.map((c,i)=>card(c,i>=companies.length,i))}</div>

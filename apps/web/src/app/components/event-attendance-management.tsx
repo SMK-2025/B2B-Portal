@@ -1,0 +1,25 @@
+"use client";
+import {useState,type FormEvent} from "react";
+import "./event-attendance.css";
+type Snapshot={response:string;attendance:string;guestNames?:string[];companionCount?:number;note?:string|null};
+export type EventAttendanceRow={id:string;membershipId:string;memberUserId?:string;memberName:string;organizationName:string;response:"registered"|"declined"|"pending";attendance:"pending"|"present"|"absent";guestNames:string[];companionCount:number;note:string|null;updatedAt?:string;history?:Array<{at:string;actorUserId:string;actorName?:string;before:Snapshot|null;after:Snapshot}>};
+const responseText:Record<string,string>={registered:"Zugesagt",declined:"Abgesagt",pending:"Keine Rückmeldung"};
+const attendanceText:Record<string,string>={present:"Anwesend",absent:"Abwesend",pending:"Noch nicht geprüft"};
+const snapshotText=(s:Snapshot)=>`${responseText[s.response]} · ${attendanceText[s.attendance]} · ${s.companionCount||0} Begleitpersonen · Gäste: ${s.guestNames?.join(", ")||"keine"} · Hinweis: ${s.note||"keiner"}`;
+export function EventAttendanceManagement({rows,onSave}:{rows:EventAttendanceRow[];onSave:(row:EventAttendanceRow,patch:Record<string,unknown>)=>Promise<void>}){
+ const [search,setSearch]=useState(""),[filter,setFilter]=useState("all"),[busy,setBusy]=useState(""),[error,setError]=useState("");
+ const visible=rows.filter(r=>(r.memberName+" "+r.organizationName).toLocaleLowerCase("de").includes(search.toLocaleLowerCase("de"))&&(filter==="all"||r.response===filter||r.attendance===filter));
+ async function save(e:FormEvent<HTMLFormElement>,r:EventAttendanceRow){e.preventDefault();setError("");setBusy(r.membershipId);const f=new FormData(e.currentTarget);try{await onSave(r,{response:f.get("response"),attendance:f.get("attendance"),guestNames:String(f.get("guestNames")||""),companionCount:Number(f.get("companionCount")),note:f.get("note")});}catch(e){setError(e instanceof Error?e.message:"Speichern fehlgeschlagen.");}finally{setBusy("");}}
+ return <div className="eventAttendanceManagement">
+  <div className="eventAttendanceStats">{[[rows.length,"Mitglieder"],[rows.filter(r=>r.response==="registered").length,"Zusagen"],[rows.filter(r=>r.response==="declined").length,"Absagen"],[rows.filter(r=>r.response==="pending").length,"Ohne Rückmeldung"],[rows.filter(r=>r.attendance==="present").length,"Anwesend"]].map(([n,label])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
+  <p>Die Liste enthält berechtigte Mitglieder des Netzwerks. „Keine Rückmeldung“ bedeutet nicht, dass eine persönliche Einladung zugestellt wurde. Zusage und tatsächliche Anwesenheit werden unabhängig erfasst.</p>
+  <div className="eventAttendanceFilters"><label>Mitglied oder Unternehmen suchen<input value={search} onChange={e=>setSearch(e.target.value)}/></label><label>Anzeige<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Alle</option><option value="registered">Zugesagt</option><option value="declined">Abgesagt</option><option value="pending">Keine Rückmeldung / nicht geprüft</option><option value="present">Anwesend</option><option value="absent">Abwesend</option></select></label></div>
+  {error&&<p role="alert" className="error">{error}</p>}
+  {visible.map(r=><form className="eventAttendanceMember" key={r.id+":"+(r.updatedAt||"")} onSubmit={e=>void save(e,r)}>
+   <header><div><h4>{r.memberName}</h4><span>{r.organizationName}</span></div><span>{responseText[r.response]} · {attendanceText[r.attendance]}</span></header>
+   <div className="eventAttendanceFields"><label>Rückmeldung<select name="response" defaultValue={r.response}><option value="pending">Keine Rückmeldung</option><option value="registered">Zugesagt</option><option value="declined">Abgesagt</option></select></label><label>Tatsächliche Anwesenheit<select name="attendance" defaultValue={r.attendance}><option value="pending">Noch nicht geprüft</option><option value="present">Anwesend</option><option value="absent">Abwesend</option></select></label><label>Begleitpersonen<input name="companionCount" type="number" min="0" max="20" defaultValue={r.companionCount}/></label><label>Gäste (ein Name pro Zeile)<textarea name="guestNames" rows={2} defaultValue={r.guestNames.join("\n")}/></label><label className="eventAttendanceWide">Hinweis<textarea name="note" rows={2} maxLength={1000} defaultValue={r.note||""}/></label></div>
+   <div className="eventAttendanceActions"><details><summary>Änderungsverlauf ({r.history?.length||0})</summary>{r.history?.length?r.history.slice().reverse().map((h,i)=><div key={i}><p><time>{new Date(h.at).toLocaleString("de-DE",{timeZone:"Europe/Berlin"})}</time> · {h.actorName||(h.actorUserId===r.memberUserId?"Mitglied":"Verwaltung")}</p><p>Neu: {snapshotText(h.after)}</p>{h.before&&<p>Zuvor: {snapshotText(h.before)}</p>}</div>):<p>Für ältere Einträge wurde noch kein Änderungsverlauf erfasst.</p>}</details><button className="networkPrimary" disabled={!!busy}>{busy===r.membershipId?"Speichert …":"Speichern"}</button></div>
+  </form>)}
+  {!visible.length&&<p>Keine passenden Einträge.</p>}
+ </div>;
+}

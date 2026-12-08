@@ -4004,7 +4004,8 @@ export class NetworksService {
     const actor = this.auth.authenticate(authorization);
     this.requireNetworkAccess(actor.id, networkId);
     this.requireEnabledModule(networkId, "events", actor.id);
-    if (!this.canReadContent(actor.id, this.event(networkId, eventId)))
+    const event = this.event(networkId, eventId);
+    if (!this.canReadContent(actor.id, event))
       throw new NotFoundException("Veranstaltung nicht verfügbar.");
     const own = this.store.networkMemberships.find(
       (item) =>
@@ -4012,16 +4013,62 @@ export class NetworksService {
         item.userId === actor.id &&
         item.status === "active",
     );
-    return [...this.store.networkAttendances.values()]
+    const canManage = this.canManageEventAttendance(actor.id, event);
+    const records = [...this.store.networkAttendances.values()]
       .filter(
         (item) =>
           item.networkId === networkId &&
           item.eventId === eventId &&
-          (this.isNetworkInitiator(actor.id, networkId) ||
+          (canManage ||
             item.membershipId === own?.id),
       )
-      .map((item) => this.attendanceView(item))
-      .sort((a, b) => a.memberName.localeCompare(b.memberName, "de"));
+      .map((item) => this.attendanceView(item));
+    if (canManage && ["published", "active", "completed"].includes(event.status)) {
+      for (const membership of this.eventRoster(event)) {
+        if (records.some(r => r.membershipId === membership.id)) continue;
+        records.push(this.attendanceView({id:"pending-"+membership.id,networkId,eventId,membershipId:membership.id,userId:membership.userId,
+          response:"pending",attendance:"pending",guestNames:[],companionCount:0,note:null,updatedByUserId:"",createdAt:"",updatedAt:""}));
+      }
+    }
+    return records.sort((a,b)=>a.memberName.localeCompare(b.memberName,"de"));
+  }
+
+  private canManageEventAttendance(userId:string,event:NetworkContentRecord) {
+    return this.isNetworkInitiator(userId,event.networkId) ||
+      (event.createdByUserId===userId && !this.store.users.get(userId)?.visitorNetworkId &&
+        this.store.networkMemberships.some(m=>m.networkId===event.networkId&&m.userId===userId&&m.status==="active"&&m.role!=="visitor"));
+  }
+  private eventRoster(event:NetworkContentRecord) {
+    return this.store.networkMemberships.filter(m=>m.networkId===event.networkId && m.status==="active" && m.role!=="visitor" &&
+      this.store.users.get(m.userId)?.accountRole!=="platform_admin" && this.canReadContent(m.userId,event) &&
+      (!event.startsAt || !m.createdAt || m.createdAt<=event.startsAt));
+  }
+  eventParticipation(authorization:string|undefined,networkId:string,query:{from?:string;until?:string}={}) {
+    const actor=this.auth.authenticate(authorization);
+    this.requireNetworkInitiator(actor.id,networkId);
+    this.requireEnabledModule(networkId,"events",actor.id);
+    const from=query.from?this.dateOnly(query.from,"Zeitraum von"):"",until=query.until?this.dateOnly(query.until,"Zeitraum bis"):"";
+    for(const date of [from,until])if(date){const time=Date.parse(date+"T00:00:00Z");if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date)throw new BadRequestException("Ungültiges Kalenderdatum.");}
+    if(from&&until&&until<from)throw new BadRequestException("Ungültiger Zeitraum.");
+    const events=[...this.store.networkContents.values()].filter(e=>e.networkId===networkId && e.type==="event" &&
+      ["published","active","completed"].includes(e.status) && e.data.eventStatus!=="cancelled" &&
+      (!from || !!e.startsAt && e.startsAt.slice(0,10)>=from) && (!until || !!e.startsAt && e.startsAt.slice(0,10)<=until));
+    const stored=[...this.store.networkAttendances.values()].filter(r=>r.networkId===networkId);
+    const rows=new Map<string,{membershipId:string;memberName:string;organizationName:string;events:number;registered:number;declined:number;unanswered:number;present:number;absent:number;unchecked:number;noShows:number;pastEvents:number;lastAttendedAt:string|null}>();
+    for(const event of events){
+      const roster=this.eventRoster(event),entries=stored.filter(r=>r.eventId===event.id);
+      const ids=new Set([...roster.map(m=>m.id),...entries.map(r=>r.membershipId)]);
+      const past=!!event.startsAt&&Date.parse(event.endsAt||event.startsAt)<Date.now();
+      for(const id of ids){
+        const m=this.store.networkMemberships.find(m=>m.id===id&&m.networkId===networkId);if(!m)continue;
+        const u=this.store.users.get(m.userId),org=this.store.organizations.get(m.organizationId);
+        let row=rows.get(id);if(!row){row={membershipId:id,memberName:u?`${u.firstName} ${u.lastName}`.trim():"Mitglied",organizationName:org?.displayName||org?.legalName||"Unternehmen",events:0,registered:0,declined:0,unanswered:0,present:0,absent:0,unchecked:0,noShows:0,pastEvents:0,lastAttendedAt:null};rows.set(id,row);}
+        const r=entries.find(r=>r.membershipId===id);row.events++;
+        if(r?.response==="registered")row.registered++;else if(r?.response==="declined")row.declined++;else row.unanswered++;
+        if(past){row.pastEvents++;if(r?.attendance==="present"){row.present++;if(!row.lastAttendedAt||event.startsAt!>row.lastAttendedAt)row.lastAttendedAt=event.startsAt;}else if(r?.attendance==="absent"){row.absent++;if(r.response==="registered")row.noShows++;}else row.unchecked++;}
+      }
+    }
+    return {from:from||null,until:until||null,eventCount:events.length,members:[...rows.values()].sort((a,b)=>a.memberName.localeCompare(b.memberName,"de"))};
   }
 
   updateOwnAttendance(
@@ -4070,9 +4117,11 @@ export class NetworksService {
     input: Record<string, unknown>,
   ) {
     const actor = this.auth.authenticate(authorization);
-    this.requireNetworkInitiator(actor.id, networkId);
+    this.requireWritableNetwork(actor.id, networkId);
     this.requireEnabledModule(networkId, "events", actor.id);
-    this.event(networkId, eventId);
+    const event=this.event(networkId, eventId);
+    if(!this.canManageEventAttendance(actor.id,event)||!this.canReadContent(actor.id,event))
+      throw new ForbiddenException("Nur Veranstalter und Initiator dürfen die Teilnehmerliste verwalten.");
     this.member(networkId, membershipId);
     return this.saveAttendance(
       actor.id,
@@ -5860,7 +5909,7 @@ export class NetworksService {
       requestedCompanions > 20
     )
       throw new BadRequestException("Bitte 0 bis 20 Begleitpersonen angeben.");
-    if (!["registered", "declined"].includes(response))
+    if (!(manager?["registered","declined","pending"]:["registered", "declined"]).includes(response))
       throw new BadRequestException("Bitte An- oder Abmeldung auswählen.");
     const event = this.event(networkId, eventId);
     if (!manager && response === "registered") {
@@ -5930,6 +5979,8 @@ export class NetworksService {
         (item) =>
           item.eventId === eventId && item.membershipId === membershipId,
       );
+    const snapshot=(r:NetworkAttendanceRecord)=>({response:r.response,attendance:r.attendance,guestNames:[...r.guestNames],companionCount:r.companionCount,note:r.note});
+    const before=existing?snapshot(existing):null;
     const record: NetworkAttendanceRecord = existing ?? {
       id: randomUUID(),
       networkId,
@@ -5946,21 +5997,29 @@ export class NetworksService {
       updatedAt: now,
     };
     record.response = response as NetworkAttendanceRecord["response"];
-    record.attendance = attendance;
+    record.attendance = manager ? attendance : existing?.attendance || "pending";
     record.guestNames = guestNames;
     record.companionCount = companionCount;
     record.note = this.note(input.note);
     record.updatedByUserId = actorId;
     record.updatedAt = now;
+    const after=snapshot(record);
+    if(JSON.stringify(before)!==JSON.stringify(after)){
+      record.history ||= [];
+      record.history.push({at:now,actorUserId:actorId,before,after});
+    }
     this.store.networkAttendances.set(record.id, record);
     return this.attendanceView(record);
   }
   private attendanceView(record: NetworkAttendanceRecord) {
-    const membership = this.member(record.networkId, record.membershipId),
+    const membership = this.store.networkMemberships.find(m=>m.networkId===record.networkId&&m.id===record.membershipId);
+    if(!membership)throw new NotFoundException("Netzwerkmitglied nicht gefunden.");
+    const
       user = this.store.users.get(membership.userId),
       organization = this.store.organizations.get(membership.organizationId);
     return {
       ...record,
+      history: record.history?.map(h=>({...h,actorName:(()=>{const actor=this.store.users.get(h.actorUserId);return actor?`${actor.firstName} ${actor.lastName}`.trim():"Verwaltung";})()})),
       memberUserId: membership.userId,
       memberName: user
         ? `${user.firstName} ${user.lastName}`.trim()

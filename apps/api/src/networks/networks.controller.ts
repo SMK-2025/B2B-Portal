@@ -640,6 +640,12 @@ export class NetworksController {
   ) {
     return this.networks.attendance(authorization, networkId, eventId);
   }
+  @Get(":networkId/event-participation") eventParticipation(
+    @Headers("authorization") authorization:string|undefined,
+    @Param("networkId") networkId:string,
+    @Query("from") from?:string,
+    @Query("until") until?:string,
+  ) {return this.networks.eventParticipation(authorization,networkId,{from,until});}
   @Post(":networkId/events/:eventId/attendance/self") ownAttendance(
     @Headers("authorization") authorization: string | undefined,
     @Param("networkId") networkId: string,

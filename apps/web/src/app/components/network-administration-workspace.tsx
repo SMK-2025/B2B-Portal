@@ -1,5 +1,6 @@
 "use client";
 import { NetworkText } from "./network-text-editor";
+import {EventParticipationReport} from "./event-participation-report";
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getPortalSession, portalRequest } from "../lib/portal-api";
@@ -152,6 +153,7 @@ export function NetworkAdministrationWorkspace({
   if (mode === "analytics")
     return (
       <div className="networkAnalytics">
+        {access?.isInitiator && access.features?.events!==false && <EventParticipationReport networkId={network.id}/>}
         <section className="networkStats">
           {[
             [dashboard.members.active, "Aktive Nutzer"],

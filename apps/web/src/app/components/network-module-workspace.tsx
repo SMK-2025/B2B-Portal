@@ -1,5 +1,6 @@
 "use client";
 import { NetworkText } from "./network-text-editor";
+import {EventAttendanceManagement,type EventAttendanceRow} from "./event-attendance-management";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { getPortalSession, portalRequest } from "../lib/portal-api";
@@ -30,18 +31,7 @@ type Item = {
   data: Record<string, any>;
   attendanceSummary?: { registrations: number; persons: number };
 };
-type Attendance = {
-  id: string;
-  memberUserId?: string;
-  membershipId: string;
-  memberName: string;
-  organizationName: string;
-  response: "registered" | "declined";
-  attendance: "pending" | "present" | "absent";
-  guestNames: string[];
-  companionCount: number;
-  note: string | null;
-};
+type Attendance = EventAttendanceRow;
 
 function eventPhase(item:Item) {
   if(item.data.eventStatus === "cancelled") return "Abgesagt";
@@ -589,7 +579,7 @@ export function NetworkModuleWorkspace({
       ...attendance.map((x) => [
         x.memberName,
         x.organizationName,
-        x.response === "registered" ? "Angemeldet" : "Abgemeldet",
+        x.response === "registered" ? "Zugesagt" : x.response === "declined" ? "Abgesagt" : "Keine Rückmeldung",
         x.attendance === "present"
           ? "Anwesend"
           : x.attendance === "absent"
@@ -1873,7 +1863,7 @@ export function NetworkModuleWorkspace({
                   )}
                 </form>
               )}
-            {access?.isInitiator && (
+            {!access?.readOnly && (access?.isInitiator || attendanceEvent.createdByUserId===access?.currentUserId) && (
               <>
                 <header>
                   <div>
@@ -1901,50 +1891,11 @@ export function NetworkModuleWorkspace({
                     </button>
                   </div>
                 </header>
-                <div className="networkContentRows">
-                  {attendance.map((row) => (
-                    <article key={row.id}>
-                      <div>
-                        <h3>{row.memberName}</h3>
-                        <p>
-                          {row.organizationName} ·{" "}
-                          <NetworkText id="ui.network-module-workspace.faae58d4f46be298">
-                            {row.response === "registered"
-                              ? "Angemeldet"
-                              : "Abgemeldet"}
-                          </NetworkText>{" "}
-                          · {row.companionCount}
-                          <NetworkText id="ui.network-module-workspace.39efe477f7f58fc4">
-                            Begleitpersonen
-                          </NetworkText>
-                        </p>
-                        <small>
-                          {row.guestNames.join(", ") || "Keine Gäste"}
-                        </small>
-                      </div>
-                      <div className="networkRowActions">
-                        <button
-                          className={
-                            row.attendance === "present" ? "active" : ""
-                          }
-                          onClick={() => void markAttendance(row, "present")}
-                          title="Anwesend"
-                        >
-                          ✓
-                        </button>
-                        <button
-                          className={
-                            row.attendance === "absent" ? "active" : ""
-                          }
-                          onClick={() => void markAttendance(row, "absent")}
-                          title="Abwesend"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
+                <EventAttendanceManagement rows={attendance} onSave={async(row,patch)=>{
+                  const token=getPortalSession();if(!token)throw new Error("Bitte erneut anmelden.");
+                  await portalRequest(`/networks/${networkId}/events/${attendanceEvent.id}/attendance/${row.membershipId}`,{token,body:patch});
+                  await openAttendance(attendanceEvent);
+                }}/>
               </>
             )}
           </section>

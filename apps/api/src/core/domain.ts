@@ -331,7 +331,7 @@ export interface NetworkAttendanceRecord {
   eventId: string;
   membershipId: string;
   userId: string;
-  response: "registered" | "declined";
+  response: "registered" | "declined" | "pending";
   attendance: "pending" | "present" | "absent";
   guestNames: string[];
   companionCount: number;
@@ -339,6 +339,11 @@ export interface NetworkAttendanceRecord {
   updatedByUserId: string;
   createdAt: string;
   updatedAt: string;
+  history?: Array<{
+    at: string; actorUserId: string;
+    before: {response: string; attendance: string; guestNames: string[]; companionCount: number; note: string | null} | null;
+    after: {response: string; attendance: string; guestNames: string[]; companionCount: number; note: string | null};
+  }>;
 }
 
 export interface NetworkRevenueRecord {

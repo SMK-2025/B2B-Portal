@@ -57,7 +57,7 @@ export class EmailService {
         this.escape(body),
         this.escape(cta),
         link,
-        "Dein Netzwerkpartner-Portal",
+        "unternehmer-netzwerke.de · Ihr Mitgliederportal",
       ),
     });
   }

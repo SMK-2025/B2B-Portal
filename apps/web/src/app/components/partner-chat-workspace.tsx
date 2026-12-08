@@ -262,7 +262,7 @@ export function PartnerChatWorkspace() {
     };
   }, [selected, networkId]);
   useEffect(() => {
-    if (autoScroll.current && scroll.current) {
+    if (autoScroll.current && scroll.current && !searchParams.get('meeting')) {
       scroll.current.scrollTop = scroll.current.scrollHeight;
       autoScroll.current = false;
     }
@@ -597,7 +597,7 @@ export function PartnerChatWorkspace() {
                 </div>
               ) : null}
               {[...(thread?.data.messages || []), ...(thread?.data.pulseNotes || []).map(n => ({...n, kind:'status-note'}))].sort((a,b)=>a.createdAt.localeCompare(b.createdAt)).map((message, index, all) => {
-                if(message.kind==='video-call'&&thread){const call=thread.videoCalls?.find(c=>c.id===message.videoCallEventId);return chatVideoEnabled&&call?<ChatVideoCard key={message.id} call={call} networkId={networkId} currentUserId={access?.currentUserId||''} people={people} onUpdate={updated=>{setThread(updated);void loadList();}}/>:null;}
+                if(message.kind==='video-call'&&thread){const call=thread.videoCalls?.find(c=>c.id===message.videoCallEventId);return chatVideoEnabled&&call?<ChatVideoCard key={message.id} call={call} networkId={networkId} currentUserId={access?.currentUserId||''} people={people} highlighted={searchParams.get('meeting')===call.id} onUpdate={updated=>{setThread(updated);void loadList();}}/>:null;}
                 if(message.kind==='recommendation'&&thread){const recommendation=thread.data.recommendations?.find(r=>r.id===message.recommendationId);return recommendation?<RecommendationCard key={message.id} entry={recommendation} threadId={thread.id} onUpdate={()=>void portalRequest<Conversation>(`${base}/content/${thread.id}/thread`,{token:getPortalSession()||''}).then(setThread).catch(()=>setNotice('Rückmeldung bitte erneut laden.'))}/>:null;}
                 if(message.kind === 'status-note') return <aside className="partnerChatSystemNote" key={message.id}><strong>Status aktualisiert</strong><p>{message.body}</p><time>{new Date(message.createdAt).toLocaleString('de-DE')}</time></aside>;
                 const own =

@@ -10,7 +10,7 @@ export function decodeCompanyLogo(input:unknown):{bytes:Buffer;type:string}|null
  // No entities, DTDs, instructions, links, CSS, fonts, embedded images or executable elements.
  if(/[&\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(xml)||xml.includes('<!')||xml.includes('<?'))return null;
  const tags=new Set(['svg','g','path','rect','circle','ellipse','line','polyline','polygon']);
- const attrs=new Set(['xmlns','version','viewBox','width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','d','points','fill','stroke','stroke-width','fill-rule','clip-rule','stroke-linecap','stroke-linejoin','stroke-miterlimit','opacity','fill-opacity','stroke-opacity','transform','id','preserveAspectRatio']);
+ const attrs=new Set(['xmlns','version','viewBox','width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','d','points','fill','stroke','stroke-width','fill-rule','clip-rule','stroke-linecap','stroke-linejoin','stroke-miterlimit','opacity','fill-opacity','stroke-opacity','transform','id','data-name','preserveAspectRatio']);
  const stack:string[]=[];let cursor=0,count=0,root=false;
  const token=/<(\/)?([A-Za-z][A-Za-z0-9-]*)([^<>]*?)(\/?)>/g;let tag:RegExpExecArray|null;
  while((tag=token.exec(xml))){
@@ -23,7 +23,7 @@ export function decodeCompanyLogo(input:unknown):{bytes:Buffer;type:string}|null
    if(attributes.slice(end,a.index).trim()||!attrs.has(a[1])||seen.has(a[1]))return null;
    seen.add(a[1]);end=attribute.lastIndex;
    if(a[1]==='xmlns'){if(a[3]!=='http://www.w3.org/2000/svg')return null;}
-   else if(!/^[A-Za-z0-9\s.,#%()+\-]*$/.test(a[3])||/url\s*\(/i.test(a[3]))return null;
+   else if(!/^[A-Za-z0-9\s_.,#%()+\-]*$/.test(a[3])||/url\s*\(/i.test(a[3]))return null;
   }
   if(attributes.slice(end).trim())return null;
   if(!tag[4])stack.push(tag[2]);

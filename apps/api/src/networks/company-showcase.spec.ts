@@ -14,7 +14,7 @@ afterEach(()=>vi.unstubAllEnvs());
 describe('operator-authorized public company band',()=>{
  it('renders existing simple SVG logos as bounded WebP, without publishing vector source',async()=>{
   const f=fixture();vi.stubEnv('PUBLIC_COMPANY_SHOWCASE_ENABLED','true');
-  f.org.networkProfile.logoUrl=('data:image/svg+xml;base64,'+Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1080"><g fill="#111"><path d="M0 0 L1180 0 L1180 1080 Z"/></g></svg>').toString('base64')) as never;
+  f.org.networkProfile.logoUrl=('data:image/svg+xml;base64,'+Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1080" data-name="Ebene 2" id="Ebene_2"><g fill="#111" data-name="Ebene 1" id="Ebene_1-2"><path d="M0 0 L1180 0 L1180 1080 Z"/></g></svg>').toString('base64')) as never;
   const controller=new CompanyShowcaseController(f.store),key=controller.list().companies[0].key,response={setHeader:vi.fn(),send:vi.fn((b:Buffer)=>b)};
   expect(controller.list().companies[0].logoPath).not.toBeNull();
   const output=await controller.logo(key,response),meta=await sharp(output).metadata();expect(meta.format).toBe('webp');expect(meta.height).toBeLessThanOrEqual(128);

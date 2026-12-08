@@ -1,5 +1,9 @@
 "use client";
 import { NetworkText } from "./network-text-editor";
+import dynamic from "next/dynamic";
+const NetworkVideoMeeting=dynamic(()=>import("./network-video-meeting").then(m=>m.NetworkVideoMeeting),{ssr:false});
+const videoMeetingsEnabled=process.env.NEXT_PUBLIC_VIDEO_MEETINGS_ENABLED==="true";
+const eventAutomationEnabled=process.env.NEXT_PUBLIC_EVENT_AUTOMATION_ENABLED==="true";
 import {EventAttendanceManagement,type EventAttendanceRow} from "./event-attendance-management";
 import type {AttendanceFilters} from "../lib/event-attendance-export";
 
@@ -165,6 +169,7 @@ export function NetworkModuleWorkspace({
   const [items, setItems] = useState<Item[]>([]);
   const [dialog, setDialog] = useState(false);
   const [threadId, setThreadId] = useState<string | null>(null);
+  const [meetingEvent,setMeetingEvent]=useState<Item|null>(null);
   const [editing, setEditing] = useState<Item | null>(null);
   const [people, setPeople] = useState<Array<{ userId: string; name: string }>>(
     [],
@@ -258,9 +263,9 @@ export function NetworkModuleWorkspace({
   }
   const canEditItem = (item: Item) =>
     !access?.readOnly &&
-    (item.type === "event"
+    (item.type==="event"&&!videoMeetingsEnabled&&!eventAutomationEnabled
       ? Boolean(access?.isInitiator)
-      : (access?.canManage || item.createdByUserId === access?.currentUserId));
+      : ((item.type==="event" ? access?.isInitiator : access?.canManage) || item.createdByUserId === access?.currentUserId));
   const visible = useMemo(
     () =>
       items.filter(
@@ -281,9 +286,12 @@ export function NetworkModuleWorkspace({
     "themen",
     "dokumente",
     "aufgaben",
+    "veranstaltungen",
   ].includes(module);
   const canCreate = Boolean(
-    !access?.readOnly && (module === "veranstaltungen" ? access?.isInitiator : (access?.canManage || memberCanCreate)),
+    !access?.readOnly && (module==="veranstaltungen"&&!videoMeetingsEnabled&&!eventAutomationEnabled
+      ? access?.isInitiator
+      : (access?.canManage || memberCanCreate)),
   );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -291,6 +299,9 @@ export function NetworkModuleWorkspace({
     const token = getPortalSession();
     if (!token || !networkId) return;
     const form = new FormData(event.currentTarget);
+    if(module==="veranstaltungen"&&videoMeetingsEnabled&&form.get("internalMeeting")==="on"&&!['Online','Hybrid'].includes(String(form.get("mode")))){
+      setNotice("Für einen internen Videoraum bitte das Format Online oder Hybrid wählen.");return;
+    }
     if (module === "veranstaltungen" && form.get("homepagePublish") === "on") {
       const fields = [
         ["title", "Titel"],
@@ -325,7 +336,7 @@ export function NetworkModuleWorkspace({
         category: form.get("category"),
         location: form.get("location"),
         mode: form.get("mode"),
-        recurrence: form.get("recurrence"),
+        recurrence: form.get("recurrence")??editing?.data.recurrence??"",
         capacity: form.get("capacity"),
         deadline: form.get("deadline")
           ? new Date(String(form.get("deadline"))).toISOString()
@@ -347,6 +358,8 @@ export function NetworkModuleWorkspace({
         }
       }
       if (module === "veranstaltungen") {
+        if(videoMeetingsEnabled)data.meetingProvider=form.get("internalMeeting")==="on"?"internal":"external";
+        if(eventAutomationEnabled)data.reminderMinutes=[...(form.get("reminderDay")==="on"?[1440]:[]),...(form.get("reminderHalfHour")==="on"?[30]:[])];
         for (const field of [
           "timezone",
           "publicLocation",
@@ -419,6 +432,7 @@ export function NetworkModuleWorkspace({
                   : null,
             visibility: form.get("visibility"),
             data,
+            ...(!editing&&module==="veranstaltungen"&&eventAutomationEnabled&&form.get("createSeries")==="on"?{recurrenceRule:{frequency:form.get("seriesFrequency"),interval:Number(form.get("seriesInterval")||1),count:form.get("seriesCount")?Number(form.get("seriesCount")):null,until:form.get("seriesUntil")||null,timezone:"Europe/Berlin"}}:{}),
             ...(module === "veranstaltungen" &&
             access?.features?.publicHomepage === true &&
             access?.isInitiator
@@ -447,9 +461,7 @@ export function NetworkModuleWorkspace({
       setDialog(false);
       setEditing(null);
       setNotice(
-        module === "veranstaltungen" && !access?.canManage
-          ? "Veranstaltungsvorschlag gespeichert. Die Netzwerkleitung prüft und veröffentlicht ihn."
-          : `${config.singular} wurde gespeichert.`,
+        `${config.singular} wurde gespeichert.`,
       );
     } catch (error) {
       setNotice(
@@ -480,6 +492,12 @@ export function NetworkModuleWorkspace({
           : "Der Status konnte nicht geändert werden.",
       );
     }
+  }
+  async function stopSeries(item:Item){
+    if(!window.confirm("Serie beenden und alle noch nicht begonnenen Serientermine absagen? Bisherige Termine und Teilnehmerlisten bleiben erhalten."))return;
+    const token=getPortalSession();if(!token||!networkId)return;setBusy(true);
+    try{await portalRequest(`/networks/${networkId}/events/${item.id}/series/stop`,{token,body:{}});await load();setNotice("Die Serie wurde beendet. Bisherige Teilnehmerlisten bleiben erhalten.");}
+    catch(error){setNotice(error instanceof Error?error.message:"Die Serie konnte nicht beendet werden.");}finally{setBusy(false);}
   }
   async function remove(item: Item) {
     if (
@@ -916,6 +934,9 @@ export function NetworkModuleWorkspace({
                 </div>
                 <div className="networkRowActions networkRowActionsStacked">
                   <div className="networkTextActions">
+                    {videoMeetingsEnabled&&module==="veranstaltungen"&&item.data.meetingProvider==="internal"&&["published","active"].includes(item.status)&&item.data.eventStatus!=="cancelled"&&(
+                      <button type="button" className="networkPrimary" onClick={()=>setMeetingEvent(item)}>Videoraum öffnen</button>
+                    )}
                     <button
                       onClick={() =>
                         module === "veranstaltungen"
@@ -954,6 +975,7 @@ export function NetworkModuleWorkspace({
                         </NetworkText>
                       </button>
                     )}
+                    {eventAutomationEnabled&&module==="veranstaltungen"&&canEditItem(item)&&item.data.eventSeriesRootId&&!item.data.eventSeriesStoppedAt&&item.data.eventStatus!=="cancelled"&&<button type="button" disabled={busy} onClick={()=>void stopSeries(item)}>Serie beenden</button>}
                   </div>
                   <div className="networkIconActions">
                     {module === "dokumente" && item.data.file && (
@@ -1401,6 +1423,7 @@ export function NetworkModuleWorkspace({
                         <option>Hybrid</option>
                       </select>
                     </label>
+                    {videoMeetingsEnabled&&<label><input type="checkbox" name="internalMeeting" defaultChecked={editing?.data.meetingProvider==="internal"}/>Internen Videoraum im Portal anbieten</label>}
                     <label>
                       <NetworkText id="ui.network-module-workspace.fd9659070e03dc6b">
                         {access?.features?.publicHomepage === true
@@ -1424,7 +1447,7 @@ export function NetworkModuleWorkspace({
                     </label>
                   </div>
                   <div>
-                    <label>
+                    {!eventAutomationEnabled&&<label>
                       <NetworkText id="ui.network-module-workspace.0770d5f989f3fd8b">
                         Rhythmus (als Hinweis)
                       </NetworkText>
@@ -1437,7 +1460,7 @@ export function NetworkModuleWorkspace({
                         <option>Monatlich</option>
                         <option>Individuell</option>
                       </select>
-                    </label>
+                    </label>}
                     <label>
                       <NetworkText id="ui.network-module-workspace.6eb5410122cbde30">
                         Maximale Personenanzahl (optional)
@@ -1460,6 +1483,19 @@ export function NetworkModuleWorkspace({
                       type="datetime-local"
                     />
                   </label>
+                  {eventAutomationEnabled&&<fieldset><legend>Erinnerungen für angemeldete Mitglieder</legend>
+                    <label><input type="checkbox" name="reminderDay" defaultChecked={editing?.data.reminderMinutes?.includes(1440)}/>24 Stunden vor Beginn</label>
+                    <label><input type="checkbox" name="reminderHalfHour" defaultChecked={editing?.data.reminderMinutes?.includes(30)}/>30 Minuten vor Beginn</label>
+                    <small>Nur Mitglieder mit Zusage und weiterhin gültigem Netzwerkzugang erhalten eine Erinnerung.</small>
+                  </fieldset>}
+                  {eventAutomationEnabled&&!editing&&<fieldset><legend>Wiederkehrende Veranstaltung</legend>
+                    <label><input type="checkbox" name="createSeries"/>Eigene Termine automatisch wiederholen</label>
+                    <div><label>Rhythmus<select name="seriesFrequency"><option value="weekly">Wöchentlich am gewählten Wochentag</option><option value="monthly">Monatlich am gewählten Tag</option></select></label>
+                    <label>Alle wie viele Wochen / Monate?<input name="seriesInterval" type="number" min="1" max="12" defaultValue="1"/></label></div>
+                    <div><label>Anzahl der Termine (optional)<input name="seriesCount" type="number" min="2" max="260"/></label><label>Letzter Termin spätestens (optional)<input name="seriesUntil" type="date"/></label></div>
+                    <small>Uhrzeit: Europe/Berlin, auch nach Zeitumstellungen. Jede Wiederholung hat eine eigene Anmeldung und Teilnehmerliste. Ohne Enddatum werden Termine laufend für die nächsten 90 Tage angelegt.</small>
+                  </fieldset>}
+                  {eventAutomationEnabled&&editing?.data.eventSeriesRootId&&<p>Du bearbeitest nur diesen Einzeltermin. Die übrigen Serientermine bleiben unverändert.</p>}
                 </div>
               )}
               {module === "aufgaben" && (
@@ -1842,6 +1878,7 @@ export function NetworkModuleWorkspace({
           </section>
         </div>
       )}
+      {meetingEvent&&<NetworkVideoMeeting networkId={networkId} eventId={meetingEvent.id} title={meetingEvent.title} people={people} onClose={()=>setMeetingEvent(null)}/>}
       {threadId && (
         <NetworkThreadDialog
           contentId={threadId}

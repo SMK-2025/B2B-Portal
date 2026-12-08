@@ -16,3 +16,5 @@ onlyBuiltDependencies:
 allowBuilds:
   esbuild: true
   sharp: true
+minimumReleaseAgeExclude:
+  - mediasoup-client@3.27.0

@@ -1,0 +1,40 @@
+[Unit]
+Description=Unternehmer-Netzwerke internal video signaling and media
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=unternehmer-video
+Group=unternehmer-video
+WorkingDirectory=/opt/unternehmer-video/app
+EnvironmentFile=/etc/unternehmer-video.env
+ExecStart=/opt/unternehmer-video/runtime/v22.23.5/bin/node main.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+StateDirectory=unternehmer-video
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/unternehmer-video
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+LimitNOFILE=16384
+TasksMax=128
+MemoryMax=3G
+CPUQuota=300%
+
+[Install]
+WantedBy=multi-user.target

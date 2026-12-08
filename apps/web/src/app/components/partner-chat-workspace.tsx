@@ -3,6 +3,7 @@ import { NetworkText } from "./network-text-editor";
 import { type ChatPulseState } from './network-pulse';
 import { ChatCooperation } from './chat-status';
 import {RecommendationButton,RecommendationCard,type MemberRecommendation} from './member-recommendations';
+import {ChatVideoPlan,ChatVideoCard,chatVideoEnabled,type ChatVideoCall} from './member-chat-video';
 import '../chat-header-layout.css';
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
@@ -28,6 +29,7 @@ type FileData = {
   size: number;
 };
 type Message = {
+  videoCallEventId?:string;
   recommendationId?:string;
   id: string;
   userId: string;
@@ -38,6 +40,7 @@ type Message = {
   attachments?: FileData[];
 };
 type Conversation = {
+  videoCalls?:ChatVideoCall[];
   id: string;
   title: string;
   description: string;
@@ -488,6 +491,7 @@ export function PartnerChatWorkspace() {
                 </p>
               </div>
               <div className="partnerChatHeaderActions">
+              {chatVideoEnabled&&!access?.readOnly&&person&&(!thread||thread.data.directChat&&!closed)&&<ChatVideoPlan key={`video-${networkId}-${partner}`} networkId={networkId} targetId={partner} people={people.filter(p=>p.userId!==access?.currentUserId&&p.role!=='visitor')} canPlanTarget={target=>target===partner||!text.trim()&&!file||window.confirm('Nicht gesendete Nachricht verwerfen und zum gewählten Mitglied wechseln?')} onUpdate={(updated,target)=>{if(target!==partner){setText('');setFile(null);}setPartner(target);setSelected(updated.id);setThread(updated);void loadList();}}/>}
               <RecommendationButton key={`recommend-${thread?.id || partner}`} threadId={thread?.data.directChat&&!closed?thread.id:undefined} onEnsureThread={!thread&&person?async()=>{const created=await portalRequest<Conversation>(`${base}/content`,{token:getPortalSession()||'',body:{type:'conversation',status:'published',title:`Mitglieder-Chat · ${person.name}`.slice(0,200),description:'Vertraulicher Austausch zwischen zwei Mitgliedern.',participantUserIds:[person.userId],data:{category:'Sonstiger Austausch',directChat:true}}});return created.id;}:undefined} onUpdate={id=>{setSelected(id);void portalRequest<Conversation>(`${base}/content/${id}/thread`,{token:getPortalSession()||''}).then(updated=>{setThread(updated);void loadList();}).catch(()=>setNotice('Empfehlungen bitte erneut laden.'));}}/>
               <ChatCooperation key={thread?.id || partner} networkId={networkId} thread={thread} onUpdate={() => { if(thread) void portalRequest<Conversation>(`${base}/content/${thread.id}/thread`, { token: getPortalSession() || '' }).then(setThread).catch(() => setNotice('Status bitte erneut laden.')); }} />
               </div>
@@ -593,6 +597,7 @@ export function PartnerChatWorkspace() {
                 </div>
               ) : null}
               {[...(thread?.data.messages || []), ...(thread?.data.pulseNotes || []).map(n => ({...n, kind:'status-note'}))].sort((a,b)=>a.createdAt.localeCompare(b.createdAt)).map((message, index, all) => {
+                if(message.kind==='video-call'&&thread){const call=thread.videoCalls?.find(c=>c.id===message.videoCallEventId);return chatVideoEnabled&&call?<ChatVideoCard key={message.id} call={call} networkId={networkId} currentUserId={access?.currentUserId||''} people={people} onUpdate={updated=>{setThread(updated);void loadList();}}/>:null;}
                 if(message.kind==='recommendation'&&thread){const recommendation=thread.data.recommendations?.find(r=>r.id===message.recommendationId);return recommendation?<RecommendationCard key={message.id} entry={recommendation} threadId={thread.id} onUpdate={()=>void portalRequest<Conversation>(`${base}/content/${thread.id}/thread`,{token:getPortalSession()||''}).then(setThread).catch(()=>setNotice('Rückmeldung bitte erneut laden.'))}/>:null;}
                 if(message.kind === 'status-note') return <aside className="partnerChatSystemNote" key={message.id}><strong>Status aktualisiert</strong><p>{message.body}</p><time>{new Date(message.createdAt).toLocaleString('de-DE')}</time></aside>;
                 const own =

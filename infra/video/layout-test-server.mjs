@@ -1,0 +1,11 @@
+import {createServer} from "node:http";
+import {createRequire} from "node:module";
+import {fileURLToPath} from "node:url";
+import path from "node:path";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../.."),require=createRequire(import.meta.url);
+const {build}=require(path.join(root,"node_modules/.pnpm/esbuild@0.28.1/node_modules/esbuild"));
+const bundle=await build({entryPoints:[path.join(root,"infra/video/layout-test.tsx")],nodePaths:[path.join(root,"apps/web/node_modules")],bundle:true,write:false,outdir:"preview",platform:"browser",format:"esm",jsx:"automatic",target:"es2022",define:{"process.env.NODE_ENV":'"production"',"process.env":"{}"}});
+const html='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portal-Layouttest — künstliche Daten</title><link rel="stylesheet" href="/layout.css"><style>body{margin:0}*{box-sizing:border-box}button,input,textarea,select{font:inherit}</style><div id="root"></div><script type="module" src="/layout.js"></script></html>';
+const server=createServer((req,res)=>{res.setHeader("Cache-Control","no-store");res.setHeader("X-Robots-Tag","noindex, nofollow");res.setHeader("Permissions-Policy","camera=(), microphone=(), display-capture=()");if(req.headers.host!=="localhost:3101"){res.writeHead(403);res.end();return;}if(req.url==="/"){res.setHeader("Content-Type","text/html; charset=utf-8");res.end(html);return;}const extension=req.url==="/layout.js"?".js":req.url==="/layout.css"?".css":null;const file=extension&&bundle.outputFiles.find(f=>f.path.endsWith(extension));if(!file){res.writeHead(404);res.end();return;}res.setHeader("Content-Type",extension===".js"?"text/javascript":"text/css");res.end(file.contents);});
+server.listen(3101,"127.0.0.1",()=>console.log("Layout preview only: http://localhost:3101 — camera/microphone/display capture disabled"));
+setTimeout(()=>server.close(()=>process.exit(0)),15*60*1000).unref();

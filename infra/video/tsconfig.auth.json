@@ -1,0 +1,11 @@
+{
+  "extends": "../../apps/api/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../../apps/api/src/networks",
+    "outDir": "../../tmp/video-build/auth",
+    "declaration": false,
+    "sourceMap": false,
+    "typeRoots": ["../../apps/api/node_modules/@types"]
+  },
+  "include": ["../../apps/api/src/networks/meeting-ticket.ts", "../../apps/api/src/networks/meeting-session.ts", "../../apps/api/src/networks/meeting-presence.ts"]
+}

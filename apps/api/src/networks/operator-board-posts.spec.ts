@@ -1,0 +1,48 @@
+import {randomUUID} from 'node:crypto';
+import {afterEach,describe,it,expect,vi} from 'vitest';
+import {PortalStore} from '../core/portal.store';
+import {NetworksService} from './networks.service';
+import {EmailService} from '../auth/email.service';
+import type {AuthService} from '../auth/auth.service';
+import {EventAutomationService} from './event-automation.service';
+import type {EventReminderLedger} from './event-reminder-ledger';
+function fixture(){
+ const store=new PortalStore();for(const id of ['owner','initiator','alice','bob','outsider','visitor','unverified']){store.users.set(id,{id,email:id+'@example.invalid',firstName:id,lastName:'Test',accountRole:id==='owner'?'platform_admin':'user',emailVerifiedAt:id==='unverified'?null:'2026-01-01',createdAt:'2026-01-01'} as any);store.organizations.set(id,{id,legalName:id,displayName:id,role:'both',reviewStatus:'draft',createdAt:'2026-01-01'} as any);}
+ const auth={authenticate:(id:string)=>{const u=store.users.get(id);if(!u)throw Error('Unauthorized');return u;}} as unknown as AuthService;
+ const email=new EmailService();vi.spyOn(email,'sendNetworkNote').mockResolvedValue();const service=new NetworksService(store,auth,email);
+ const networks=['first','second','disabled','inactive'].map(slug=>{const n=service.create('owner',{slug,name:slug});service.setAccess('owner',n.id,{status:'active'});return n;});
+ networks[2].settings.features={...networks[2].settings.features,board:false};networks[3].status='trial';
+ for(const [index,ids] of [[0,['alice','initiator','visitor','unverified']],[1,['alice','bob']]] as const)for(const id of ids)store.networkMemberships.push({id:`${index}-${id}`,networkId:networks[index].id,userId:id,organizationId:id,role:id==='initiator'?'network_admin':id==='visitor'?'visitor':'partner',status:'active',complimentaryAccess:true,createdAt:'2026-01-01',updatedAt:'2026-01-01'} as any);
+ vi.spyOn(store,'persist').mockResolvedValue();return {store,service,email,networks};
+}
+const input=()=>({title:'Neue Funktionen im Portal',description:'Entdecken Sie die neuen Online-Meetings im Mitglieder-Chat.',allNetworks:true,sendEmail:true});
+afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs();});
+describe('operator posts and topic-specific mail notices',()=>{
+ it('allows only the platform operator to choose networks, preview or publish',async()=>{
+  const f=fixture();for(const id of ['initiator','alice','outsider']){expect(()=>f.service.operatorBoardOverview(id)).toThrow();expect(()=>f.service.previewOperatorBoard(id,input())).toThrow();await expect(f.service.publishOperatorBoard(id,input())).rejects.toThrow();}
+ });
+ it('publishes separately per eligible network and deduplicates members across networks',async()=>{
+  const f=fixture(),body=input(),preview=f.service.previewOperatorBoard('owner',body);expect(preview.networkIds).toHaveLength(2);expect(preview.recipients).toBe(3);
+  const requestId=randomUUID(),publish={...body,requestId,networkIds:preview.networkIds,allNetworks:false,audienceHash:preview.audienceHash};
+  expect(await f.service.publishOperatorBoard('owner',publish)).toEqual({published:true,networks:2,emailQueued:3});await f.service.publishOperatorBoard('owner',publish);
+  const posts=[...f.store.networkContents.values()].filter(p=>p.data.operatorPost);expect(posts).toHaveLength(2);expect(f.email.sendNetworkNote).not.toHaveBeenCalled();expect(f.service.operatorPostMailCandidates()).toHaveLength(3);
+  const alice=f.service.operatorPostMailCandidates().find(c=>c.userId==='alice')!;await f.service.deliverOperatorPostMail(alice);
+  expect(f.email.sendNetworkNote).toHaveBeenCalledWith('alice@example.invalid',expect.any(String),'Neuer Portalbeitrag: Neue Funktionen im Portal',expect.any(String),'Beitrag lesen',expect.stringContaining('/themen?article='+alice.postId));
+  expect(()=>f.service.thread('outsider',alice.networkId,alice.postId)).toThrow();expect(()=>f.service.updateContent('initiator',posts[0].networkId,posts[0].id,{title:'Tampered'})).toThrow();
+ });
+ it('requires an unchanged audience preview and never touches unrelated networks or records on invalid input',async()=>{
+  const f=fixture(),body=input(),preview=f.service.previewOperatorBoard('owner',body),before=f.store.networkContents.size;
+  f.store.users.get('bob')!.emailVerifiedAt=null;
+  await expect(f.service.publishOperatorBoard('owner',{...body,requestId:randomUUID(),audienceHash:preview.audienceHash})).rejects.toThrow(/geändert/);expect(f.store.networkContents.size).toBe(before);
+  expect(()=>f.service.previewOperatorBoard('owner',{...body,allNetworks:false,networkIds:[f.networks[2].id]})).toThrow();
+ });
+ it('never sends when disabled, membership revoked or a post archived; does not blindly duplicate worker handoff',async()=>{
+  const f=fixture(),body=input(),preview=f.service.previewOperatorBoard('owner',body);await f.service.publishOperatorBoard('owner',{...body,requestId:randomUUID(),audienceHash:preview.audienceHash});
+  const claimKeys=new Set<string>(),ledger={ready:true,claim:vi.fn(async(k:string)=>{if(claimKeys.has(k))return false;claimKeys.add(k);return true;}),finish:vi.fn()} as unknown as EventReminderLedger;
+  vi.stubEnv('EVENT_AUTOMATION_ENABLED','false');vi.stubEnv('SENDGRID_API_KEY','synthetic');vi.stubEnv('MAIL_FROM_EMAIL','test@example.invalid');
+  const worker=new EventAutomationService(f.store,f.service,ledger);await worker.tick();await worker.tick();expect(f.email.sendNetworkNote).toHaveBeenCalledTimes(3);
+  const candidate=f.service.operatorPostMailCandidates()[0];f.store.networkContents.get(candidate.postId)!.status='archived';expect(await f.service.deliverOperatorPostMail(candidate)).toBe(false);
+  const second=f.service.operatorPostMailCandidates()[0];f.store.users.get(second.userId)!.emailVerifiedAt=null;expect(await f.service.deliverOperatorPostMail(second)).toBe(false);
+  const f2=fixture(),b={...input(),sendEmail:false},p=f2.service.previewOperatorBoard('owner',b);await f2.service.publishOperatorBoard('owner',{...b,requestId:randomUUID(),audienceHash:p.audienceHash});expect(f2.service.operatorPostMailCandidates()).toEqual([]);
+ });
+});

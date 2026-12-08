@@ -109,6 +109,7 @@ export function NetworkSystemMessages({
               {compose ? "Abbrechen" : "System-Meldung erstellen"}
             </NetworkText>
           </button>
+          <Link href="/portal/admin/netzwerke#portalbeitraege">Portalbeitrag erstellen</Link>
         </div>
       )}
       {operator && compose && (

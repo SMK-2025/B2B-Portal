@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import {createHash} from 'node:crypto';
 import {PortalStore} from '../core/portal.store';
 import {registeredCompanyShowcase} from './company-showcase';
-import {decodePublicImage} from './homepage-media';
+import {decodeCompanyLogo} from './company-showcase-logo';
 @Controller('public/companies')
 export class CompanyShowcaseController{
  private logos=new Map<string,{sourceHash:string;bytes:Buffer}>();
@@ -22,7 +22,7 @@ export class CompanyShowcaseController{
   const sourceHash=createHash('sha256').update(row.logoSource).digest('hex');
   let cached=this.logos.get(key);
   if(cached?.sourceHash!==sourceHash){
-   const decoded=decodePublicImage(row.logoSource);if(!decoded)throw new NotFoundException();
+   const decoded=decodeCompanyLogo(row.logoSource);if(!decoded)throw new NotFoundException();
    let bytes:Buffer;try{bytes=await sharp(decoded.bytes,{limitInputPixels:16_000_000}).rotate().resize({width:320,height:128,fit:'inside',withoutEnlargement:true}).webp({quality:85}).toBuffer();}catch{throw new NotFoundException();}
    if(this.logos.size>=256)this.logos.delete(this.logos.keys().next().value!);
    cached={sourceHash,bytes};this.logos.set(key,cached);

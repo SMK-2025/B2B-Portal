@@ -12,7 +12,7 @@ export function registeredCompanyShowcase(store:PortalStore){
   const clean=name.trim().slice(0,200),websiteUrl=companyWebsite(website);
   const host=websiteUrl?new URL(websiteUrl).hostname.toLowerCase().replace(/^www\./,''):'';
   const key=createHash('sha256').update(clean.normalize('NFKC').toLowerCase().replace(/\s+/g,' ')+'|'+host).digest('hex').slice(0,32);
-  const logoSource=typeof logo==='string'&&logo.length<=2_000_000&&/^data:image\/(?:png|jpeg|webp);base64,/.test(logo)?logo:null;
+  const logoSource=typeof logo==='string'&&logo.length<=2_000_000&&/^data:image\/(?:png|jpeg|webp|svg\+xml);base64,/.test(logo)?logo:null;
   const previous=companies.get(key);if(!previous||(!previous.logoSource&&logoSource))companies.set(key,{key,name:clean,websiteUrl,logoSource});
  };
  for(const membership of store.networkMemberships){

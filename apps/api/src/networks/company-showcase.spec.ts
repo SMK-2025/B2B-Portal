@@ -2,6 +2,7 @@ import {describe,it,expect,vi,afterEach} from 'vitest';
 import sharp from 'sharp';
 import {registeredCompanyShowcase,companyWebsite} from './company-showcase';
 import {CompanyShowcaseController} from './company-showcase.controller';
+import {decodeCompanyLogo} from './company-showcase-logo';
 import type {PortalStore} from '../core/portal.store';
 function fixture(){
  const member={id:'membership-private',networkId:'network-private',userId:'user-private',organizationId:'organization-private',status:'active',role:'partner',homepageGrants:{members:{enabled:false}}};
@@ -11,6 +12,17 @@ function fixture(){
 }
 afterEach(()=>vi.unstubAllEnvs());
 describe('operator-authorized public company band',()=>{
+ it('renders existing simple SVG logos as bounded WebP, without publishing vector source',async()=>{
+  const f=fixture();vi.stubEnv('PUBLIC_COMPANY_SHOWCASE_ENABLED','true');
+  f.org.networkProfile.logoUrl=('data:image/svg+xml;base64,'+Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1080"><g fill="#111"><path d="M0 0 L1180 0 L1180 1080 Z"/></g></svg>').toString('base64')) as never;
+  const controller=new CompanyShowcaseController(f.store),key=controller.list().companies[0].key,response={setHeader:vi.fn(),send:vi.fn((b:Buffer)=>b)};
+  expect(controller.list().companies[0].logoPath).not.toBeNull();
+  const output=await controller.logo(key,response),meta=await sharp(output).metadata();expect(meta.format).toBe('webp');expect(meta.height).toBeLessThanOrEqual(128);
+ });
+ it('rejects SVG scripts, links, fonts, entities, CSS, embedded images and malformed documents',()=>{
+  for(const body of ['<script>alert(1)</script>','<image href="https://example.com/a.png"/>','<path onload="alert(1)"/>','<foreignObject/>','<path fill="url(https://example.com/x)"/>','<style>@import "https://example.com";</style>','<path d="&entity;"/>','<g></path>','<path style="fill:red"/>'])expect(decodeCompanyLogo('data:image/svg+xml;base64,'+Buffer.from('<svg>'+body+'</svg>').toString('base64'))).toBeNull();
+  expect(decodeCompanyLogo('data:image/svg+xml;base64,'+Buffer.from('<!DOCTYPE svg><svg/>').toString('base64'))).toBeNull();
+ });
  it('publishes only company identity, never people, contact data, membership IDs or network affiliation; never changes consents',()=>{
   const f=fixture(),before=JSON.stringify(f.member.homepageGrants);vi.stubEnv('PUBLIC_COMPANY_SHOWCASE_ENABLED','true');
   const dto=new CompanyShowcaseController(f.store).list();expect(dto.companies).toEqual([{key:expect.stringMatching(/^[a-f0-9]{32}$/),name:'Example GmbH',websiteUrl:'https://example.com/',logoPath:null}]);

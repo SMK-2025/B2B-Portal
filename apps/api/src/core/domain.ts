@@ -326,6 +326,7 @@ export interface NetworkContentRecord {
 }
 
 export interface NetworkAttendanceRecord {
+  meetingPresence?:Array<{id:string;joinedAt:string|null;lastSeenAt:string;leftAt:string|null}>;
   id: string;
   networkId: string;
   eventId: string;

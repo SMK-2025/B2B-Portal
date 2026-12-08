@@ -20,7 +20,7 @@ export function CompanyShowcase(){
   return company.websiteUrl?<a className="companyShowcaseCard" key={`${company.key}-${index}`} href={company.websiteUrl} title={company.name} target="_blank" rel="noopener noreferrer" tabIndex={duplicate?-1:undefined} aria-label={`${company.name} – Unternehmenshomepage öffnen`}>{body}</a>:<div className="companyShowcaseCard" title={company.name} key={`${company.key}-${index}`}>{body}</div>;
  };
  return <section className="companyShowcase" aria-labelledby="company-showcase-title">
-  <div className="companyShowcaseHeading"><h2 id="company-showcase-title">Ihr nächster Geschäftskontakt wartet schon.</h2><p>Entdecken Sie Unternehmen aus unseren Netzwerken. Und werden Sie Teil davon.</p></div>
+  <div className="companyShowcaseHeading"><h2 id="company-showcase-title">Unternehmen kennenlernen.<br/><em>Neue Verbindungen schaffen.</em></h2><p>Diese Unternehmen sind bereits Teil unserer Netzwerke. Werden Sie eines davon.</p></div>
   <div className="companyShowcaseViewport" tabIndex={0} aria-label="Unternehmenslogos und Links. Beim Fokussieren pausiert das Laufband.">
    <div className="companyShowcaseTrack" style={{'--company-duration':`${Math.max(35,cards.length*4)}s`} as CSSProperties}>
     <div className="companyShowcaseGroup">{cards.map((c,i)=>card(c,i>=companies.length,i))}</div>

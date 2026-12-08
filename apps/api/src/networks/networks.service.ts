@@ -18,12 +18,14 @@ import {memberPhoto} from './member-photo';
 import {attendancePdf,pdfAttendanceSelection} from './attendance-pdf';
 import {eventSeriesRule,eventSeriesDates,materializeEventSeries} from './event-series';
 import {signMeetingTicket} from './meeting-ticket';
-import {PRIVATE_CHAT_VIDEO,privateCallParticipants,planPrivateChatCall,respondPrivateChatCall,chatCallViews} from './member-chat-video';
+import {PRIVATE_CHAT_VIDEO,privateCallParticipants,privateCallConfirmed,planPrivateChatCall,respondPrivateChatCall,chatCallViews} from './member-chat-video';
+import {videoMailCandidates,chatVideoMailText,type ChatVideoMail,type ChatVideoMailCandidate} from './chat-video-mail';
 import {dueEventReminder,EVENT_REMINDER_OFFSETS,type EventReminderCandidate} from './event-reminders';
 import {verifyPresence,mergePresence,onlinePresenceMinutes} from './meeting-presence';
 import {meetingTurnServers} from './meeting-turn';
 import { NETWORK_FEATURES, MODULE_FEATURES, featureEnabled, networkFeatures, type NetworkFeature } from './network-features';
 import { companyDomain, sameCompanyDomain } from "./company-page-domain";
+import {OPERATOR_BOARD_POST,operatorBoardNetworks,operatorBoardAudience,publishOperatorBoard} from './operator-board-posts';
 import { publicLaunchOffer, launchSettings, validateLaunchBilling } from "./launch-promotion";
 import { attributeMailingRegistration } from "../mailings/mailing-attribution";
 import { AuthService } from "../auth/auth.service";
@@ -272,6 +274,39 @@ export class NetworksService {
       .filter((m) => m.networkId === networkId && !m.archivedAt)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map(({ createdByUserId, ...message }) => message);
+  }
+  private canReceiveOperatorPost(userId:string,networkId:string){
+    try{
+      const user=this.store.users.get(userId),membership=this.store.networkMemberships.find(m=>m.networkId===networkId&&m.userId===userId&&m.status==='active');
+      if(!user?.emailVerifiedAt||user.visitorNetworkId||user.accountRole==='platform_admin'||!membership||membership.role==='visitor'||this.raw(networkId).status!=='active'||!featureEnabled(this.raw(networkId),'board'))return false;
+      this.requireWritableNetwork(userId,networkId);return true;
+    }catch{return false;}
+  }
+  operatorBoardOverview(authorization:string|undefined){
+    const actor=this.auth.authenticate(authorization);this.requirePlatformAdmin(actor.id);
+    const groups=new Map<string,{id:string;title:string;createdAt:string;networks:number;email:boolean;recipients:number}>();
+    for(const p of this.store.networkContents.values())if(p.data.kind===OPERATOR_BOARD_POST){const id=String(p.data.operatorBroadcastId),g=groups.get(id)||{id,title:p.title,createdAt:p.createdAt,networks:0,email:p.data.operatorSendEmail===true,recipients:0};g.networks++;g.recipients+=Array.isArray(p.data.operatorMailUserIds)?p.data.operatorMailUserIds.length:0;groups.set(id,g);}
+    return {networks:operatorBoardNetworks(this.store).map(n=>({id:n.id,name:n.name,slug:n.slug})),posts:[...groups.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,30)};
+  }
+  previewOperatorBoard(authorization:string|undefined,input:Record<string,unknown>){
+    const actor=this.auth.authenticate(authorization);this.requirePlatformAdmin(actor.id);
+    const plan=operatorBoardAudience(this.store,input,(u,n)=>this.canReceiveOperatorPost(u,n));
+    return {networkIds:plan.ids,networks:plan.ids.map(id=>({id,name:this.raw(id).name})),recipients:plan.sendEmail?plan.assignments.size:0,audienceHash:plan.audienceHash};
+  }
+  async publishOperatorBoard(authorization:string|undefined,input:Record<string,unknown>){
+    const actor=this.auth.authenticate(authorization);this.requirePlatformAdmin(actor.id);
+    const result=publishOperatorBoard(this.store,actor.id,input,(u,n)=>this.canReceiveOperatorPost(u,n));
+    if(result.created)for(const post of result.posts){this.notifyContent(post,actor.id,'network.operator.post');this.operatorAudit(actor.id,post.networkId,'operator.board-post.published',{contentId:post.id,broadcastId:post.data.operatorBroadcastId,email:post.data.operatorSendEmail});}
+    await this.store.persist();return {published:true,networks:result.posts.length,emailQueued:result.posts.reduce((sum,p)=>sum+(Array.isArray(p.data.operatorMailUserIds)?p.data.operatorMailUserIds.length:0),0)};
+  }
+  operatorPostMailCandidates(){
+    return [...this.store.networkContents.values()].filter(p=>p.data.kind===OPERATOR_BOARD_POST&&p.status==='published'&&p.data.operatorSendEmail===true).flatMap(post=>(Array.isArray(post.data.operatorMailUserIds)?post.data.operatorMailUserIds.map(String):[]).filter(userId=>this.canReceiveOperatorPost(userId,post.networkId)).map(userId=>({key:JSON.stringify(['operator-board-post',post.data.operatorBroadcastId,userId]),networkId:post.networkId,postId:post.id,userId})));
+  }
+  async deliverOperatorPostMail(candidate:{key:string;networkId:string;postId:string;userId:string}){
+    if(!this.operatorPostMailCandidates().some(c=>c.key===candidate.key&&c.postId===candidate.postId))return false;
+    const post=this.store.networkContents.get(candidate.postId)!,network=this.raw(candidate.networkId),user=this.store.users.get(candidate.userId)!;
+    await this.email.sendNetworkNote(user.email,network.name,`Neuer Portalbeitrag: ${post.title}`,`Neues von unternehmer-netzwerke.de: ${post.title}. Auf dem Schwarzen Brett Ihres Netzwerks finden Sie den vollständigen Beitrag. Melden Sie sich an, um ihn direkt zu öffnen.`,'Beitrag lesen',`/portal/netzwerk/${encodeURIComponent(network.slug)}/themen?article=${encodeURIComponent(post.id)}`);
+    return true;
   }
   createSystemMessage(
     authorization: string | undefined,
@@ -3549,6 +3584,10 @@ export class NetworksService {
 
   private boardPresentation(item: NetworkContentRecord): NetworkContentRecord {
     if (item.type !== "topic" && item.type !== "announcement") return item;
+    if(item.data.kind===OPERATOR_BOARD_POST){
+      const data={...item.data};for(const key of ['operatorMailUserIds','audienceHash','operatorRequestId'])delete data[key];
+      item={...item,data};
+    }
     const network = this.raw(item.networkId);
     const membership =
       typeof (item.data.welcomeMembershipId || item.data.partnerMembershipId) === "string"
@@ -3578,7 +3617,7 @@ export class NetworksService {
       data: {
         ...item.data,
         boardImageUrl: image,
-        boardImageIsLogo: Boolean(logo || (item.data.kind === 'network_cooperation' && item.data.cooperationLogo)),
+        boardImageIsLogo: Boolean(logo || item.data.kind===OPERATOR_BOARD_POST || (item.data.kind === 'network_cooperation' && item.data.cooperationLogo)),
       },
     };
   }
@@ -3616,7 +3655,7 @@ export class NetworksService {
                 item.id,
               ),
             }
-          : board
+          : board||item.data.kind===OPERATOR_BOARD_POST
             ? this.boardPresentation(item)
             : item,
       )
@@ -3882,6 +3921,7 @@ export class NetworksService {
     if (
       (record.type === "topic" || record.type === "announcement") &&
       !stored.data.welcomeMembershipId &&
+      stored.data.kind!==OPERATOR_BOARD_POST &&
       !decodePublicImage(record.data.imageUrl) &&
       record.status !== "archived"
     )
@@ -4080,7 +4120,9 @@ export class NetworksService {
       const event=this.store.networkContents.get(attendance.eventId);if(!event||event.networkId!==attendance.networkId)continue;
       const membership=this.store.networkMemberships.find(m=>m.id===attendance.membershipId&&m.userId===attendance.userId&&m.networkId===attendance.networkId&&m.status==="active");
       if(!membership)continue;
-      for(const minutesBefore of EVENT_REMINDER_OFFSETS){const candidate=dueEventReminder({event,attendance,minutesBefore,now,canAccessEvent:this.canReceiveEventReminder(attendance.userId,event)});if(candidate)result.push(candidate);}
+      const privateVideo=event.data.kind===PRIVATE_CHAT_VIDEO;
+      if(privateVideo&&(!privateCallConfirmed(this.store,event)||!privateCallParticipants(this.store,event).every(id=>this.canReceiveEventReminder(id,event))))continue;
+      for(const minutesBefore of privateVideo?[60,0]:EVENT_REMINDER_OFFSETS){const candidate=dueEventReminder({event,attendance,minutesBefore,now,canAccessEvent:this.canReceiveEventReminder(attendance.userId,event)});if(candidate)result.push(candidate);}
     }
     return result;
   }
@@ -4088,9 +4130,44 @@ export class NetworksService {
     if(!this.eventReminderCandidates(now).some(c=>c.key===candidate.key))return false;
     const event=this.event(candidate.networkId,candidate.eventId),network=this.raw(candidate.networkId),user=this.store.users.get(candidate.userId)!;
     const when=new Date(event.startsAt!).toLocaleString("de-DE",{timeZone:String(event.data.timezone||"Europe/Berlin"),dateStyle:"full",timeStyle:"short"});
+    if(event.data.kind===PRIVATE_CHAT_VIDEO){
+      const start=candidate.minutesBefore===0;
+      await this.email.sendNetworkNote(user.email,network.name,start?`Jetzt beginnt Ihr Online-Meeting: ${event.title}`:`In einer Stunde: ${event.title}`,
+        start?`Ihr gemeinsames Online-Meeting zu „${event.title}“ beginnt jetzt. Termin: ${when}. Melden Sie sich im Portal an und klicken Sie im Mitglieder-Chat auf „Meeting öffnen“. Kamera und Mikrofon werden nur mit Ihrer Zustimmung aktiviert.`:`In einer Stunde beginnt Ihr gemeinsames Online-Meeting. Thema: ${event.title}. Termin: ${when}. Über den Link gelangen Sie nach dem Login direkt zum passenden Mitglieder-Chat und Ihrem Meeting.`,
+        start?'Jetzt teilnehmen':'Meeting ansehen',this.chatVideoPath(event));
+      return true;
+    }
     await this.email.sendNetworkNote(user.email,network.name,`Erinnerung: ${event.title}`,
       `Du bist zu „${event.title}“ angemeldet. Beginn: ${when}. ${event.data.meetingProvider==="internal"?"Das Online-Meeting findet ausschließlich im angemeldeten Portal statt. Der Videoraum öffnet 15 Minuten vor Beginn.":"Die Einzelheiten findest du in deiner Veranstaltung."}`,
       event.data.kind===PRIVATE_CHAT_VIDEO?"Mitglieder-Chat öffnen":"Veranstaltung öffnen",event.data.kind===PRIVATE_CHAT_VIDEO?`/portal/netzwerk/${encodeURIComponent(network.slug)}/kommunikation?chat=${encodeURIComponent(String(event.data.chatThreadId))}`:`/portal/netzwerk/${encodeURIComponent(network.slug)}/veranstaltungen?event=${encodeURIComponent(event.id)}`);
+    return true;
+  }
+  private chatVideoPath(event:NetworkContentRecord){
+    const slug=this.raw(event.networkId).slug;
+    return `/portal/netzwerk/${encodeURIComponent(slug)}/kommunikation?chat=${encodeURIComponent(String(event.data.chatThreadId))}&meeting=${encodeURIComponent(event.id)}`;
+  }
+  chatVideoMailCandidates(now=new Date()):ChatVideoMailCandidate[]{
+    if(process.env.VIDEO_MEETINGS_ENABLED!=='true')return [];
+    return [...this.store.networkContents.values()].flatMap(event=>videoMailCandidates(event,now).filter(c=>{
+      if(!this.canReceiveEventReminder(c.userId,event))return false;
+      const mail=(event.data.videoMails as ChatVideoMail[]).find(m=>m.id===c.mailId)!,confirmed=privateCallConfirmed(this.store,event),cancelled=event.data.eventStatus==='cancelled';
+      if((mail.kind==='cancelled')!==cancelled||(mail.kind==='confirmed'&&!confirmed)||(['invitation','counterproposal','declined'].includes(mail.kind)&&confirmed))return false;
+      return true;
+    }));
+  }
+  async deliverChatVideoMail(candidate:ChatVideoMailCandidate,now=new Date()){
+    if(!this.chatVideoMailCandidates(now).some(c=>c.key===candidate.key))return false;
+    const event=this.event(candidate.networkId,candidate.eventId),pair=privateCallParticipants(this.store,event);
+    if(pair.length!==2||!pair.every(id=>this.canReceiveEventReminder(id,event)))return false;
+    const mail=(event.data.videoMails as ChatVideoMail[]).find(m=>m.id===candidate.mailId)!;
+    const confirmed=privateCallConfirmed(this.store,event),cancelled=event.data.eventStatus==='cancelled';
+    if(['invitation','counterproposal'].includes(mail.kind)&&[...this.store.networkAttendances.values()].some(a=>a.eventId===event.id&&a.response==='declined'))return false;
+    if((mail.kind==='cancelled')!==cancelled||(mail.kind==='confirmed'&&!confirmed)||(['invitation','counterproposal','declined'].includes(mail.kind)&&confirmed))return false;
+    if(mail.kind!=='cancelled'&&Date.parse(event.endsAt||'')<=now.getTime())return false;
+    const actor=this.store.users.get(mail.actorId)!,user=this.store.users.get(candidate.userId)!;
+    const when=new Date(event.startsAt!).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'full',timeStyle:'short'})+' Uhr (Europe/Berlin)';
+    const text=chatVideoMailText(mail.kind,event.title,`${actor.firstName} ${actor.lastName}`.trim(),when);
+    await this.email.sendNetworkNote(user.email,this.raw(event.networkId).name,text.subject,text.body,text.cta,this.chatVideoPath(event));
     return true;
   }
   materializeUpcomingEvents() {
@@ -4122,14 +4199,14 @@ export class NetworksService {
       if(!user?.emailVerifiedAt||user.visitorNetworkId||!member)throw new ForbiddenException('Nur aktive, bestätigte Mitglieder dürfen Videocalls planen.');
       this.requireWritableNetwork(id,networkId);
     }
-    const result=planPrivateChatCall(this.store,networkId,actor.id,targetId,{requestId:input.requestId,startsAt:input.startsAt,durationMinutes:input.durationMinutes});
+    const result=planPrivateChatCall(this.store,networkId,actor.id,targetId,{requestId:input.requestId,startsAt:input.startsAt,durationMinutes:input.durationMinutes,topic:input.topic});
     if(result.created)this.notifyContent(result.chat,actor.id,'network.video.planned');
     await this.store.persist();return this.thread(authorization,networkId,result.chat.id);
   }
   async respondChatVideo(authorization:string|undefined,networkId:string,eventId:string,input:Record<string,unknown>){
     const actor=this.auth.authenticate(authorization);this.requireWritableNetwork(actor.id,networkId);this.requireEnabledModule(networkId,'communication',actor.id);
     if(process.env.VIDEO_MEETINGS_ENABLED!=='true')throw new ServiceUnavailableException('Videocalls sind noch nicht freigeschaltet.');
-    const event=this.event(networkId,eventId),chat=respondPrivateChatCall(this.store,event,actor.id,input.action);
+    const event=this.event(networkId,eventId),chat=respondPrivateChatCall(this.store,event,actor.id,input.action,input);
     this.notifyContent(chat,actor.id,'network.video.response');await this.store.persist();return this.thread(authorization,networkId,chat.id);
   }
   meetingAccess(authorization:string|undefined,networkId:string,eventId:string) {
@@ -4141,6 +4218,7 @@ export class NetworksService {
     if(network.status!=="active" || !user.emailVerifiedAt || user.visitorNetworkId || !membership || membership.role==="visitor")
       throw new ForbiddenException("Nur aktive, bestätigte Mitglieder dürfen am Online-Meeting teilnehmen.");
     const event=this.event(networkId,eventId);
+    if(event.data.kind===PRIVATE_CHAT_VIDEO&&!privateCallConfirmed(this.store,event))throw new ForbiddenException('Bitte zuerst die gemeinsame Teilnahme am Termin bestätigen.');
     this.requireEnabledModule(networkId,event.data.kind===PRIVATE_CHAT_VIDEO?"communication":"events",user.id);
     if(!this.canReadContent(user.id,event) || !["published","active"].includes(event.status) ||
       event.data.eventStatus==="cancelled" || event.data.meetingProvider!=="internal" || !["Online","Hybrid"].includes(String(event.data.mode)))
@@ -6418,6 +6496,7 @@ export class NetworksService {
     networkId: string,
     record: NetworkContentRecord,
   ) {
+    if(record.data.kind===OPERATOR_BOARD_POST)this.requirePlatformAdmin(userId);
     this.requireWritableNetwork(userId, networkId);
     if(record.type==="event"&&process.env.VIDEO_MEETINGS_ENABLED!=="true"&&process.env.EVENT_AUTOMATION_ENABLED!=="true")
       this.requireNetworkInitiator(userId,networkId);

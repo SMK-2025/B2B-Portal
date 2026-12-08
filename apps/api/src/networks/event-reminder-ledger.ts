@@ -12,7 +12,7 @@ export class EventReminderLedger implements OnModuleInit,OnApplicationShutdown {
  private readonly logger=new Logger(EventReminderLedger.name);
  get ready(){return Boolean(this.sql);}
  async onModuleInit(){
-  if(process.env.EVENT_AUTOMATION_ENABLED!=="true"||!process.env.DATABASE_URL||process.env.NODE_ENV==="test")return;
+  if((process.env.EVENT_AUTOMATION_ENABLED!=="true"&&process.env.PORTAL_NOTICES_ENABLED==='false')||!process.env.DATABASE_URL||process.env.NODE_ENV==="test")return;
   try{
    const {default:postgres}=await import("postgres");this.pool=postgres(process.env.DATABASE_URL,{max:2,connect_timeout:15});
    await this.initialize(this.pool as unknown as EventReminderSql);

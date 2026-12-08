@@ -13,6 +13,9 @@ import { AutomaticBillingService } from "./automatic-billing.service";
 
 @Controller("networks")
 export class NetworksController {
+  @Get('operator/board-posts') operatorBoardPosts(@Headers('authorization') auth:string|undefined){return this.networks.operatorBoardOverview(auth);}
+  @Post('operator/board-posts/preview') previewOperatorBoard(@Headers('authorization') auth:string|undefined,@Body() body:Record<string,unknown>){return this.networks.previewOperatorBoard(auth,body);}
+  @Post('operator/board-posts') publishOperatorBoard(@Headers('authorization') auth:string|undefined,@Body() body:Record<string,unknown>){return this.networks.publishOperatorBoard(auth,body);}
   @Post("video/presence") videoPresence(
     @Body() body:unknown,
     @Headers("x-video-timestamp") timestamp:string|undefined,

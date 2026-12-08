@@ -1,6 +1,7 @@
 "use client";
 import { NetworkText } from "./network-text-editor";
 import {EventAttendanceManagement,type EventAttendanceRow} from "./event-attendance-management";
+import {attendanceExportHtml} from "../lib/event-attendance-export";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { getPortalSession, portalRequest } from "../lib/portal-api";
@@ -565,47 +566,25 @@ export function NetworkModuleWorkspace({
     );
     await openAttendance(attendanceEvent);
   }
-  function exportAttendance(kind: "excel" | "pdf") {
+  function exportAttendance(kind: "excel" | "pdf",selected:Attendance[],filterLabel:string) {
     if (!attendanceEvent) return;
-    const rows = [
-      [
-        "Mitglied",
-        "Unternehmen",
-        "Rückmeldung",
-        "Anwesenheit",
-        "Begleitpersonen",
-        "Gäste",
-      ],
-      ...attendance.map((x) => [
-        x.memberName,
-        x.organizationName,
-        x.response === "registered" ? "Zugesagt" : x.response === "declined" ? "Abgesagt" : "Keine Rückmeldung",
-        x.attendance === "present"
-          ? "Anwesend"
-          : x.attendance === "absent"
-            ? "Abwesend"
-            : "Offen",
-        String(x.companionCount),
-        x.guestNames.join(", "),
-      ]),
-    ];
-    const table = `<table>${rows.map((r) => `<tr>${r.map((c) => `<td>${String(c).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")}</td>`).join("")}</tr>`).join("")}</table>`;
+    const html=attendanceExportHtml({title:attendanceEvent.title,rows:selected,filterLabel,kind,startsAt:attendanceEvent.startsAt,location:String(attendanceEvent.data.publicLocation||attendanceEvent.data.location||"")});
     if (kind === "excel") {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(
-        new Blob(["\ufeff", table], { type: "application/vnd.ms-excel" }),
+        new Blob(["\ufeff", html], { type: "application/vnd.ms-excel" }),
       );
-      a.download = `anwesenheit-${attendanceEvent.title}.xls`;
+      a.download = `teilnehmer-${attendanceEvent.title.replace(/[^\p{L}\p{N}._-]+/gu,"-")}-gefiltert.xls`;
       a.click();
       URL.revokeObjectURL(a.href);
     } else {
       const win = window.open("", "_blank");
       if (win) {
         win.document.write(
-          `<title>Anwesenheitsliste</title><h1>${attendanceEvent.title.replaceAll("<", "&lt;")}</h1>${table}<script>print();close();<\/script>`,
+          html.replace("</body>","<script>window.addEventListener('load',()=>window.print());<\/script></body>"),
         );
         win.document.close();
-      }
+      } else setNotice("Bitte erlauben Sie das Druckfenster für den PDF-Export.");
     }
   }
   function exportCsv() {
@@ -1878,20 +1857,8 @@ export function NetworkModuleWorkspace({
                       </NetworkText>
                     </h3>
                   </div>
-                  <div>
-                    <button onClick={() => exportAttendance("pdf")}>
-                      <NetworkText id="ui.network-module-workspace.1d393b0081b632c5">
-                        PDF
-                      </NetworkText>
-                    </button>
-                    <button onClick={() => exportAttendance("excel")}>
-                      <NetworkText id="ui.network-module-workspace.48d53635551c8fd4">
-                        Excel
-                      </NetworkText>
-                    </button>
-                  </div>
                 </header>
-                <EventAttendanceManagement rows={attendance} onSave={async(row,patch)=>{
+                <EventAttendanceManagement rows={attendance} onExport={exportAttendance} onSave={async(row,patch)=>{
                   const token=getPortalSession();if(!token)throw new Error("Bitte erneut anmelden.");
                   await portalRequest(`/networks/${networkId}/events/${attendanceEvent.id}/attendance/${row.membershipId}`,{token,body:patch});
                   await openAttendance(attendanceEvent);

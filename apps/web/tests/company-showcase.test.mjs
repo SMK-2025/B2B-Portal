@@ -6,6 +6,9 @@ test('company band is directly below the public homepage hero, not inside city p
 test('business band does not read or render personal identity and uses only the bounded public DTO',()=>{
  const s=read('../src/app/components/company-showcase.tsx');assert.doesNotMatch(s,/firstName|lastName|contactName|contactPhoto|email|phone|membership|networkId/);assert.match(s,/credentials:'omit'/);assert.match(s,/rel="noopener noreferrer"/);assert.match(s,/loading="lazy"/);assert.match(s,/setCompanies\(\[\]\)/);
 });
-test('continuous loop pauses for keyboard, hover and explicit control, and respects reduced motion',()=>{
+test('continuous loop pauses for keyboard and hover, and respects reduced motion',()=>{
  const s=read('../src/app/components/company-showcase.tsx'),css=read('../src/app/components/company-showcase.css');assert.match(s,/aria-hidden="true"/);assert.match(s,/tabIndex=\{duplicate\?-1:undefined\}/);assert.match(css,/linear infinite/);assert.match(css,/:focus-within/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/animation-play-state:paused/);assert.match(css,/object-fit:contain/);
+});
+test('network invitation is centered, has no pause button, and shows logos without duplicate visible names',()=>{
+ const s=read('../src/app/components/company-showcase.tsx'),css=read('../src/app/components/company-showcase.css');assert.match(s,/Ihr nächster Geschäftskontakt wartet schon\./);assert.doesNotMatch(s,/<button|Laufband pausieren/);assert.match(css,/companyShowcaseHeading\{[^}]*text-align:center/);assert.match(s,/company.logoPath\?<img/);assert.match(s,/title=\{company.name\}/);assert.match(css,/min-width:100vw/);
 });

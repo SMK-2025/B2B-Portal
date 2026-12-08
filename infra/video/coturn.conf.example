@@ -1,0 +1,36 @@
+# Template only. Replace secret during protected deployment; never commit it.
+listening-port=3478
+tls-listening-port=5349
+listening-ip=85.215.236.53
+relay-ip=85.215.236.53
+realm=video.unternehmer-netzwerke.de
+server-name=video.unternehmer-netzwerke.de
+use-auth-secret
+static-auth-secret=REPLACE_WITH_DEDICATED_RANDOM_SECRET
+cert=/etc/unternehmer-video-turn/fullchain.pem
+pkey=/etc/unternehmer-video-turn/privkey.pem
+no-udp
+no-tcp
+no-dtls
+no-tcp-relay
+no-stun
+no-cli
+no-multicast-peers
+no-tlsv1
+no-tlsv1_1
+fingerprint
+stale-nonce=600
+min-port=49160
+max-port=49259
+user-quota=4
+total-quota=100
+max-bps=1000000
+bps-capacity=40000000
+# Relay only to this server's SFU, never to private networks or arbitrary hosts.
+denied-peer-ip=0.0.0.0-255.255.255.255
+allowed-peer-ip=85.215.236.53
+denied-peer-ip=::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+relay-threads=2
+log-file=/dev/null
+simple-log
+no-stdout-log

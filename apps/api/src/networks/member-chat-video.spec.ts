@@ -28,7 +28,13 @@ describe('private member chat video planning',()=>{
   await expect(f.service.planChatVideo('alice',f.network.id,{...input,durationMinutes:30})).rejects.toThrow(/anderen Angaben/);
  });
  it('keeps calls out of event lists, dashboard, initiator statistics and unrelated inboxes',async()=>{
-  const f=fixture(),chat=await f.service.planChatVideo('alice',f.network.id,{targetUserId:'bob',requestId:randomUUID(),startsAt:'now'}),call=chat.videoCalls![0];
+  const f=fixture(),before=f.service.operatorNetworkActivity('owner',f.network.id),summary=f.service.adminList('owner').find(n=>n.id===f.network.id)!.activitySummary;
+  const chat=await f.service.planChatVideo('alice',f.network.id,{targetUserId:'bob',requestId:randomUUID(),startsAt:'now'}),call=chat.videoCalls![0];
+  const after=f.service.operatorNetworkActivity('owner',f.network.id);
+  expect(after.items).toEqual(before.items);expect(after.unreadCount).toBe(before.unreadCount);
+  expect(f.service.adminList('owner').find(n=>n.id===f.network.id)!.activitySummary).toEqual(summary);
+  await f.service.respondChatVideo('bob',f.network.id,call.id,{action:'accept',revision:1});
+  expect(f.service.operatorNetworkActivity('owner',f.network.id).items).toEqual(before.items);
   for(const actor of ['alice','bob','outsider','initiator','owner'])expect(f.service.listContent(actor,f.network.id,'event')).toEqual([]);
   for(const actor of ['outsider','initiator','owner']){expect(()=>f.service.thread(actor,f.network.id,chat.id)).toThrow();expect(()=>f.service.meetingAccess(actor,f.network.id,call.id)).toThrow();await expect(f.service.respondChatVideo(actor,f.network.id,call.id,{action:'accept'})).rejects.toThrow();}
   expect(f.service.dashboard('alice',f.network.id).content.events).toBe(0);expect(f.service.eventParticipation('initiator',f.network.id).eventCount).toBe(0);

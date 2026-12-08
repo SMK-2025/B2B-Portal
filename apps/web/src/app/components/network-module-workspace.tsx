@@ -302,6 +302,15 @@ export function NetworkModuleWorkspace({
     if(module==="veranstaltungen"&&videoMeetingsEnabled&&form.get("internalMeeting")==="on"&&!['Online','Hybrid'].includes(String(form.get("mode")))){
       setNotice("Für einen internen Videoraum bitte das Format Online oder Hybrid wählen.");return;
     }
+    if(module==="veranstaltungen"&&videoMeetingsEnabled&&form.get("internalMeeting")==="on"){
+      const duration=Number(form.get("durationMinutes"));
+      if(!Number.isFinite(duration)||duration<1||duration>1440){
+        setNotice("Für einen internen Videoraum bitte eine Dauer von 1 bis 1.440 Minuten angeben. Ihre Eingaben bleiben erhalten.");
+        const field=event.currentTarget.elements.namedItem("durationMinutes");
+        if(field instanceof HTMLElement){field.focus();field.scrollIntoView({block:"center",behavior:"smooth"});}
+        return;
+      }
+    }
     if (module === "veranstaltungen" && form.get("homepagePublish") === "on") {
       const fields = [
         ["title", "Titel"],
@@ -1386,7 +1395,7 @@ export function NetworkModuleWorkspace({
                   <div>
                     <label>
                       <NetworkText id="ui.network-module-workspace.e9968f886577411d">
-                        Dauer in Minuten (optional)
+                        Dauer in Minuten (bei Videoräumen erforderlich)
                       </NetworkText>
                       <input
                         type="number"

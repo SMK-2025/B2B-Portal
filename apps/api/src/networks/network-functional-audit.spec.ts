@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { randomUUID } from "node:crypto";
 import { AuthService } from "../auth/auth.service";
 import { EmailService } from "../auth/email.service";
@@ -10,6 +10,7 @@ import { NetworksService } from "./networks.service";
 // Isolated audit fixture: never starts persistence or sends invitations.
 const articlePhoto = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=";
 describe("functional audit with 50 partners", () => {
+  afterEach(()=>vi.unstubAllEnvs());
   it("records current capabilities and reproducible gaps without touching live data", async () => {
     const store = new PortalStore(),
       auth = new AuthService(store),
@@ -317,24 +318,24 @@ describe("functional audit with 50 partners", () => {
       status: "draft",
     };
     expect(() => networks.createContent(first.bearer, network.id, eventInput)).toThrow();
-    const proposal = networks.createContent(initiator.bearer, network.id, eventInput);
-    // Old member-created events must not retain creator privileges.
-    proposal.createdByUserId = first.id;
+    vi.stubEnv("EVENT_AUTOMATION_ENABLED","true");
+    const proposal = networks.createContent(first.bearer, network.id, eventInput);
+    expect(proposal.createdByUserId).toBe(first.id);
     for (const status of ["draft", "published", "completed", "archived"]) {
-      expect(() => networks.updateContent(first.bearer, network.id, proposal.id, {status})).toThrow();
+      expect(networks.updateContent(first.bearer, network.id, proposal.id, {status}).status).toBe(status);
     }
-    expect(() => networks.updateContent(first.bearer, network.id, proposal.id, {title:"Changed title"})).toThrow();
-    expect(() => networks.deleteContent(first.bearer, network.id, proposal.id)).toThrow();
+    expect(networks.updateContent(first.bearer, network.id, proposal.id, {title:"Changed title"}).title).toBe("Changed title");
+    expect(() => networks.updateContent(second.bearer, network.id, proposal.id, {title:"Not mine"})).toThrow();
+    expect(() => networks.deleteContent(second.bearer, network.id, proposal.id)).toThrow();
+    expect(() => networks.createContent(first.bearer, other.id, eventInput)).toThrow();
     const member = store.networkMemberships.find(m=>m.networkId===network.id && m.userId===first.id)!;
-    const originalRole=member.role;member.role="moderator";
+    const originalRole=member.role;member.role="visitor";
     expect(() => networks.createContent(first.bearer, network.id, eventInput)).toThrow();
     expect(() => networks.deleteContent(first.bearer, network.id, proposal.id)).toThrow();
-    member.role=originalRole;
-    expect(() =>
-      networks.updateContent(first.bearer, network.id, proposal.id, {
-        status: "published",
-      }),
-    ).toThrow();
+    const secondMembership=store.networkMemberships.find(m=>m.networkId===network.id&&m.userId===second.id)!;
+    const secondRole=secondMembership.role;secondMembership.role="moderator";
+    expect(() => networks.updateContent(second.bearer, network.id, proposal.id, {title:"Moderator is not organizer"})).toThrow();
+    secondMembership.role=secondRole;member.role=originalRole;
     networks.updateContent(initiator.bearer, network.id, proposal.id, {
       status: "published",
     });

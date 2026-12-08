@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { CITY_NETWORKS, cityNetwork, acceptsParticipation, cityBrand, CITY_BRAND } from "./city-networks";
@@ -15,6 +16,12 @@ import { networkPulse, updatePulse, visibleCooperation, activatePulseOnReply, pu
 import { createRecommendation, respondRecommendation, recommendationRows, recommendationPulse } from './member-recommendations';
 import {memberPhoto} from './member-photo';
 import {attendancePdf,pdfAttendanceSelection} from './attendance-pdf';
+import {eventSeriesRule,eventSeriesDates,materializeEventSeries} from './event-series';
+import {signMeetingTicket} from './meeting-ticket';
+import {PRIVATE_CHAT_VIDEO,privateCallParticipants,planPrivateChatCall,respondPrivateChatCall,chatCallViews} from './member-chat-video';
+import {dueEventReminder,EVENT_REMINDER_OFFSETS,type EventReminderCandidate} from './event-reminders';
+import {verifyPresence,mergePresence,onlinePresenceMinutes} from './meeting-presence';
+import {meetingTurnServers} from './meeting-turn';
 import { NETWORK_FEATURES, MODULE_FEATURES, featureEnabled, networkFeatures, type NetworkFeature } from './network-features';
 import { companyDomain, sameCompanyDomain } from "./company-page-domain";
 import { publicLaunchOffer, launchSettings, validateLaunchBilling } from "./launch-promotion";
@@ -3589,6 +3596,7 @@ export class NetworksService {
       .filter(
         (item) =>
           item.networkId === networkId &&
+          item.data.kind !== PRIVATE_CHAT_VIDEO &&
           (board
             ? item.type === "topic" ||
               (item.type === "announcement" &&
@@ -3642,6 +3650,8 @@ export class NetworksService {
       throw new BadRequestException("Ungültiger Netzwerkinhalt.");
     this.ensureModule(network, type, user.id);
     this.requireContentCreation(user.id, networkId, type);
+    if(type==="event"&&input.recurrenceRule&&process.env.EVENT_AUTOMATION_ENABLED!=="true")
+      throw new ServiceUnavailableException("Veranstaltungsserien sind noch nicht freigeschaltet.");
     const data = {
       ...(typeof input.data === "object" && input.data !== null
         ? (input.data as Record<string, unknown>)
@@ -3655,6 +3665,9 @@ export class NetworksService {
         "Bitte ein Beitragsfoto als PNG, JPG oder WebP bis 1,5 MB hochladen.",
       );
     this.validateContentData(type, data, true);
+    if(type==="event"&&data.meetingProvider==="internal"&&process.env.VIDEO_MEETINGS_ENABLED!=="true")
+      throw new ServiceUnavailableException("Interne Videomeetings sind noch nicht freigeschaltet.");
+    if(type==="event")for(const key of Object.keys(data))if(key.startsWith("eventSeries")||key.startsWith("meetingRoom")||key.startsWith("reminderReceipt"))delete data[key];
     for (const key of [
       "messages",
       "networkPulse",
@@ -3739,10 +3752,18 @@ export class NetworksService {
       createdAt: now,
       updatedAt: now,
     };
-    if (type === "event" && !this.isNetworkManager(user.id, networkId))
-      record.status = "draft";
+    if(type==="event"){
+      if(record.data.meetingProvider==="internal"&&(!["Online","Hybrid"].includes(String(record.data.mode))||!record.startsAt||!record.endsAt||Date.parse(record.endsAt)<=Date.parse(record.startsAt)||Date.parse(record.endsAt)-Date.parse(record.startsAt)>24*3600000))
+        throw new BadRequestException("Ein interner Videotermin benötigt Online/Hybrid sowie Beginn und Ende innerhalb von 24 Stunden.");
+      const rule=eventSeriesRule(input.recurrenceRule,record.startsAt);
+      if(rule){record.data.eventSeriesRule=rule;record.data.eventSeriesRootId=record.id;record.data.eventSeriesIndex=0;record.data.eventSeriesTemplate={startsAt:record.startsAt,endsAt:record.endsAt,title:record.title,description:record.description,data:structuredClone(record.data)};
+        // Validate every materialized date before touching shared portal state.
+        eventSeriesDates(record.startsAt!,record.endsAt,rule);
+      }
+    }
     this.applyEventHomepagePublication(user.id, network, record, input);
     this.store.networkContents.set(record.id, record);
+    if(type==="event"&&process.env.EVENT_AUTOMATION_ENABLED==="true")materializeEventSeries(this.store,record);
     this.notifyContent(
       record,
       user.id,
@@ -3773,6 +3794,7 @@ export class NetworksService {
     const stored = this.store.networkContents.get(contentId);
     if (!stored || stored.networkId !== networkId)
       throw new NotFoundException("Netzwerkinhalt nicht gefunden.");
+    if(stored.data.kind===PRIVATE_CHAT_VIDEO)throw new BadRequestException('Private Videocalls bitte ausschließlich im Mitglieder-Chat verwalten.');
     if (stored.data.kind === 'network_cooperation') throw new BadRequestException('Kooperationen bitte im zugehörigen Mitglieder-Chat gemeinsam bearbeiten und freigeben.');
     const record = { ...stored, data: { ...stored.data } };
     this.ensureModule(this.raw(networkId), record.type, user.id);
@@ -3785,14 +3807,6 @@ export class NetworksService {
     }
     if (input.visibility === "members" || input.visibility === "administrators")
       record.visibility = input.visibility;
-    if (
-      record.type === "event" &&
-      !this.isNetworkManager(user.id, networkId) &&
-      (record.status !== "draft" || (input.status && input.status !== "draft"))
-    )
-      throw new ForbiddenException(
-        "Veranstaltungen veröffentlicht und schließt die Netzwerkleitung.",
-      );
     if (input.assignedToUserId) {
       this.activeNetworkUser(networkId, String(input.assignedToUserId));
       record.assignedToUserId = String(input.assignedToUserId);
@@ -3818,6 +3832,9 @@ export class NetworksService {
       record.status = input.status as NetworkContentRecord["status"];
     if (typeof input.data === "object" && input.data !== null) {
       const data = { ...(input.data as Record<string, unknown>) };
+      if(record.type==="event"&&data.meetingProvider==="internal"&&stored.data.meetingProvider!=="internal"&&process.env.VIDEO_MEETINGS_ENABLED!=="true")
+        throw new ServiceUnavailableException("Interne Videomeetings sind noch nicht freigeschaltet.");
+      if(record.type==="event")for(const key of Object.keys(data))if(key.startsWith("eventSeries")||key.startsWith("meetingRoom")||key.startsWith("reminderReceipt"))delete data[key];
       for (const key of [
         "messages",
         "networkPulse",
@@ -3872,6 +3889,8 @@ export class NetworksService {
         "Bitte ein Beitragsfoto als PNG, JPG oder WebP bis 1,5 MB hochladen.",
       );
     record.updatedAt = new Date().toISOString();
+    if(record.type==="event"&&record.data.meetingProvider==="internal"&&(!["Online","Hybrid"].includes(String(record.data.mode))||!record.startsAt||!record.endsAt||Date.parse(record.endsAt)<=Date.parse(record.startsAt)||Date.parse(record.endsAt)-Date.parse(record.startsAt)>24*3600000))
+      throw new BadRequestException("Ein interner Videotermin benötigt Online/Hybrid sowie Beginn und Ende innerhalb von 24 Stunden.");
     this.applyEventHomepagePublication(
       user.id,
       this.raw(networkId),
@@ -3880,6 +3899,7 @@ export class NetworksService {
     );
     this.store.networkContents.set(record.id, record);
     this.notifyContent(record, user.id, "network.content.updated");
+    if(record.type==="event"&&process.env.EVENT_AUTOMATION_ENABLED==="true")materializeEventSeries(this.store,record);
     return record;
   }
 
@@ -3889,6 +3909,7 @@ export class NetworksService {
     record: NetworkContentRecord,
     input: Record<string, unknown>,
   ) {
+    if(record.data.kind===PRIVATE_CHAT_VIDEO&&input.homepagePublish===true)throw new ForbiddenException('Private Videocalls können nicht öffentlich veröffentlicht werden.');
     if (!Object.hasOwn(input, "homepagePublish")) return;
     if (
       typeof input.homepagePublish !== "boolean" ||
@@ -3977,8 +3998,17 @@ export class NetworksService {
     const record = this.store.networkContents.get(contentId);
     if (!record || record.networkId !== networkId)
       throw new NotFoundException("Netzwerkinhalt nicht gefunden.");
+    if(record.data.kind===PRIVATE_CHAT_VIDEO)throw new BadRequestException('Private Videocalls bitte im Mitglieder-Chat absagen.');
     this.ensureModule(this.raw(networkId), record.type, user.id);
     this.requireContentUpdate(user.id, networkId, record);
+    // A deliberately removed occurrence must not return on a later series pass.
+    if(record.type === "event" && typeof record.data.eventSeriesRootId === "string" && record.data.eventSeriesRootId !== record.id){
+      const root=this.store.networkContents.get(record.data.eventSeriesRootId);
+      if(root?.networkId===networkId && root.type==="event"){
+        const excluded=Array.isArray(root.data.eventSeriesExcludedIds)?root.data.eventSeriesExcludedIds as string[]:[];
+        root.data.eventSeriesExcludedIds=[...new Set([...excluded,record.id])];
+      }
+    }
     if (record.type === "event")
       for (const [id, attendance] of this.store.networkAttendances)
         if (
@@ -4036,7 +4066,128 @@ export class NetworksService {
     return records.sort((a,b)=>a.memberName.localeCompare(b.memberName,"de"));
   }
 
+  private canReceiveEventReminder(userId:string,event:NetworkContentRecord) {
+    try {
+      const user=this.store.users.get(userId),membership=this.store.networkMemberships.find(m=>m.networkId===event.networkId&&m.userId===userId&&m.status==="active");
+      if(!user?.emailVerifiedAt||user.visitorNetworkId||!membership||membership.role==="visitor"||this.raw(event.networkId).status!=="active")return false;
+      this.requireWritableNetwork(userId,event.networkId);this.requireEnabledModule(event.networkId,event.data.kind===PRIVATE_CHAT_VIDEO?"communication":"events",userId);
+      return this.canReadContent(userId,event);
+    } catch {return false;}
+  }
+  eventReminderCandidates(now=new Date()):EventReminderCandidate[] {
+    const result:EventReminderCandidate[]=[];
+    for(const attendance of this.store.networkAttendances.values()){
+      const event=this.store.networkContents.get(attendance.eventId);if(!event||event.networkId!==attendance.networkId)continue;
+      const membership=this.store.networkMemberships.find(m=>m.id===attendance.membershipId&&m.userId===attendance.userId&&m.networkId===attendance.networkId&&m.status==="active");
+      if(!membership)continue;
+      for(const minutesBefore of EVENT_REMINDER_OFFSETS){const candidate=dueEventReminder({event,attendance,minutesBefore,now,canAccessEvent:this.canReceiveEventReminder(attendance.userId,event)});if(candidate)result.push(candidate);}
+    }
+    return result;
+  }
+  async deliverEventReminder(candidate:EventReminderCandidate,now=new Date()) {
+    if(!this.eventReminderCandidates(now).some(c=>c.key===candidate.key))return false;
+    const event=this.event(candidate.networkId,candidate.eventId),network=this.raw(candidate.networkId),user=this.store.users.get(candidate.userId)!;
+    const when=new Date(event.startsAt!).toLocaleString("de-DE",{timeZone:String(event.data.timezone||"Europe/Berlin"),dateStyle:"full",timeStyle:"short"});
+    await this.email.sendNetworkNote(user.email,network.name,`Erinnerung: ${event.title}`,
+      `Du bist zu „${event.title}“ angemeldet. Beginn: ${when}. ${event.data.meetingProvider==="internal"?"Das Online-Meeting findet ausschließlich im angemeldeten Portal statt. Der Videoraum öffnet 15 Minuten vor Beginn.":"Die Einzelheiten findest du in deiner Veranstaltung."}`,
+      event.data.kind===PRIVATE_CHAT_VIDEO?"Mitglieder-Chat öffnen":"Veranstaltung öffnen",event.data.kind===PRIVATE_CHAT_VIDEO?`/portal/netzwerk/${encodeURIComponent(network.slug)}/kommunikation?chat=${encodeURIComponent(String(event.data.chatThreadId))}`:`/portal/netzwerk/${encodeURIComponent(network.slug)}/veranstaltungen?event=${encodeURIComponent(event.id)}`);
+    return true;
+  }
+  materializeUpcomingEvents() {
+    if(process.env.EVENT_AUTOMATION_ENABLED!=="true")return 0;
+    let generated=0;
+    for(const root of [...this.store.networkContents.values()])if(root.type==="event"&&["published","active","completed"].includes(root.status)&&root.data.eventSeriesRootId===root.id&&root.data.eventSeriesRule&&!root.data.eventSeriesStoppedAt&&root.data.eventStatus!=="cancelled"&&this.canReceiveEventReminder(root.createdByUserId,root))
+      generated+=materializeEventSeries(this.store,root);
+    return generated;
+  }
+  stopEventSeries(authorization:string|undefined,networkId:string,eventId:string) {
+    if(process.env.EVENT_AUTOMATION_ENABLED!=="true")throw new ServiceUnavailableException("Veranstaltungsserien sind noch nicht freigeschaltet.");
+    const actor=this.auth.authenticate(authorization);this.requireWritableNetwork(actor.id,networkId);this.requireEnabledModule(networkId,"events",actor.id);
+    const event=this.event(networkId,eventId),root=this.store.networkContents.get(String(event.data.eventSeriesRootId||""));
+    if(!root||root.networkId!==networkId||!root.data.eventSeriesRule||!this.canReadContent(actor.id,root))throw new NotFoundException("Veranstaltungsserie nicht verfügbar.");
+    if(!this.canManageEventAttendance(actor.id,root))throw new ForbiddenException("Nur Veranstalter und Initiator dürfen die Serie beenden.");
+    const now=new Date().toISOString();root.data.eventSeriesStoppedAt ||= now;root.updatedAt=now;let cancelled=0;
+    for(const occurrence of this.store.networkContents.values())if(occurrence.networkId===networkId&&occurrence.type==="event"&&occurrence.data.eventSeriesRootId===root.id&&Date.parse(occurrence.startsAt||"")>Date.parse(now)&&occurrence.data.eventStatus!=="cancelled"){
+      occurrence.data.eventStatus="cancelled";occurrence.updatedAt=now;cancelled++;this.notifyContent(occurrence,actor.id,"network.event.cancelled");
+    }
+    return {stopped:true,cancelled};
+  }
+  async planChatVideo(authorization:string|undefined,networkId:string,input:Record<string,unknown>){
+    const actor=this.auth.authenticate(authorization),targetId=String(input.targetUserId||'');
+    if(process.env.VIDEO_MEETINGS_ENABLED!=='true')throw new ServiceUnavailableException('Videocalls sind noch nicht freigeschaltet.');
+    this.requireWritableNetwork(actor.id,networkId);this.requireEnabledModule(networkId,'communication',actor.id);
+    if(this.raw(networkId).status!=='active'||targetId===actor.id)throw new BadRequestException('Bitte ein anderes Mitglied dieses Netzwerks wählen.');
+    for(const id of [actor.id,targetId]){
+      const user=this.store.users.get(id),member=this.store.networkMemberships.find(m=>m.networkId===networkId&&m.userId===id&&m.status==='active'&&m.role!=='visitor');
+      if(!user?.emailVerifiedAt||user.visitorNetworkId||!member)throw new ForbiddenException('Nur aktive, bestätigte Mitglieder dürfen Videocalls planen.');
+      this.requireWritableNetwork(id,networkId);
+    }
+    const result=planPrivateChatCall(this.store,networkId,actor.id,targetId,{requestId:input.requestId,startsAt:input.startsAt,durationMinutes:input.durationMinutes});
+    if(result.created)this.notifyContent(result.chat,actor.id,'network.video.planned');
+    await this.store.persist();return this.thread(authorization,networkId,result.chat.id);
+  }
+  async respondChatVideo(authorization:string|undefined,networkId:string,eventId:string,input:Record<string,unknown>){
+    const actor=this.auth.authenticate(authorization);this.requireWritableNetwork(actor.id,networkId);this.requireEnabledModule(networkId,'communication',actor.id);
+    if(process.env.VIDEO_MEETINGS_ENABLED!=='true')throw new ServiceUnavailableException('Videocalls sind noch nicht freigeschaltet.');
+    const event=this.event(networkId,eventId),chat=respondPrivateChatCall(this.store,event,actor.id,input.action);
+    this.notifyContent(chat,actor.id,'network.video.response');await this.store.persist();return this.thread(authorization,networkId,chat.id);
+  }
+  meetingAccess(authorization:string|undefined,networkId:string,eventId:string) {
+    const user=this.auth.authenticate(authorization);
+    this.requireWritableNetwork(user.id,networkId);
+    // Platform operators do not receive implicit access to private meetings.
+    const membership=this.store.networkMemberships.find(m=>m.networkId===networkId && m.userId===user.id && m.status==="active");
+    const network=this.raw(networkId);
+    if(network.status!=="active" || !user.emailVerifiedAt || user.visitorNetworkId || !membership || membership.role==="visitor")
+      throw new ForbiddenException("Nur aktive, bestätigte Mitglieder dürfen am Online-Meeting teilnehmen.");
+    const event=this.event(networkId,eventId);
+    this.requireEnabledModule(networkId,event.data.kind===PRIVATE_CHAT_VIDEO?"communication":"events",user.id);
+    if(!this.canReadContent(user.id,event) || !["published","active"].includes(event.status) ||
+      event.data.eventStatus==="cancelled" || event.data.meetingProvider!=="internal" || !["Online","Hybrid"].includes(String(event.data.mode)))
+      throw new NotFoundException("Internes Online-Meeting nicht verfügbar.");
+    const host=event.createdByUserId===user.id || (event.data.kind!==PRIVATE_CHAT_VIDEO&&membership.role==="network_admin");
+    const registered=[...this.store.networkAttendances.values()].some(a=>a.networkId===networkId && a.eventId===eventId &&
+      a.userId===user.id && a.membershipId===membership.id && a.response==="registered");
+    if(!host && !registered)throw new ForbiddenException("Bitte zuerst verbindlich zur Teilnahme anmelden.");
+    const now=Date.now(),start=Date.parse(event.startsAt||""),end=Date.parse(event.endsAt||"");
+    if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end-start>24*3600000 || now<start-15*60000 || now>=end+15*60000)
+      throw new ForbiddenException("Der Videoraum ist nur im Zeitfenster der Veranstaltung geöffnet.");
+    // No implicit production activation. Existing online events remain untouched.
+    if(process.env.VIDEO_MEETINGS_ENABLED!=="true" || !process.env.VIDEO_SIGNING_PRIVATE_KEY || !process.env.VIDEO_SIGNAL_URL || Buffer.byteLength(process.env.VIDEO_PRESENCE_SECRET||"")<32)
+      throw new ServiceUnavailableException("Interne Videomeetings sind noch nicht freigeschaltet.");
+    let signal:URL;
+    try {signal=new URL(process.env.VIDEO_SIGNAL_URL);}
+    catch {throw new ServiceUnavailableException("Videotechnik ist nicht vollständig konfiguriert.");}
+    if(signal.protocol!=="wss:" || signal.username || signal.password || signal.search || signal.hash)
+      throw new ServiceUnavailableException("Videotechnik benötigt eine geschützte Verbindung.");
+    try {
+      return {...signMeetingTicket({networkId,eventId,userId:user.id,membershipId:membership.id,role:host?"host":"participant"},
+        process.env.VIDEO_SIGNING_PRIVATE_KEY,now),signalUrl:signal.href,role:host?"host":"participant",iceServers:meetingTurnServers({networkId,eventId,userId:user.id},end+15*60000,now)};
+    } catch {throw new ServiceUnavailableException("Videotechnik ist nicht vollständig konfiguriert.");}
+  }
+
+  async recordMeetingPresence(body:unknown,timestamp:string|undefined,signature:string|undefined){
+    if(process.env.VIDEO_MEETINGS_ENABLED!=="true"||!process.env.VIDEO_PRESENCE_SECRET||!this.store.homepageReadsSafe())throw new ServiceUnavailableException("Videorückmeldungen sind nicht verfügbar.");
+    let message;try{message=verifyPresence(body,process.env.VIDEO_PRESENCE_SECRET,timestamp,signature);}catch{throw new ForbiddenException("Ungültige Videorückmeldung.");}
+    const event=this.event(message.networkId,message.eventId),membership=this.store.networkMemberships.find(m=>m.id===message.membershipId&&m.networkId===message.networkId&&m.userId===message.userId);
+    if(event.data.meetingProvider!=="internal"||!membership||membership.role==="visitor")throw new ForbiddenException("Unpassende Videorückmeldung.");
+    const at=Date.parse(message.at),start=Date.parse(event.startsAt||""),end=Date.parse(event.endsAt||"");
+    if(!Number.isFinite(start)||!Number.isFinite(end)||at<start-15*60000||at>end+16*60000)throw new ForbiddenException("Videorückmeldung außerhalb des Termins.");
+    let record=[...this.store.networkAttendances.values()].find(a=>a.networkId===message.networkId&&a.eventId===message.eventId&&a.membershipId===membership.id&&a.userId===message.userId);
+    const existing=record?.meetingPresence?.some(s=>s.id===message.sessionId);
+    if(!existing&&(!this.canReceiveEventReminder(message.userId,event)||!["published","active","completed"].includes(event.status)||event.data.eventStatus==="cancelled"||(!this.canManageEventAttendance(message.userId,event)&&record?.response!=="registered")))throw new ForbiddenException("Teilnahme nicht berechtigt.");
+    if(!record){record={id:randomUUID(),networkId:message.networkId,eventId:message.eventId,membershipId:membership.id,userId:message.userId,response:"pending",attendance:"pending",guestNames:[],companionCount:0,note:null,updatedByUserId:"video-server",createdAt:message.at,updatedAt:message.at};}
+    const before={response:record.response,attendance:record.attendance,guestNames:[...record.guestNames],companionCount:record.companionCount,note:record.note};
+    record.meetingPresence=mergePresence(record.meetingPresence||[],message);
+    // A trusted successful join, not opening the dialog or requesting a ticket.
+    if(record.meetingPresence.some(s=>s.joinedAt)&&record.attendance==="pending"){
+      record.attendance="present";record.updatedByUserId="video-server";record.history||=[];
+      record.history.push({at:message.at,actorUserId:"video-server",before,after:{...before,attendance:"present"}});
+    }
+    record.updatedAt=new Date().toISOString();this.store.networkAttendances.set(record.id,record);await this.store.persist();return {accepted:true};
+  }
   private canManageEventAttendance(userId:string,event:NetworkContentRecord) {
+    if(event.data.kind===PRIVATE_CHAT_VIDEO)return event.createdByUserId===userId&&privateCallParticipants(this.store,event).includes(userId);
     return this.isNetworkInitiator(userId,event.networkId) ||
       (event.createdByUserId===userId && !this.store.users.get(userId)?.visitorNetworkId &&
         this.store.networkMemberships.some(m=>m.networkId===event.networkId&&m.userId===userId&&m.status==="active"&&m.role!=="visitor"));
@@ -4064,7 +4215,7 @@ export class NetworksService {
     for(const date of [from,until])if(date){const time=Date.parse(date+"T00:00:00Z");if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date)throw new BadRequestException("Ungültiges Kalenderdatum.");}
     if(from&&until&&until<from)throw new BadRequestException("Ungültiger Zeitraum.");
     const localDate=(date:string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(date));
-    const events=[...this.store.networkContents.values()].filter(e=>e.networkId===networkId && e.type==="event" &&
+    const events=[...this.store.networkContents.values()].filter(e=>e.networkId===networkId && e.type==="event" && e.data.kind!==PRIVATE_CHAT_VIDEO &&
       ["published","active","completed"].includes(e.status) && e.data.eventStatus!=="cancelled" &&
       (!from || !!e.startsAt && localDate(e.startsAt)>=from) && (!until || !!e.startsAt && localDate(e.startsAt)<=until));
     const stored=[...this.store.networkAttendances.values()].filter(r=>r.networkId===networkId);
@@ -4383,6 +4534,7 @@ export class NetworksService {
         (item) =>
           item.networkId === networkId &&
           item.data.kind !== "network_invitation" &&
+          item.data.kind !== PRIVATE_CHAT_VIDEO &&
           item.type !== "conversation" &&
           visibleCooperation(this.store, item) &&
           this.canReadContent(user.id, item) &&
@@ -4881,6 +5033,7 @@ export class NetworksService {
         n.readAt = new Date().toISOString();
     return {
       ...this.boardPresentation(record),
+      ...(record.type==='conversation'&&record.data.directChat===true&&process.env.VIDEO_MEETINGS_ENABLED==='true'?{videoCalls:chatCallViews(this.store,record,actor.id)}:{}),
       currentUserId: actor.id,
       canEdit:
         record.createdByUserId === actor.id ||
@@ -5379,6 +5532,7 @@ export class NetworksService {
     ];
   }
   private canReadContent(userId: string, record: NetworkContentRecord) {
+    if(record.data.kind===PRIVATE_CHAT_VIDEO)return privateCallParticipants(this.store,record).includes(userId);
     if (!visibleCooperation(this.store, record)) return false;
     if (record.data.kind === "network_invitation") return false;
     if (record.type === "conversation")
@@ -5399,6 +5553,7 @@ export class NetworksService {
   }
   private contentModuleAvailable(userId: string, record: NetworkContentRecord) {
     try {
+      if(record.data.kind===PRIVATE_CHAT_VIDEO){this.requireEnabledModule(record.networkId,"communication",userId);return privateCallParticipants(this.store,record).includes(userId);}
       if (["bundesliga_game", "prob_game"].includes(String(record.data.kind))) this.requireFeature(record.networkId, "sports");
       else this.ensureModule(this.raw(record.networkId), record.type, userId);
       if (record.data.profileArea === "offers") this.requireFeature(record.networkId, "offers");
@@ -5598,6 +5753,8 @@ export class NetworksService {
         );
     }
     if (type === "event") {
+      if(data.reminderMinutes!==undefined&&(!Array.isArray(data.reminderMinutes)||data.reminderMinutes.length>2||data.reminderMinutes.some(v=>!EVENT_REMINDER_OFFSETS.includes(v as 1440|30))||new Set(data.reminderMinutes).size!==data.reminderMinutes.length))
+        throw new BadRequestException("Erinnerungen sind nur 24 Stunden und 30 Minuten vor Beginn möglich.");
       if (
         data.capacity &&
         (!Number.isInteger(Number(data.capacity)) ||
@@ -6033,7 +6190,8 @@ export class NetworksService {
       organization = this.store.organizations.get(membership.organizationId);
     return {
       ...record,
-      history: record.history?.map(h=>({...h,actorName:(()=>{const actor=this.store.users.get(h.actorUserId);return actor?`${actor.firstName} ${actor.lastName}`.trim():"Verwaltung";})()})),
+      ...(record.meetingPresence?{onlineMinutes:onlinePresenceMinutes(record.meetingPresence,this.store.networkContents.get(record.eventId)?.endsAt||null)}:{}),
+      history: record.history?.map(h=>({...h,actorName:(()=>{if(h.actorUserId==="video-server")return "Videoserver · automatisch";const actor=this.store.users.get(h.actorUserId);return actor?`${actor.firstName} ${actor.lastName}`.trim():"Verwaltung";})()})),
       memberUserId: membership.userId,
       memberName: user
         ? `${user.firstName} ${user.lastName}`.trim()
@@ -6222,8 +6380,9 @@ export class NetworksService {
     networkId: string,
     type: NetworkContentType,
   ) {
-    this.requireNetworkAccess(userId, networkId);
-    if (type === "event") this.requireNetworkInitiator(userId, networkId);
+    this.requireWritableNetwork(userId, networkId);
+    if(type==="event"&&process.env.VIDEO_MEETINGS_ENABLED!=="true"&&process.env.EVENT_AUTOMATION_ENABLED!=="true")
+      this.requireNetworkInitiator(userId,networkId);
     const user = this.store.users.get(userId);
     if (user?.accountRole === "platform_admin") return;
     const network = this.raw(networkId);
@@ -6237,6 +6396,7 @@ export class NetworksService {
     );
     if (!membership)
       throw new ForbiddenException("Kein Zugriff auf dieses Netzwerk.");
+    if(membership.role==="visitor")throw new ForbiddenException("Besucherzugang: Dieses Netzwerk ist nur lesbar.");
     if (["network_admin", "moderator"].includes(membership.role)) return;
     if (
       ![
@@ -6258,8 +6418,9 @@ export class NetworksService {
     networkId: string,
     record: NetworkContentRecord,
   ) {
-    this.requireNetworkAccess(userId, networkId);
-    if (record.type === "event") this.requireNetworkInitiator(userId, networkId);
+    this.requireWritableNetwork(userId, networkId);
+    if(record.type==="event"&&process.env.VIDEO_MEETINGS_ENABLED!=="true"&&process.env.EVENT_AUTOMATION_ENABLED!=="true")
+      this.requireNetworkInitiator(userId,networkId);
     const user = this.store.users.get(userId);
     if (
       user?.accountRole === "platform_admin" &&
@@ -6277,6 +6438,9 @@ export class NetworksService {
     );
     if (!membership)
       throw new ForbiddenException("Kein Zugriff auf dieses Netzwerk.");
+    if(membership.role==="visitor")throw new ForbiddenException("Besucherzugang: Dieses Netzwerk ist nur lesbar.");
+    if(record.type==="event" && !this.isNetworkInitiator(userId,networkId) && record.createdByUserId!==userId)
+      throw new ForbiddenException("Nur Veranstalter und Initiator dürfen diese Veranstaltung bearbeiten.");
     if (record.type === "conversation" && record.createdByUserId !== userId)
       throw new ForbiddenException(
         "Nur der Gesprächsersteller darf die Gesprächsdaten ändern.",

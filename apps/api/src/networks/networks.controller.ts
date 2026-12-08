@@ -13,6 +13,11 @@ import { AutomaticBillingService } from "./automatic-billing.service";
 
 @Controller("networks")
 export class NetworksController {
+  @Post("video/presence") videoPresence(
+    @Body() body:unknown,
+    @Headers("x-video-timestamp") timestamp:string|undefined,
+    @Headers("x-video-signature") signature:string|undefined,
+  ){return this.networks.recordMeetingPresence(body,timestamp,signature);}
   constructor(
     private readonly networks: NetworksService,
     private readonly billing: AutomaticBillingService,
@@ -660,6 +665,22 @@ export class NetworksController {
       body,
     );
   }
+  @Post(":networkId/events/:eventId/series/stop") stopEventSeries(
+    @Headers("authorization") authorization:string|undefined,
+    @Param("networkId") networkId:string,
+    @Param("eventId") eventId:string,
+  ) {return this.networks.stopEventSeries(authorization,networkId,eventId);}
+  @Post(":networkId/chat-video") planChatVideo(
+    @Headers('authorization') authorization:string|undefined,@Param('networkId') networkId:string,@Body() body:Record<string,unknown>,
+  ){return this.networks.planChatVideo(authorization,networkId,body);}
+  @Post(":networkId/chat-video/:eventId/response") respondChatVideo(
+    @Headers('authorization') authorization:string|undefined,@Param('networkId') networkId:string,@Param('eventId') eventId:string,@Body() body:Record<string,unknown>,
+  ){return this.networks.respondChatVideo(authorization,networkId,eventId,body);}
+  @Post(":networkId/events/:eventId/meeting/access") meetingAccess(
+    @Headers("authorization") authorization:string|undefined,
+    @Param("networkId") networkId:string,
+    @Param("eventId") eventId:string,
+  ) {return this.networks.meetingAccess(authorization,networkId,eventId);}
   @Post(":networkId/events/:eventId/attendance/pdf") attendancePdf(
     @Headers("authorization") authorization:string|undefined,
     @Param("networkId") networkId:string,

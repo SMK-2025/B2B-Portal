@@ -16,6 +16,7 @@ import "./city-marketing.css";
 import { CityOrbit } from "./city-orbit";
 import {MarketingLogo} from "./marketing-logo";
 import { CityContributionPresentation } from "./city-contribution-presentation";
+import {CompanyShowcase} from './company-showcase';
 
 type City = (typeof CITY_NETWORKS)[number];
 const HERO_PHOTO_KEYS = ["bremen", "koeln", "leverkusen", "hamburg", "berlin", "muenchen"];
@@ -594,6 +595,7 @@ export function CityMarketing({
       <Header prefix={prefix} city={city} />
       <main id="cm-main">
         <Hero city={city} prefix={prefix} />
+        {!city&&!preview&&<CompanyShowcase/>}
         {!city && <Directory prefix={prefix} />}
         <Benefits city={city} />
         {city ? (

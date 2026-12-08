@@ -2391,6 +2391,14 @@ export class NetworksService {
     reconcileCityMembers(this.store,user.id);
     return this.store.networkMemberships
       .filter((item) => item.userId === user.id && item.status === "active")
+      // One unavailable network must not break login to the user's other networks.
+      // Direct access still goes through get()/requireNetworkAccess and stays blocked.
+      .filter((item) => {
+        const network = this.store.networks.get(item.networkId);
+        return network?.status === "active" ||
+          (network?.status === "trial" && !!network.trialEndsAt &&
+            Date.parse(network.trialEndsAt) > Date.now());
+      })
       .map((item) => ({
         membership: item,
         network: this.get(item.networkId),

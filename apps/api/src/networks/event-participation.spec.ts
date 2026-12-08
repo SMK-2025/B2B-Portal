@@ -16,6 +16,11 @@ function fixture(){
  return {store,service,network,event,memberId};
 }
 describe("event participation and organizer permissions",()=>{
+ it("filters by Berlin calendar date rather than UTC date",()=>{
+  const f=fixture();f.event.startsAt="2026-06-01T22:30:00Z";
+  expect(f.service.eventParticipation("owner",f.network.id,{from:"2026-06-02",until:"2026-06-02"}).eventCount).toBe(1);
+  expect(f.service.eventParticipation("owner",f.network.id,{from:"2026-06-01",until:"2026-06-01"}).eventCount).toBe(0);
+ });
  it.each(["Vor Ort","Online","Hybrid"])("keeps RSVP and attendance independent for %s",mode=>{
   const f=fixture();f.event.data.mode=mode;
   f.service.updateOwnAttendance("member",f.network.id,f.event.id,{response:"registered"});

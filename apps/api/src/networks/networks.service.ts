@@ -4052,9 +4052,10 @@ export class NetworksService {
     const from=query.from?this.dateOnly(query.from,"Zeitraum von"):"",until=query.until?this.dateOnly(query.until,"Zeitraum bis"):"";
     for(const date of [from,until])if(date){const time=Date.parse(date+"T00:00:00Z");if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date)throw new BadRequestException("Ungültiges Kalenderdatum.");}
     if(from&&until&&until<from)throw new BadRequestException("Ungültiger Zeitraum.");
+    const localDate=(date:string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(date));
     const events=[...this.store.networkContents.values()].filter(e=>e.networkId===networkId && e.type==="event" &&
       ["published","active","completed"].includes(e.status) && e.data.eventStatus!=="cancelled" &&
-      (!from || !!e.startsAt && e.startsAt.slice(0,10)>=from) && (!until || !!e.startsAt && e.startsAt.slice(0,10)<=until));
+      (!from || !!e.startsAt && localDate(e.startsAt)>=from) && (!until || !!e.startsAt && localDate(e.startsAt)<=until));
     const stored=[...this.store.networkAttendances.values()].filter(r=>r.networkId===networkId);
     const rows=new Map<string,{membershipId:string;memberName:string;organizationName:string;events:number;registered:number;declined:number;unanswered:number;present:number;absent:number;unchecked:number;noShows:number;pastEvents:number;lastAttendedAt:string|null}>();
     for(const event of events){

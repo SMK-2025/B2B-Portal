@@ -376,7 +376,7 @@ describe("network tenancy", () => {
     });
     expect(
       networks.attendance(initiatorBearer, network.id, event.id),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(
       networks.attendance(initiatorBearer, network.id, event.id)[0],
     ).toMatchObject({

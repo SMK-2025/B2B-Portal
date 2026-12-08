@@ -514,7 +514,7 @@ export function NetworkModuleWorkspace({
     try {
       setAttendance(
         await portalRequest<Attendance[]>(
-          `/networks/${networkId}/events/${item.id}/attendance`,
+          `/networks/${networkId}/events/${item.id}/attendance?roster=1`,
           { token },
         ),
       );

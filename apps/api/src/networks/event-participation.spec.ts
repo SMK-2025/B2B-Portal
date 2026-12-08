@@ -24,8 +24,9 @@ describe("event participation and organizer permissions",()=>{
  });
  it("shows the full roster to the creator and initiator, only own data to members",()=>{
   const f=fixture();
-  expect(f.service.attendance("creator",f.network.id,f.event.id)).toHaveLength(3);
-  expect(f.service.attendance("initiator",f.network.id,f.event.id).every(r=>r.response==="pending")).toBe(true);
+  expect(f.service.attendance("creator",f.network.id,f.event.id,true)).toHaveLength(3);
+  expect(f.service.attendance("initiator",f.network.id,f.event.id,true).every(r=>r.response==="pending")).toBe(true);
+  expect(f.service.attendance("initiator",f.network.id,f.event.id)).toEqual([]);
   expect(f.store.networkAttendances.size).toBe(0);
   expect(f.service.attendance("member",f.network.id,f.event.id)).toEqual([]);
   f.service.updateOwnAttendance("member",f.network.id,f.event.id,{response:"registered",guestNames:["Guest"],companionCount:1});

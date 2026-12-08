@@ -4000,6 +4000,7 @@ export class NetworksService {
     authorization: string | undefined,
     networkId: string,
     eventId: string,
+    includePending = false,
   ) {
     const actor = this.auth.authenticate(authorization);
     this.requireNetworkAccess(actor.id, networkId);
@@ -4019,11 +4020,12 @@ export class NetworksService {
         (item) =>
           item.networkId === networkId &&
           item.eventId === eventId &&
+          (includePending || item.response !== "pending") &&
           (canManage ||
             item.membershipId === own?.id),
       )
       .map((item) => this.attendanceView(item));
-    if (canManage && ["published", "active", "completed"].includes(event.status)) {
+    if (includePending && canManage && ["published", "active", "completed"].includes(event.status)) {
       for (const membership of this.eventRoster(event)) {
         if (records.some(r => r.membershipId === membership.id)) continue;
         records.push(this.attendanceView({id:"pending-"+membership.id,networkId,eventId,membershipId:membership.id,userId:membership.userId,

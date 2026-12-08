@@ -637,8 +637,9 @@ export class NetworksController {
     @Headers("authorization") authorization: string | undefined,
     @Param("networkId") networkId: string,
     @Param("eventId") eventId: string,
+    @Query("roster") roster?: string,
   ) {
-    return this.networks.attendance(authorization, networkId, eventId);
+    return this.networks.attendance(authorization, networkId, eventId, roster === "1");
   }
   @Get(":networkId/event-participation") eventParticipation(
     @Headers("authorization") authorization:string|undefined,

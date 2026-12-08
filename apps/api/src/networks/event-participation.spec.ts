@@ -16,6 +16,14 @@ function fixture(){
  return {store,service,network,event,memberId};
 }
 describe("event participation and organizer permissions",()=>{
+ it("allows PDF exports only for the event creator and initiator in the correct network",async()=>{
+  const f=fixture();
+  await expect(f.service.exportAttendancePdf("member",f.network.id,f.event.id,{})).rejects.toThrow(/exportieren/);
+  await expect(f.service.exportAttendancePdf("other",f.network.id,f.event.id,{})).rejects.toThrow();
+  await expect(f.service.exportAttendancePdf("creator","foreign",f.event.id,{})).rejects.toThrow();
+  const file=await f.service.exportAttendancePdf("creator",f.network.id,f.event.id,{search:"member",response:"pending"});
+  expect(file.contentType).toBe("application/pdf");expect(file.filename.endsWith(".pdf")).toBe(true);expect(Buffer.from(file.base64,"base64").subarray(0,5).toString()).toBe("%PDF-");
+ });
  it("filters by Berlin calendar date rather than UTC date",()=>{
   const f=fixture();f.event.startsAt="2026-06-01T22:30:00Z";
   expect(f.service.eventParticipation("owner",f.network.id,{from:"2026-06-02",until:"2026-06-02"}).eventCount).toBe(1);

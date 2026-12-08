@@ -1,7 +1,7 @@
 "use client";
 import { NetworkText } from "./network-text-editor";
 import {EventAttendanceManagement,type EventAttendanceRow} from "./event-attendance-management";
-import {attendanceExportHtml} from "../lib/event-attendance-export";
+import type {AttendanceFilters} from "../lib/event-attendance-export";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { getPortalSession, portalRequest } from "../lib/portal-api";
@@ -566,26 +566,14 @@ export function NetworkModuleWorkspace({
     );
     await openAttendance(attendanceEvent);
   }
-  function exportAttendance(kind: "excel" | "pdf",selected:Attendance[],filterLabel:string) {
+  async function exportAttendance(filters:AttendanceFilters) {
     if (!attendanceEvent) return;
-    const html=attendanceExportHtml({title:attendanceEvent.title,rows:selected,filterLabel,kind,startsAt:attendanceEvent.startsAt,location:String(attendanceEvent.data.publicLocation||attendanceEvent.data.location||"")});
-    if (kind === "excel") {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(
-        new Blob(["\ufeff", html], { type: "application/vnd.ms-excel" }),
-      );
-      a.download = `teilnehmer-${attendanceEvent.title.replace(/[^\p{L}\p{N}._-]+/gu,"-")}-gefiltert.xls`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    } else {
-      const win = window.open("", "_blank");
-      if (win) {
-        win.document.write(
-          html.replace("</body>","<script>window.addEventListener('load',()=>window.print());<\/script></body>"),
-        );
-        win.document.close();
-      } else setNotice("Bitte erlauben Sie das Druckfenster für den PDF-Export.");
-    }
+    const token=getPortalSession();if(!token)throw new Error("Bitte erneut anmelden.");
+    const file=await portalRequest<{filename:string;contentType:string;base64:string}>(`/networks/${networkId}/events/${attendanceEvent.id}/attendance/pdf`,{token,body:filters,timeoutMs:60000});
+    const binary=atob(file.base64);if(file.contentType!=="application/pdf"||!binary.startsWith("%PDF-"))throw new Error("Keine gültige PDF-Datei erhalten.");
+    const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})),a=document.createElement("a");
+    a.href=url;a.download=file.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
   function exportCsv() {
     const rows = [
@@ -1844,20 +1832,6 @@ export function NetworkModuleWorkspace({
               )}
             {!access?.readOnly && (access?.isInitiator || attendanceEvent.createdByUserId===access?.currentUserId) && (
               <>
-                <header>
-                  <div>
-                    <span>
-                      <NetworkText id="ui.network-module-workspace.885537a9b2344454">
-                        ANWESENHEITSLISTE
-                      </NetworkText>
-                    </span>
-                    <h3>
-                      <NetworkText id="ui.network-module-workspace.8bac3dfa393054db">
-                        Tatsächliche Teilnahme dokumentieren
-                      </NetworkText>
-                    </h3>
-                  </div>
-                </header>
                 <EventAttendanceManagement rows={attendance} onExport={exportAttendance} onSave={async(row,patch)=>{
                   const token=getPortalSession();if(!token)throw new Error("Bitte erneut anmelden.");
                   await portalRequest(`/networks/${networkId}/events/${attendanceEvent.id}/attendance/${row.membershipId}`,{token,body:patch});

@@ -14,6 +14,7 @@ import {availableCityNetworks,cityPackagePlan} from "./city-package";
 import { networkPulse, updatePulse, visibleCooperation, activatePulseOnReply, pulsePeople } from './network-pulse';
 import { createRecommendation, respondRecommendation, recommendationRows, recommendationPulse } from './member-recommendations';
 import {memberPhoto} from './member-photo';
+import {attendancePdf,pdfAttendanceSelection} from './attendance-pdf';
 import { NETWORK_FEATURES, MODULE_FEATURES, featureEnabled, networkFeatures, type NetworkFeature } from './network-features';
 import { companyDomain, sameCompanyDomain } from "./company-page-domain";
 import { publicLaunchOffer, launchSettings, validateLaunchBilling } from "./launch-promotion";
@@ -4039,6 +4040,16 @@ export class NetworksService {
     return this.isNetworkInitiator(userId,event.networkId) ||
       (event.createdByUserId===userId && !this.store.users.get(userId)?.visitorNetworkId &&
         this.store.networkMemberships.some(m=>m.networkId===event.networkId&&m.userId===userId&&m.status==="active"&&m.role!=="visitor"));
+  }
+  async exportAttendancePdf(authorization:string|undefined,networkId:string,eventId:string,input:Record<string,unknown>){
+    const actor=this.auth.authenticate(authorization);
+    this.requireNetworkAccess(actor.id,networkId);
+    this.requireEnabledModule(networkId,"events",actor.id);
+    const event=this.event(networkId,eventId);
+    if(!this.canManageEventAttendance(actor.id,event)||!this.canReadContent(actor.id,event))throw new ForbiddenException("Nur Veranstalter und Initiator dürfen die Teilnehmerliste exportieren.");
+    const selection=pdfAttendanceSelection(this.attendance(authorization,networkId,eventId,true),input),network=this.raw(networkId);
+    const pdf=await attendancePdf({networkName:network.name,title:event.title,startsAt:event.startsAt,location:String(event.data.publicLocation||event.data.location||""),color:network.primaryColor,filterLabel:selection.label,rows:selection.rows});
+    return {filename:`teilnehmer-${event.title.replace(/[^\p{L}\p{N}._-]+/gu,"-")}.pdf`,contentType:"application/pdf",base64:Buffer.from(pdf).toString("base64")};
   }
   private eventRoster(event:NetworkContentRecord) {
     return this.store.networkMemberships.filter(m=>m.networkId===event.networkId && m.status==="active" && m.role!=="visitor" &&

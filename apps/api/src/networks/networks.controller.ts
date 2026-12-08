@@ -660,6 +660,12 @@ export class NetworksController {
       body,
     );
   }
+  @Post(":networkId/events/:eventId/attendance/pdf") attendancePdf(
+    @Headers("authorization") authorization:string|undefined,
+    @Param("networkId") networkId:string,
+    @Param("eventId") eventId:string,
+    @Body() body:Record<string,unknown>,
+  ){return this.networks.exportAttendancePdf(authorization,networkId,eventId,body);}
   @Post(":networkId/events/:eventId/attendance/:membershipId") memberAttendance(
     @Headers("authorization") authorization: string | undefined,
     @Param("networkId") networkId: string,

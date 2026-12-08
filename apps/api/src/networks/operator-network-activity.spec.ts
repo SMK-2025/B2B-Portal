@@ -54,6 +54,12 @@ describe("operator network activity overview", () => {
       type: "conversation",
       title: "PRIVATE MESSAGE",
     });
+    store.networkContents.set("private-video", {
+      ...content,
+      id: "private-video",
+      title: "PRIVATE VIDEO MEETING",
+      data: {kind:"member_chat_video",chatThreadId:"private",participantUserIds:["member","other"]},
+    });
     store.networkContents.set("other", {
       ...content,
       id: "other",
@@ -80,7 +86,7 @@ describe("operator network activity overview", () => {
     expect(first.pendingCount).toBe(1);
     expect(first.unreadCount).toBe(2);
     expect(JSON.stringify(first)).not.toMatch(
-      /PRIVATE MESSAGE|OTHER NETWORK|SECRET/,
+      /PRIVATE MESSAGE|PRIVATE VIDEO MEETING|OTHER NETWORK|SECRET/,
     );
     const seen = service.markOperatorNetworkActivitySeen(owner, a.id, {
       asOf: first.asOf,

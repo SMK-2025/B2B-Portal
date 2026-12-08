@@ -845,7 +845,8 @@ export class NetworksService {
     }> = [];
     const pendingUsers = new Set<string>();
     for (const content of this.store.networkContents.values()) {
-      if (content.networkId !== networkId) continue;
+      // Private chat meetings share event infrastructure, never operator activity.
+      if (content.networkId !== networkId || content.data.kind === PRIVATE_CHAT_VIDEO) continue;
       if (content.data.admissionStatus === "pending") {
         pendingUsers.add(content.createdByUserId);
         items.push({

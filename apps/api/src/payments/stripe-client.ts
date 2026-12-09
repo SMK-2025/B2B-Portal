@@ -2,16 +2,19 @@ import { BadRequestException, ServiceUnavailableException } from "@nestjs/common
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const STRIPE_VERSION = "2025-06-30.basil";
+export const STRIPE_PORTAL_APP = "unternehmer-netzwerke";
 export async function stripeRequest(path: string, fields?: Record<string, string>, key?: string): Promise<any> {
   if (!process.env.STRIPE_SECRET_KEY) throw new ServiceUnavailableException("Stripe ist noch nicht eingerichtet.");
   if (!/^\/[a-z_\/0-9?=&%.-]+$/i.test(path)) throw new Error("Invalid Stripe resource");
+  const tagged=fields&&["/customers","/prices","/tax_rates","/subscription_schedules","/checkout/sessions"].includes(path)
+    ?{...fields,"metadata[portal_app]":STRIPE_PORTAL_APP}:fields;
   try {
     const r = await fetch("https://api.stripe.com/v1" + path, {
       method: fields ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(15000),
       headers: { Authorization: "Bearer " + process.env.STRIPE_SECRET_KEY,
         "Stripe-Version": STRIPE_VERSION, ...(fields ? {"Content-Type":"application/x-www-form-urlencoded"} : {}),
         ...(key ? {"Idempotency-Key":"un-sepa-v1-" + key} : {}) },
-      ...(fields ? {body: new URLSearchParams(fields).toString()} : {}),
+      ...(tagged ? {body: new URLSearchParams(tagged).toString()} : {}),
     });
     const value = await r.json();
     if (!r.ok) throw new Error("Stripe request failed");

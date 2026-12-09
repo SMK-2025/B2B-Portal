@@ -1,19 +1,22 @@
-import { Injectable, BadRequestException, NotFoundException, ConflictException, ServiceUnavailableException, Logger, OnModuleInit, OnApplicationShutdown } from "@nestjs/common";
+import { Injectable, Optional, BadRequestException, NotFoundException, ConflictException, ServiceUnavailableException, Logger, OnModuleInit, OnApplicationShutdown } from "@nestjs/common";
 import { PortalStore } from "../core/portal.store";
 import { AuthService } from "../auth/auth.service";
+import { EmailService } from "../auth/email.service";
+import {CalendarBillingService} from "./calendar-billing.service";
 import type { NetworkOrderRecord } from "../core/domain";
 import { stripeSepaConfigured } from "./sepa-policy";
-import { stripeCheckoutUrl, stripeRequest, verifyStripeEvent } from "./stripe-client";
+import { stripeCheckoutUrl, stripeRequest, verifyStripeEvent, STRIPE_PORTAL_APP } from "./stripe-client";
 
 const idOf=(v:any):string=>typeof v==="string"?v:typeof v?.id==="string"?v.id:"";
 @Injectable()
 export class SepaService implements OnModuleInit,OnApplicationShutdown {
   private readonly working = new Set<string>();
+  private readonly mailing = new Set<string>();
   private readonly logger=new Logger(SepaService.name);
   private timer?:ReturnType<typeof setInterval>;
   private reconciling=false;
   private cursor=0;
-  constructor(private store:PortalStore, private auth:AuthService){}
+  constructor(private store:PortalStore, private auth:AuthService,@Optional() private email?:EmailService,@Optional() private calendar?:CalendarBillingService){}
   onModuleInit(){
     if(process.env.NODE_ENV==="test")return;
     this.timer=setInterval(()=>void this.reconcile(),300_000);this.timer.unref();
@@ -35,10 +38,11 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
           if(checkout.status==="complete"&&checkout.mode==="setup"&&idOf(checkout.customer)===s.customerId&&checkout.metadata?.portal_order===o.id)
             await this.startSchedule(o,idOf(checkout.setup_intent));
         }
+        if(s.calendarPlan)continue;
         if(!s.subscriptionId)continue;
         const invoices=await stripeRequest("/invoices?subscription="+encodeURIComponent(s.subscriptionId)+"&limit=100");
         if(invoices.has_more)throw new ServiceUnavailableException("Unvollständige Monatsrechnungsübersicht.");
-        for(const invoice of invoices.data || [])await this.syncInvoice(invoice);
+        for(const invoice of invoices.data || [])await this.syncInvoice(invoice,s.invoices.some(i=>i.id===invoice.id&&i.status==="failed"));
         // A lost refund/dispute webhook must not leave a reversed debit counted as paid.
         await this.auditPaymentReversals(o);
         const subscription=await stripeRequest("/subscriptions/"+encodeURIComponent(s.subscriptionId));
@@ -77,7 +81,7 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
     if(!stripeSepaConfigured()) throw new ServiceUnavailableException("SEPA ist noch nicht freigeschaltet.");
     if(!Number.isFinite(Date.parse(o.submittedAt)) || Date.now()-Date.parse(o.submittedAt)>86_400_000)
       throw new ConflictException("Mandat bitte innerhalb von 24 Stunden nach Buchung abschließen. Für diese Buchung ist eine manuelle Prüfung erforderlich.");
-    if(s.scheduleId || s.scheduleAttemptedAt) throw new ConflictException("Das Mandat wurde bereits verarbeitet. Bitte Zahlungsstatus prüfen.");
+    if(s.scheduleId || s.scheduleAttemptedAt || s.calendarPlan&&s.mandateId) throw new ConflictException("Das Mandat wurde bereits verarbeitet. Bitte Zahlungsstatus prüfen.");
     if(this.working.has(o.id)) throw new ConflictException("Die Zahlungsseite wird bereits vorbereitet.");
     this.working.add(o.id);
     try {
@@ -91,7 +95,8 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
       if(!s.customerId) {
         const c=await stripeRequest("/customers",{name:o.invoiceCompany,email:o.invoiceEmail,
           "address[line1]":o.invoiceStreet,"address[postal_code]":o.invoicePostalCode,
-          "address[city]":o.invoiceCity,"address[country]":"DE", "metadata[portal_order]":o.id},"customer-"+o.id);
+          "address[city]":o.invoiceCity,"address[country]":"DE", "metadata[portal_order]":o.id,
+          "invoice_settings[footer]":"unternehmer-netzwerke.de · Media Online Innovations Group, Inhaber Martin Kelm\nIm Weidenblech 25 · 51371 Leverkusen · Steuernummer: 230/5176/2697\nKontakt: mail@media-online-innovations.group"},"customer-"+o.id);
         s.customerId=c.id;
         await this.store.persist();
       }
@@ -105,7 +110,8 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
         success_url:back+"eingereicht",cancel_url:back+"abgebrochen",
         client_reference_id:o.id,"metadata[portal_order]":o.id,"metadata[portal_network]":o.networkId,
         "setup_intent_data[metadata][portal_order]":o.id,
-        "custom_text[submit][message]":`${monthly} inklusive Umsatzsteuer monatlich, ${o.minimumTermMonths} Monatsraten. Die vereinbarte Vertragslaufzeit bleibt bestehen. Hier erteilen Sie das Lastschriftmandat.`,
+        "setup_intent_data[metadata][portal_app]":STRIPE_PORTAL_APP,
+        "custom_text[submit][message]":s.calendarPlan?`Regulär ${monthly} inklusive Umsatzsteuer je vollem Kalendermonat. Erster und letzter Monat anteilig; zwölf Monate Laufzeit. Einstieg plus erster voller Monat gemeinsam, danach Einzugsauftrag am letzten Freitag für den Folgemonat. Eigene Portalrechnungen; Vorankündigung mindestens zwei Kalendertage vor Einreichung. Hier erteilen Sie das Lastschriftmandat.`:`${monthly} inklusive Umsatzsteuer monatlich, ${o.minimumTermMonths} Monatsraten. Die vereinbarte Vertragslaufzeit bleibt bestehen. Hier erteilen Sie das Lastschriftmandat.`,
       },"checkout-"+o.id+"-"+(s.checkoutAttempt || 0));
       s.checkoutId=session.id;
       await this.store.persist();
@@ -121,6 +127,12 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
   }
   async webhook(raw:Buffer|undefined, signature:string|undefined) {
     const event=verifyStripeEvent(raw,signature),v=event.data.object;
+    const app=v.metadata?.portal_app || v.parent?.subscription_details?.metadata?.portal_app;
+    if(app && app!==STRIPE_PORTAL_APP)return {received:true};
+    if(this.calendar&&(["payment_intent.processing","payment_intent.succeeded","payment_intent.payment_failed","payment_intent.canceled","charge.refunded","charge.dispute.created"].includes(event.type))){
+      const handled=await this.calendar.event(event.type,v);
+      if(handled||event.type.startsWith("payment_intent."))return {received:true};
+    }
     if(event.type==="checkout.session.completed") {
       const o=this.store.networkOrders.get(String(v.metadata?.portal_order || ""));
       if(!o?.sepa || o.paymentPlan!=="sepa_monthly") return {received:true};
@@ -195,7 +207,9 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
       periodStart:invoice.lines?.data?.[0]?.period?.start,periodEnd:invoice.lines?.data?.[0]?.period?.end};
     const old=s.invoices.findIndex(i=>i.id===entry.id);
     if(old>=0&&s.invoices[old].status==="review")return;
-    if(old>=0)s.invoices[old]=entry;else s.invoices.push(entry);
+    const previous=old>=0?s.invoices[old]:undefined;
+    const record={...entry,...(previous?.paidEmailSentAt?{paidEmailSentAt:previous.paidEmailSentAt}:{}),...(previous?.failedEmailSentAt?{failedEmailSentAt:previous.failedEmailSentAt}:{})};
+    if(old>=0)s.invoices[old]=record;else s.invoices.push(record);
     const paidTotal=s.invoices.filter(i=>i.status==="paid").reduce((n,i)=>n+i.amount,0);
     o.paymentStatus=s.invoices.some(i=>i.status==="review")||s.error?"open":s.invoices.some(i=>i.status==="failed")?"overdue":paidTotal>=(o.grossCents || Infinity)?"paid":"open";
     if(s.invoices.some(i=>i.status==="review")||s.error)s.status="review";
@@ -203,10 +217,21 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
     else if(s.status!=="cancelled")s.status=o.paymentStatus==="overdue"?"payment_failed":"active";
     o.paidAt=o.paymentStatus==="paid"?entry.paidAt||null:null;
     await this.store.persist();
+    const mailField=paid?"paidEmailSentAt":"failedEmailSentAt";
+    if(this.email && record.url && !record[mailField] && !this.mailing.has(record.id)) {
+      this.mailing.add(record.id);
+      try {
+        // Mail delivery never changes payment truth; a failed delivery is retried by reconciliation.
+        await this.email.sendSepaInvoiceStatus({to:o.invoiceEmail,number:invoice.number || record.id,paid,grossCents:amount,url:record.url});
+        const current=s.invoices.find(i=>i.id===record.id);
+        if(current)current[mailField]=new Date().toISOString();
+        await this.store.persist();
+      }finally{this.mailing.delete(record.id);}
+    }
   }
   private async startSchedule(o:NetworkOrderRecord, setupIntentId:string) {
     const s=o.sepa!;
-    if(s.scheduleId)return;
+    if(s.scheduleId||s.calendarPlan&&s.mandateId)return;
     if(this.working.has(o.id))throw new ConflictException("Mandatsverarbeitung läuft bereits.");
     if(!setupIntentId.startsWith("seti_"))throw new BadRequestException("Ungültiger Mandatsvorgang.");
     this.working.add(o.id);
@@ -218,6 +243,15 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
       const mandate=await stripeRequest("/mandates/"+encodeURIComponent(idOf(setup.mandate)));
       if(method.type!=="sepa_debit" || idOf(method.customer)!==s.customerId || mandate.status!=="active" || mandate.type!=="multi_use" || idOf(mandate.payment_method)!==method.id)
         throw new BadRequestException("Kein aktives wiederverwendbares SEPA-Mandat.");
+      if(s.calendarPlan){
+        if(o.status!=="accepted"||Date.parse(o.serviceEndsAt||"")<=Date.now()||Date.now()-Date.parse(o.submittedAt)>86_400_000)throw new BadRequestException("Die Buchung ist nicht mehr aktiv.");
+        const reference=mandate.payment_method_details?.sepa_debit?.reference,last4=method.sepa_debit?.last4,creditorId=process.env.STRIPE_SEPA_CREDITOR_ID||"";
+        if(typeof reference!=="string"||!reference||!/^\d{4}$/.test(last4||"")||!/^[A-Z]{2}\d{2}[A-Z0-9]{4,31}$/.test(creditorId)){
+          throw new ServiceUnavailableException("SEPA-Rechnungsangaben noch nicht vollständig.");
+        }
+        s.setupIntentId=setup.id;s.paymentMethodId=method.id;s.mandateId=mandate.id;
+        s.mandateReference=reference;s.bankLast4=last4;s.creditorId=creditorId;s.status="active";await this.store.persist();return;
+      }
       s.setupIntentId=setup.id;s.paymentMethodId=method.id;s.mandateId=mandate.id;
       const schedules=await stripeRequest("/subscription_schedules?customer="+encodeURIComponent(s.customerId!)+"&limit=100");
       if(schedules.has_more)throw new ServiceUnavailableException("Abostatus ist nicht vollständig prüfbar. Vor einem Einzug manuell prüfen.");
@@ -232,7 +266,7 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
         const price=await stripeRequest("/prices",{currency:"eur",unit_amount:String(o.monthlyNetCents),
           tax_behavior:"exclusive","recurring[interval]":"month","product_data[name]":"Mitgliedschaft · unternehmer-netzwerke.de",
           "metadata[portal_order]":o.id},"price-"+o.id);
-        const tax=await stripeRequest("/tax_rates",{display_name:"Umsatzsteuer",percentage:"19",inclusive:"false",country:"DE"},"vat-de19");
+        const tax=await stripeRequest("/tax_rates",{display_name:"Umsatzsteuer",percentage:"19",inclusive:"false",country:"DE"},"vat-de19-portal-app-v1");
         s.scheduleAttemptedAt=new Date().toISOString();s.status="collecting";await this.store.persist();
         // Fixed number of monthly collections, no silent renewal beyond the booked term.
         schedule=await stripeRequest("/subscription_schedules",{
@@ -242,6 +276,7 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
           "phases[0][items][0][price]":price.id,"phases[0][items][0][quantity]":"1",
           "phases[0][default_tax_rates][0]":tax.id,"phases[0][iterations]":String(o.minimumTermMonths),
           "phases[0][metadata][portal_order]":o.id,"phases[0][proration_behavior]":"none",
+          "phases[0][metadata][portal_app]":STRIPE_PORTAL_APP,
         },"schedule-"+o.id);
       }
       s.scheduleId=schedule.id;s.subscriptionId=idOf(schedule.subscription);s.status="collecting";

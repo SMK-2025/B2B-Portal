@@ -13,6 +13,7 @@ import { zugferdInvoice } from "./zugferd-invoice";
 import { addCalendarDays, berlinMidnight } from "./invoice-schedule";
 import { randomUUID } from "node:crypto";
 import type { NetworkOrderRecord } from "../core/domain";
+import {CITY_REPLACEMENT_SCHEMA} from "../payments/city-expansion-schema";
 
 @Injectable()
 export class AutomaticBillingService
@@ -53,7 +54,7 @@ export class AutomaticBillingService
         id text PRIMARY KEY, order_id text UNIQUE NOT NULL, number text UNIQUE NOT NULL,
         payload jsonb NOT NULL, pdf_base64 text, status text NOT NULL DEFAULT 'ready',
         created_at timestamptz NOT NULL DEFAULT now(), sent_at timestamptz, error text
-      );`);
+      );`+CITY_REPLACEMENT_SCHEMA);
     this.timer = setInterval(() => {
       void this.tick();
     }, 60_000);
@@ -246,8 +247,10 @@ export class AutomaticBillingService
       return;
     // A dedicated, transactional ledger is independent of the portal snapshot.
     await this.store.persist();
+    let replaced=false;
     await this.sql.begin(async (tx) => {
       await tx.unsafe("SELECT pg_advisory_xact_lock(6620427)");
+      if((await tx.unsafe("SELECT replacement_order_id FROM b2b_city_order_replacements WHERE order_id=$1",[order.id])).length){replaced=true;return;}
       if (order.manualServiceInvoice && (await tx.unsafe("SELECT order_id FROM b2b_waived_service_orders WHERE order_id=$1", [order.id])).length)
         throw new ConflictException("Dieser Auftrag ist beitragsfrei.");
       const existing = await tx.unsafe(
@@ -288,6 +291,7 @@ export class AutomaticBillingService
         [randomUUID(), order.id, number, JSON.stringify(payload)],
       );
     });
+    if(replaced)return;
     const rows = (await this.sql.unsafe(
       "SELECT * FROM b2b_invoices WHERE order_id=$1",
       [order.id],

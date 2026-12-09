@@ -29,6 +29,18 @@ const berlinDate = (s: string) =>
     day: "2-digit",
   }).format(new Date(s));
 export function invoiceXml(d: InvoiceData): string {
+  if(d.creditNote){
+    const c=d.creditNote,base=structuredClone(d);delete base.creditNote;
+    if(d.calendar||d.directDebit||d.prepaidCents||!c.originalNumber||c.originalNumber.length>60||!Number.isSafeInteger(c.roundingCents)||Math.abs(c.roundingCents)>1||c.creditGrossCents!==d.order.grossCents!+c.roundingCents||c.creditGrossCents<0)throw Error("Invalid credit document");
+    calendarDate(c.originalIssuedOn);
+    let result=invoiceXml(base).replace('<ram:TypeCode>380</ram:TypeCode>','<ram:TypeCode>381</ram:TypeCode>');
+    result=result.replace(/<ram:SpecifiedTradeSettlementPaymentMeans>[\s\S]*?<\/ram:SpecifiedTradeSettlementPaymentMeans>/,'<ram:SpecifiedTradeSettlementPaymentMeans><ram:TypeCode>1</ram:TypeCode><ram:Information>Verrechnung mit neuem Stadtnetzwerk-Paket</ram:Information></ram:SpecifiedTradeSettlementPaymentMeans>');
+    result=result.replace('14 Tage nach Rechnungsdatum ohne Abzug','Guthaben zur Verrechnung mit dem neu gebuchten Stadtnetzwerk-Paket; keine zusätzliche Zahlung.');
+    if(c.roundingCents)result=result.replace('<ram:GrandTotalAmount>',`<ram:RoundingAmount>${amount(c.roundingCents)}</ram:RoundingAmount><ram:GrandTotalAmount>`);
+    result=result.replace(/<ram:DuePayableAmount>[^<]+<\/ram:DuePayableAmount>/,`<ram:DuePayableAmount>${amount(c.creditGrossCents)}</ram:DuePayableAmount>`);
+    return result.replace('</ram:ApplicableHeaderTradeSettlement>',`<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${xml(c.originalNumber)}</ram:IssuerAssignedID></ram:InvoiceReferencedDocument></ram:ApplicableHeaderTradeSettlement>`);
+  }
+  if(d.prepaidCents!==undefined&&(!d.calendar||!Number.isSafeInteger(d.prepaidCents)||d.prepaidCents<0||d.prepaidCents>d.order.grossCents!))throw Error("Invalid prepaid amount");
   const o = d.order,
     net = o.annualNetCents!,
     vat = o.vatCents!,
@@ -67,7 +79,7 @@ export function invoiceXml(d: InvoiceData): string {
     );
   const start = berlinDate(o.serviceStartsAt!),
     end = berlinDate(new Date(Date.parse(o.serviceEndsAt!) - 1).toISOString());
-  return `<?xml version="1.0" encoding="UTF-8"?>
+  const result=`<?xml version="1.0" encoding="UTF-8"?>
 <rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
 <rsm:ExchangedDocumentContext><ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>urn:cen.eu:en16931:2017</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>
 <rsm:ExchangedDocument><ram:ID>${xml(d.number)}</ram:ID><ram:TypeCode>380</ram:TypeCode><ram:IssueDateTime><udt:DateTimeString format="102">${date(d.issuedOn)}</udt:DateTimeString></ram:IssueDateTime></rsm:ExchangedDocument>
@@ -88,6 +100,7 @@ export function invoiceXml(d: InvoiceData): string {
 <ram:SpecifiedTradePaymentTerms><ram:Description>${d.directDebit?"SEPA-Lastschrift ab Fälligkeit. Bitte nicht zusätzlich überweisen.":"14 Tage nach Rechnungsdatum ohne Abzug"}</ram:Description><ram:DueDateDateTime><udt:DateTimeString format="102">${date(d.dueOn)}</udt:DateTimeString></ram:DueDateDateTime>${d.directDebit?`<ram:DirectDebitMandateID>${xml(d.directDebit.mandateReference)}</ram:DirectDebitMandateID>`:""}</ram:SpecifiedTradePaymentTerms>
 <ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:LineTotalAmount>${amount(net)}</ram:LineTotalAmount><ram:ChargeTotalAmount>0.00</ram:ChargeTotalAmount><ram:AllowanceTotalAmount>0.00</ram:AllowanceTotalAmount><ram:TaxBasisTotalAmount>${amount(net)}</ram:TaxBasisTotalAmount><ram:TaxTotalAmount currencyID="EUR">${amount(vat)}</ram:TaxTotalAmount><ram:GrandTotalAmount>${amount(gross)}</ram:GrandTotalAmount><ram:TotalPrepaidAmount>0.00</ram:TotalPrepaidAmount><ram:DuePayableAmount>${amount(gross)}</ram:DuePayableAmount></ram:SpecifiedTradeSettlementHeaderMonetarySummation>
 </ram:ApplicableHeaderTradeSettlement></rsm:SupplyChainTradeTransaction></rsm:CrossIndustryInvoice>`;
+  return d.prepaidCents?result.replace('<ram:TotalPrepaidAmount>0.00</ram:TotalPrepaidAmount>',`<ram:TotalPrepaidAmount>${amount(d.prepaidCents)}</ram:TotalPrepaidAmount>`).replace(`<ram:DuePayableAmount>${amount(gross)}</ram:DuePayableAmount>`,`<ram:DuePayableAmount>${amount(gross-d.prepaidCents)}</ram:DuePayableAmount>`):result;
 }
 export async function zugferdInvoice(d: InvoiceData): Promise<Uint8Array> {
   const dir = await mkdtemp(join(tmpdir(), "b2b-invoice-"));

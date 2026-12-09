@@ -54,6 +54,9 @@ export function reconcileCityMembers(store: PortalStore, userId?: string) {
   // Paid city packages are explicit booking grants, independent of profile publication.
   // No invoice is duplicated in the derived networks; all local conversations stay local.
   for(const order of store.networkOrders.values()) {
+    // A prepared expansion is only a mandate offer, not an access grant.
+    // Replaced packages remain historical receipts, never entitlement sources.
+    if(order.cityReplacedBy || order.cityExpansion && order.cityExpansion.state!=="accepted") continue;
     if(!order.cityPackage || order.kind!=="member_annual" || order.status!=="accepted" || (userId && order.orderedByUserId!==userId) || !order.serviceEndsAt || !Number.isFinite(Date.parse(order.serviceEndsAt)) || Date.parse(order.serviceEndsAt)<=Date.now()) continue;
     const source=store.networkMemberships.find(m=>m.id===order.membershipId && m.userId===order.orderedByUserId && m.networkId===order.networkId && m.status==="active" && !m.cityAccess && m.role!=="visitor");
     const user=source&&store.users.get(source.userId);

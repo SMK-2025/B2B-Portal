@@ -5,6 +5,8 @@ import { join } from "node:path";
 import type { NetworkOrderRecord } from "../core/domain";
 import type {CalendarSepaPeriod} from "../payments/calendar-months";
 export type InvoiceData = {
+  prepaidCents?:number;
+  creditNote?:{originalNumber:string;originalIssuedOn:string;roundingCents:number;creditGrossCents:number};
   calendar?:CalendarSepaPeriod;
   directDebit?:{mandateReference:string;creditorId:string;collectOn:string;last4:string};
   referralMonths?: number;
@@ -73,7 +75,7 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
   );
   page.drawRectangle({ x: 0, y: 835, width: 596, height: 7, color: accent });
   page.drawImage(logo, { x: 42, y: 754, width: 216, height: 216 * logo.height / logo.width });
-  write("RECHNUNG", 553, 789, 13, true, true);
+  write(data.creditNote?"RECHNUNGSKORREKTUR":"RECHNUNG", 553, 789, data.creditNote?10:13, true, true);
   write("Digitales Netzwerkpartner-Portal", 553, 768, 9, false, true);
   write("Tel.: 0214/330140-60", 553, 711, 9, false, true);
   write("mail@media-online-innovations.group", 553, 695, 9, false, true);
@@ -114,15 +116,15 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
     }
   }
   [
-    ["Rechnungsnummer", data.number],
+    [data.creditNote?"Korrekturbeleg":"Rechnungsnummer", data.number],
     ["Rechnungsdatum", date(data.issuedOn)],
     ["Kundennummer", o.orderedByUserId.slice(0, 8).toUpperCase()],
-    [data.directDebit?"Einzug ab":"Zahlbar bis", date(data.dueOn)],
+    [data.creditNote?"Verrechnung":data.directDebit?"Einzug ab":"Zahlbar bis", data.creditNote?"Neues Stadtpaket":date(data.dueOn)],
   ].forEach(([label, value], i) => {
     write(label, 553, 642 - i * 29, 8, false, true);
     write(value, 553, 629 - i * 29, 10, i === 0, true);
   });
-  write(data.calendar?"Monatsrechnung":"Rechnung", 42, 452, 26, true);
+  write(data.creditNote?"Rechnungskorrektur":data.calendar?"Monatsrechnung":"Rechnung", 42, 452, 26, true);
   write(data.issuedOn >= "2026-12-07" ? "Mitgliedszugang unternehmer-netzwerke.de" : "Mitgliedszugang B2B Matching", 42, 428, 13, true);
   const lastDay = new Date(Date.parse(o.serviceEndsAt!) - 1).toISOString();
   write(
@@ -138,10 +140,10 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
     color: rgb(0.94, 0.95, 0.99),
   });
   write("Leistung", 52, 363, 9, true);
-  write(data.calendar?"Tage":"Monate", 384, 363, 9, true, true);
-  write("Netto / Monat", 465, 363, 9, true, true);
+  write(data.creditNote?"Anteil":data.calendar?"Tage":"Monate", 384, 363, 9, true, true);
+  write(data.creditNote?"Netto / Anteil":"Netto / Monat", 465, 363, 9, true, true);
   write("Netto", 543, 363, 9, true, true);
-  write(data.order.cityPackage ? (data.order.cityPackage.nationwide ? "Bundesweiter Zugang zu allen Stadtnetzwerken" : `Zugang zu ${data.order.cityPackage.selectedSlugs.length} Stadtnetzwerken`) : "Portalnutzung und Vernetzung", 52, 332, 10, true);
+  write(data.creditNote?"Anrechnung nicht genutzter Mitgliedschaft":data.order.cityPackage ? (data.order.cityPackage.nationwide ? "Bundesweiter Zugang zu allen Stadtnetzwerken" : `Zugang zu ${data.order.cityPackage.selectedSlugs.length} Stadtnetzwerken`) : "Portalnutzung und Vernetzung", 52, 332, 10, true);
   if (data.referralMonths) write(`Berücksichtigt: ${data.referralMonths} Freimonat(e) aus Empfehlung`, 52, 314, 9);
   write(data.calendar?`${data.calendar.days}/${data.calendar.calendarDays}`:String(o.minimumTermMonths - (data.referralMonths || 0)), 384, 332, 10, false, true);
   write(money(o.monthlyNetCents), 465, 332, 10, false, true);
@@ -152,6 +154,18 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
   write(money(o.vatCents!), 543, 267, 10, false, true);
   write("Gesamtbetrag", 330, 233, 12, true);
   write(money(o.grossCents!), 543, 233, 15, true, true);
+  if(data.creditNote){
+    write(`Bezug: ${data.creditNote.originalNumber} vom ${date(data.creditNote.originalIssuedOn)}`,42,313,8);
+    if(data.creditNote.roundingCents){write("Centgenaue Rundung",454,213,9,false,true);write(money(data.creditNote.roundingCents),543,213,9,false,true);}
+    write("Guthaben zur Verrechnung",42,188,11,true);write(money(data.creditNote.creditGrossCents),543,188,12,true,true);
+    write("Das Guthaben wird mit dem neu gebuchten Stadtnetzwerk-Paket verrechnet.",42,162,9);
+    write("Keine erneute Zahlung und kein zusätzlicher Überweisungsauftrag erforderlich.",42,144,9);
+  }else if(data.prepaidCents){
+    write("Verrechnetes Guthaben",454,213,9,false,true);write("- "+money(data.prepaidCents),543,213,9,false,true);
+    write("Offener Betrag",42,187,11,true);write(money(o.grossCents!-data.prepaidCents),543,187,12,true,true);
+    write(o.grossCents===data.prepaidCents?"Vollständig durch Guthaben gedeckt. Kein Einzug erforderlich.":`SEPA-Einzug ab ${date(data.dueOn)}. Bitte nicht zusätzlich überweisen.`,42,163,9);
+    if(data.directDebit){write(`Mandatsreferenz: ${data.directDebit.mandateReference}`,42,144,8);write(`Gläubiger-ID: ${data.directDebit.creditorId} · Konto endet auf ${data.directDebit.last4}`,42,127,8);}
+  }else{
   write(
     data.directDebit?`SEPA-Einzug ab ${date(data.dueOn)}. Bitte nicht zusätzlich überweisen.`:`Bitte bis ${date(data.dueOn)} überweisen. Verwendungszweck: ${data.number}`,
     42,
@@ -166,6 +180,7 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
     write("Media Online Innovations Group · Banking Circle (Vivid)", 42, 170, 10);
     write("IBAN: DE18 2022 0800 0058 8861 21", 42, 153, 10, true);
     write("BIC: SXPYDEHHXXX", 42, 136, 10);
+  }
   }
   write("Media Online Innovations Group, Inhaber: Martin Kelm", 42, 89, 8);
   write(

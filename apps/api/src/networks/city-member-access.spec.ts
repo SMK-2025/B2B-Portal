@@ -33,14 +33,14 @@ describe("operator premium / club headquarters city memberships",()=>{
     expect(networkKind(f.club)).toBe("club");expect(networkKind(f.privateNetwork)).toBe("private");
     expect(()=>f.service.participants(f.member,"private")).toThrow();
   });
-  it("one operator grant covers all 50 cities, new city provisioning, and survives a store roundtrip",async()=>{
+  it("one operator grant covers all 80 cities, new city provisioning, and survives a store roundtrip",async()=>{
     const f=fixture();f.store.networks.delete("berlin");
     await f.service.setCityMemberAccess(f.operator,"lerros",{enabled:true,sourceMembershipId:"source"});
-    expect(f.store.networkMemberships.filter(m=>m.cityAccess&&m.status==="active")).toHaveLength(49);
+    expect(f.store.networkMemberships.filter(m=>m.cityAccess&&m.status==="active")).toHaveLength(79);
     f.network("berlin",CITY_NETWORKS.find(c=>c.key==="berlin")!.slug);reconcileCityMembers(f.store);
-    expect(f.service.mine(f.member)).toHaveLength(51);expect(premiumInCity(f.store,"lerros","dortmund")).toBe(true);expect(premiumInCity(f.store,"lerros","club")).toBe(false);
+    expect(f.service.mine(f.member)).toHaveLength(81);expect(premiumInCity(f.store,"lerros","dortmund")).toBe(true);expect(premiumInCity(f.store,"lerros","club")).toBe(false);
     const before=f.store.snapshot();reconcileCityMembers(f.store);expect(f.store.snapshot()).toBe(before);
-    const state=JSON.parse(before);expect(state.users.find(([id]:[string])=>id==="lerros")[1].cityPremium.enabled).toBe(true);expect(state.networkMemberships.filter((m:NetworkMembershipRecord)=>m.cityAccess)).toHaveLength(50);
+    const state=JSON.parse(before);expect(state.users.find(([id]:[string])=>id==="lerros")[1].cityPremium.enabled).toBe(true);expect(state.networkMemberships.filter((m:NetworkMembershipRecord)=>m.cityAccess)).toHaveLength(80);
     expect(f.store.networkOrders.size).toBe(0);
     expect(f.service.listMembers(f.operator,"dortmund")[0].premium).toBe(true);
   });

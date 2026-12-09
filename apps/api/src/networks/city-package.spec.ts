@@ -14,10 +14,10 @@ function fixture(){
  const source=networks[0];return {store,networks,source,now,slugs:(count:number)=>networks.slice(0,count).map(n=>n.slug)};
 }
 describe("server-authoritative city package",()=>{
- it.each([[1,990,false],[5,4950,false],[9,8910,false],[10,14900,true],[50,14900,true]])("prices %i cities at %i cents and nationwide=%s",(count,minimum,nationwide)=>{
+ it.each([[1,990,false],[5,4950,false],[9,8910,false],[10,14900,true],[50,14900,true],[80,14900,true]])("prices %i cities at %i cents and nationwide=%s",(count,minimum,nationwide)=>{
   const f=fixture(),before=JSON.stringify(f.source),plan=cityPackagePlan(f.store,f.source,f.slugs(count));
   expect(plan.cityPackage).toMatchObject({minimumMonthlyNetCents:minimum,nationwide});
-  expect(plan.cityPackage!.networkIds).toHaveLength(nationwide?50:count);
+  expect(plan.cityPackage!.networkIds).toHaveLength(nationwide?80:count);
   expect(pricing(plan.network).monthlyNetCents).toBe(minimum);
   expect(()=>pricing(plan.network,minimum+2500)).toThrow();
   expect(()=>pricing(plan.network,minimum-1)).toThrow();
@@ -31,7 +31,7 @@ describe("server-authoritative city package",()=>{
   f.source.settings.memberContribution!.enabled=false;
   expect(cityPackagePlan(f.store,f.source,[f.source.slug]).cityPackage).toBeUndefined();
   expect(()=>cityPackagePlan(f.store,f.source,f.slugs(3))).toThrow();
-  expect(availableCityNetworks(f.store)).toHaveLength(49);
+  expect(availableCityNetworks(f.store)).toHaveLength(79);
  });
  it("binds price versions to selected cities and leaves omitted scope unchanged",()=>{
   const f=fixture();expect(cityPackagePlan(f.store,f.source).network).toBe(f.source);

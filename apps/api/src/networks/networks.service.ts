@@ -3645,7 +3645,7 @@ export class NetworksService {
       data: {
         ...item.data,
         boardImageUrl: image,
-        boardImageIsLogo: Boolean(logo || item.data.kind===OPERATOR_BOARD_POST || (item.data.kind === 'network_cooperation' && item.data.cooperationLogo)),
+        boardImageIsLogo: Boolean(logo || (item.data.kind===OPERATOR_BOARD_POST && item.data.boardImageIsLogo!==false) || (item.data.kind === 'network_cooperation' && item.data.cooperationLogo)),
       },
     };
   }
@@ -4691,7 +4691,8 @@ export class NetworksService {
       recent: visible
         .slice()
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .slice(0, 8),
+        .slice(0, 8)
+        .map((item) => item.data.kind===OPERATOR_BOARD_POST ? this.boardPresentation(item) : item),
       recentMembers,
       upcomingEvents: events
         .filter(
@@ -4725,10 +4726,9 @@ export class NetworksService {
         .filter(
           (item) =>
             item.type === "announcement" ||
-            (item.type === "topic" &&
-              item.data.category === "Neuigkeit des Initiators"),
+            item.type === "topic",
         )
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 6)
         .map((item) => this.boardPresentation(item)),
     };

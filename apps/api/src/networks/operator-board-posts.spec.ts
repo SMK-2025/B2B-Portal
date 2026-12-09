@@ -27,6 +27,18 @@ describe('operator posts and topic-specific mail notices',()=>{
   const posts=[...f.store.networkContents.values()];expect(posts).toHaveLength(2);for(const post of posts){expect(post.data.imageUrl).toBe(image);expect(post.data.boardImageIsLogo).toBe(false);}
   expect(f.email.sendNetworkNote).not.toHaveBeenCalled();
  });
+ it('shows the same newest published board posts on the dashboard and complete board with correct pictures',async()=>{
+  const f=fixture(),image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aqusAAAAASUVORK5CYII=',body={...input(),imageUrl:image},preview=f.service.previewOperatorBoard('owner',body);
+  await f.service.publishOperatorBoard('owner',{...body,requestId:randomUUID(),audienceHash:preview.audienceHash});
+  const network=f.networks[0],source=[...f.store.networkContents.values()].find(p=>p.networkId===network.id)!;
+  for(const [id,type,status,at] of [['ordinary','topic','published','2026-01-02'],['announcement','announcement','published','2026-01-01'],['draft','topic','draft','2099-01-01'],['archived','topic','archived','2099-01-02']] as const)f.store.networkContents.set(id,{...source,id,title:id,type,status,createdAt:at,updatedAt:'2099-01-03',data:{category:'Allgemein'}});
+  const dashboard=f.service.dashboard('alice',network.id),board=f.service.listContent('alice',network.id,'noticeboard');
+  expect(dashboard.announcements.map(p=>p.id)).toEqual(board.filter(p=>['published','active','completed'].includes(p.status)&&p.visibility==='members').slice(0,6).map(p=>p.id));
+  expect(dashboard.announcements.map(p=>p.id)).toEqual([source.id,'ordinary','announcement']);
+  for(const item of [dashboard.announcements[0],board.find(p=>p.id===source.id)!,dashboard.recent.find(p=>p.id===source.id)!]){expect(item.data.boardImageUrl).toBe(image);expect(item.data.boardImageIsLogo).toBe(false);expect(item.data).not.toHaveProperty('operatorMailUserIds');expect(item.data).not.toHaveProperty('audienceHash');}
+  expect(dashboard.announcements.every(p=>p.networkId===network.id)).toBe(true);
+  expect(f.email.sendNetworkNote).not.toHaveBeenCalled();
+ });
  it('allows only the platform operator to choose networks, preview or publish',async()=>{
   const f=fixture();for(const id of ['initiator','alice','outsider']){expect(()=>f.service.operatorBoardOverview(id)).toThrow();expect(()=>f.service.previewOperatorBoard(id,input())).toThrow();await expect(f.service.publishOperatorBoard(id,input())).rejects.toThrow();}
  });

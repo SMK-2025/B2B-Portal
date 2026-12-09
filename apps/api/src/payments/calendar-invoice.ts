@@ -14,5 +14,7 @@ export function calendarInvoiceData(order:NetworkOrderRecord,periodKey:string,nu
   const copy=structuredClone(order);
   copy.annualNetCents=period.netCents;copy.vatCents=period.vatCents;copy.grossCents=period.grossCents;
   copy.serviceStartsAt=berlinMidnight(period.from);copy.serviceEndsAt=berlinMidnight(period.until);
-  return {number,issuedOn,dueOn:payment.collectOn,order:copy,calendar:structuredClone(period) as CalendarSepaPeriod,directDebit:{...payment}};
+  const prepaidCents=order.cityExpansion?.allocations.find(a=>a.periodKey===periodKey)?.grossCents||0;
+  if(prepaidCents<0||prepaidCents>period.grossCents)throw Error("Unmatched prepaid allocation");
+  return {number,issuedOn,dueOn:payment.collectOn,order:copy,calendar:structuredClone(period) as CalendarSepaPeriod,directDebit:{...payment},...(prepaidCents?{prepaidCents}:{})};
 }

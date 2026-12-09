@@ -18,6 +18,8 @@ export class NetworkVideoClient {
  private refreshTimer:ReturnType<typeof setInterval>|null=null;private syncTimer:ReturnType<typeof setTimeout>|null=null;
  private syncing=false;private syncAgain=false;private stopped=false;private connected=false;
  private peerId="";private role="participant";private peers:VideoPeer[]=[];private blocked=false;private error="";
+ private preferredPeer="";
+ preferSpeaker(peerId:string){if(this.preferredPeer===peerId)return;this.preferredPeer=peerId;this.scheduleSync();}
  constructor(private readonly requestGrant:()=>Promise<Grant>,private readonly changed:(state:VideoSnapshot)=>void,private readonly options:{relayOnly?:boolean}={}){}
  private iceServers(grant:Grant){
   const servers=grant.iceServers||[],hostname=new URL(grant.signalUrl).hostname;
@@ -98,7 +100,7 @@ export class NetworkVideoClient {
     const available=view.producers.filter(p=>p.peerId!==this.peerId);
     // Conservative initial limits; never subscribe every participant to every HD stream.
     const selected=[...available.filter(p=>p.kind==="audio").slice(0,19),
-     ...available.filter(p=>p.kind==="video").sort((a,b)=>Number(b.source==="screen")-Number(a.source==="screen")).slice(0,5)];
+     ...available.filter(p=>p.kind==="video").sort((a,b)=>Number(b.source==="screen")-Number(a.source==="screen")||Number(b.peerId===this.preferredPeer)-Number(a.peerId===this.preferredPeer)).slice(0,5)];
     const ids=new Set(selected.map(p=>p.id));
     for(const [id,{consumer}]of this.consumers)if(!ids.has(id)){consumer.close();this.consumers.delete(id);await this.rpc("closeConsumer",{consumerId:consumer.id}).catch(()=>{});}
     for(const info of selected){if(this.consumers.has(info.id))continue;

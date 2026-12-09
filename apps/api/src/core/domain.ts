@@ -365,15 +365,17 @@ export interface NetworkRevenueRecord {
 export interface NetworkOrderRecord {
   paymentPlan?: "sepa_monthly";
   sepa?: {
+    calendarPlan?: ReturnType<typeof import("../payments/calendar-months").calendarSepaPlan>;
     version: string; acceptedAt: string;
     status: "mandate_pending" | "collecting" | "active" | "payment_failed" | "cancelled" | "completed" | "review";
     monthlyVatCents: number; monthlyGrossCents: number;
     customerId?: string; checkoutId?: string; checkoutAttempt?: number;
     setupIntentId?: string; paymentMethodId?: string; mandateId?: string;
+    mandateReference?:string; creditorId?:string; bankLast4?:string;
     scheduleId?: string; subscriptionId?: string; scheduleAttemptedAt?: string;
     error?: string;
     lastSyncedAt?: string; lastSyncError?: string;
-    invoices: { id: string; status: "paid" | "failed" | "review"; amount: number; created: number; paidAt?: string; periodStart?: number; periodEnd?: number; url?: string }[];
+    invoices: { id: string; status: "paid" | "failed" | "review"; amount: number; created: number; paidAt?: string; periodStart?: number; periodEnd?: number; url?: string; paidEmailSentAt?: string; failedEmailSentAt?: string }[];
   };
   cityPackage?: import("../networks/city-package").CityPackage;
   manualServiceInvoice?: boolean;

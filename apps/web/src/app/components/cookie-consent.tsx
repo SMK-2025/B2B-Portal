@@ -69,19 +69,17 @@ export function CookieConsent() {
           <img src="/icons/unternehmer-netzwerke-symbol.svg" width="36" height="36" alt="" style={{background:"#fff",borderRadius:8,padding:4}} />
         </span>
         <div>
-          <h2 id="consent-title">Ihre Privatsphäre. Ihre Entscheidung.</h2>
+          <h2 id="consent-title">Ihre Cookie-Auswahl</h2>
           <p>
-            Notwendige Technologien sichern Anmeldung, Einstellungen und
-            Betrieb. Statistik und Marketing bleiben deaktiviert, bis Sie
-            ausdrücklich zustimmen. Mit Ihrer Zustimmung nutzen wir Google Analytics 4
-            über Google Tag Manager zur Reichweitenmessung unserer öffentlichen Website.
-            Dabei können Daten durch Google auch in den USA verarbeitet werden.
-            Im geschützten Mitgliederbereich wird diese Website-Analyse nicht eingesetzt.
-            Die optionale persönliche Mailingauswertung ordnet außerdem Aufrufe von Netzwerk-Mailings und daraus entstandene Registrierungen zu; diese Daten gehen nicht an Google Analytics.
+            Notwendige Technik hält das Portal sicher und nutzbar. Mit Ihrer Zustimmung
+            messen wir zusätzlich die Nutzung der öffentlichen Website mit Google Analytics
+            und ordnen persönliche Netzwerk-Mailings zu. Dabei kann Google Daten in den USA
+            verarbeiten. Beides ist freiwillig und jederzeit über die Cookie-Einstellungen änderbar.
           </p>
         </div>
         {details && (
           <div className="consentOptions">
+            <p>Die Website-Statistik wird über Google Tag Manager eingebunden und nicht im geschützten Mitgliederbereich eingesetzt. Für optionale Mailingauswertungen werden Linkaufrufe und daraus entstandene Registrierungen zugeordnet; diese Zuordnungen gehen nicht an Google Analytics. Weitere Informationen zu Empfängern und Speicherdauer stehen in den verlinkten Datenschutzhinweisen.</p>
             <label>
               <span>
                 <strong>Notwendig</strong>
@@ -112,7 +110,7 @@ export function CookieConsent() {
             className="consentSecondary"
             onClick={() => setDetails(!details)}
           >
-            {details ? "Einstellungen schließen" : "Individuelle Einstellungen"}
+            {details ? "Details schließen" : "Einstellungen & Details"}
           </button>
           <button
             className="consentPrimary"

@@ -1,4 +1,4 @@
-import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,ServiceUnavailableException,Optional,OnModuleInit,OnApplicationShutdown} from "@nestjs/common";
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,ServiceUnavailableException,Optional,OnModuleInit,OnApplicationShutdown,Logger} from "@nestjs/common";
 import {createHash,randomUUID} from "node:crypto";
 import {AuthService} from "../auth/auth.service";
 import {PortalStore} from "../core/portal.store";
@@ -25,7 +25,7 @@ import type {InvoiceData} from "../networks/invoice-document";
 export class CityExpansionService implements OnModuleInit,OnApplicationShutdown {
   private expansions:CityExpansionLedger;private timer?:ReturnType<typeof setInterval>;private recovering=false;private working=new Set<string>();
   constructor(private store:PortalStore,private auth:AuthService,private ledger:CalendarLedger,@Optional() expansions?:CityExpansionLedger,@Optional() private mail?:EmailService){this.expansions=expansions||new CityExpansionLedger(ledger);}
-  onModuleInit(){if(process.env.NODE_ENV!=="test"){this.timer=setInterval(()=>void this.recover(),30_000);this.timer.unref();}}
+  onModuleInit(){if(process.env.NODE_ENV!=="test"){this.timer=setInterval(()=>{void this.recover().catch(()=>Logger.warn("Stadtbuchungen können derzeit nicht abgeglichen werden. Es werden keine zusätzlichen Einzüge als Reparatur ausgelöst.","CityExpansionService"));},30_000);this.timer.unref();}}
   onApplicationShutdown(){if(this.timer)clearInterval(this.timer);}
   private enabled(){return process.env.CITY_EXPANSION_ENABLED==="true"&&stripeSepaConfigured()&&this.ledger.ready;}
   private billingDate(value:string|null|undefined){

@@ -7,6 +7,7 @@ import {CalendarBillingService} from "./calendar-billing.service";
 import {CityExpansionService} from "./city-expansion.service";
 import {CityExpansionController} from "./city-expansion.controller";
 import {CityExpansionLedger} from "./city-expansion-ledger";
+import {OperatorPaymentsController} from './operator-payments.controller';
 
-@Module({imports:[AuthModule],providers:[SepaService,CalendarLedger,CalendarBillingService,CityExpansionService,CityExpansionLedger],controllers:[PaymentsController,CityExpansionController]})
+@Module({imports:[AuthModule],providers:[SepaService,CalendarLedger,CalendarBillingService,CityExpansionService,CityExpansionLedger],controllers:[PaymentsController,CityExpansionController,OperatorPaymentsController]})
 export class PaymentsModule {}

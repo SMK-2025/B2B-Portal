@@ -3,6 +3,7 @@ import { PortalStore } from "../core/portal.store";
 import { AuthService } from "../auth/auth.service";
 import { EmailService } from "../auth/email.service";
 import {CalendarBillingService} from "./calendar-billing.service";
+import {CityExpansionService} from "./city-expansion.service";
 import type { NetworkOrderRecord } from "../core/domain";
 import { stripeSepaConfigured } from "./sepa-policy";
 import { stripeCheckoutUrl, stripeRequest, verifyStripeEvent, STRIPE_PORTAL_APP } from "./stripe-client";
@@ -16,7 +17,7 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
   private timer?:ReturnType<typeof setInterval>;
   private reconciling=false;
   private cursor=0;
-  constructor(private store:PortalStore, private auth:AuthService,@Optional() private email?:EmailService,@Optional() private calendar?:CalendarBillingService){}
+  constructor(private store:PortalStore, private auth:AuthService,@Optional() private email?:EmailService,@Optional() private calendar?:CalendarBillingService,@Optional() private expansion?:CityExpansionService){}
   onModuleInit(){
     if(process.env.NODE_ENV==="test")return;
     this.timer=setInterval(()=>void this.reconcile(),300_000);this.timer.unref();
@@ -100,7 +101,8 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
         s.customerId=c.id;
         await this.store.persist();
       }
-      const slug=this.store.networks.get(o.networkId)?.slug;
+      const returnMembership=o.cityExpansion&&this.store.networkMemberships.find(m=>m.id===o.cityExpansion!.sourceMembershipId&&m.userId===o.orderedByUserId);
+      const slug=this.store.networks.get(returnMembership?.networkId||o.networkId)?.slug;
       if(!slug) throw new NotFoundException("Netzwerk nicht gefunden.");
       const back=this.baseUrl()+"/portal/netzwerk/"+encodeURIComponent(slug)+"/konto?sepa=";
       const monthly=(s.monthlyGrossCents/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
@@ -231,12 +233,14 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
   }
   private async startSchedule(o:NetworkOrderRecord, setupIntentId:string) {
     const s=o.sepa!;
-    if(s.scheduleId||s.calendarPlan&&s.mandateId)return;
+    if(s.scheduleId)return;
+    if(s.calendarPlan&&s.mandateId){if(o.cityExpansion&&this.expansion)await this.expansion.activate(o.id);return;}
     if(this.working.has(o.id))throw new ConflictException("Mandatsverarbeitung läuft bereits.");
     if(!setupIntentId.startsWith("seti_"))throw new BadRequestException("Ungültiger Mandatsvorgang.");
     this.working.add(o.id);
     try {
       const setup=await stripeRequest("/setup_intents/"+encodeURIComponent(setupIntentId));
+      if(o.cityExpansion&&setup.metadata?.portal_app!==STRIPE_PORTAL_APP)throw new BadRequestException("Das Mandat gehört nicht zum Unternehmer-Netzwerke-Portal.");
       if(setup.status!=="succeeded" || idOf(setup.customer)!==s.customerId || setup.metadata?.portal_order!==o.id)
         throw new BadRequestException("Mandat noch nicht erfolgreich bestätigt.");
       const method=await stripeRequest("/payment_methods/"+encodeURIComponent(idOf(setup.payment_method)));
@@ -250,7 +254,7 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
           throw new ServiceUnavailableException("SEPA-Rechnungsangaben noch nicht vollständig.");
         }
         s.setupIntentId=setup.id;s.paymentMethodId=method.id;s.mandateId=mandate.id;
-        s.mandateReference=reference;s.bankLast4=last4;s.creditorId=creditorId;s.status="active";await this.store.persist();return;
+        s.mandateReference=reference;s.bankLast4=last4;s.creditorId=creditorId;s.status="active";await this.store.persist();if(o.cityExpansion&&this.expansion)await this.expansion.activate(o.id);return;
       }
       s.setupIntentId=setup.id;s.paymentMethodId=method.id;s.mandateId=mandate.id;
       const schedules=await stripeRequest("/subscription_schedules?customer="+encodeURIComponent(s.customerId!)+"&limit=100");

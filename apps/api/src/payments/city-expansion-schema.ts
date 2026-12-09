@@ -1,0 +1,5 @@
+export const CITY_REPLACEMENT_SCHEMA=`CREATE TABLE IF NOT EXISTS b2b_city_order_replacements(order_id text PRIMARY KEY,replacement_order_id text NOT NULL,source_fingerprint text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),CHECK(order_id<>replacement_order_id));`;
+export const CITY_EXPANSION_SCHEMA=CITY_REPLACEMENT_SCHEMA+`
+CREATE TABLE IF NOT EXISTS b2b_city_expansions(id text PRIMARY KEY,account_id text NOT NULL,company_id text NOT NULL,request_key text NOT NULL,request_hash text NOT NULL,payload jsonb NOT NULL,status text NOT NULL DEFAULT 'prepared',created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),UNIQUE(account_id,request_key));
+CREATE UNIQUE INDEX IF NOT EXISTS b2b_city_expansion_pending ON b2b_city_expansions(account_id,company_id) WHERE status='prepared';
+CREATE TABLE IF NOT EXISTS b2b_city_credit_documents(id text PRIMARY KEY,expansion_id text NOT NULL,source_invoice_id text NOT NULL,number text UNIQUE NOT NULL,payload jsonb NOT NULL,pdf_base64 text,status text NOT NULL DEFAULT 'prepared',mail_started_at timestamptz,error text,UNIQUE(expansion_id,source_invoice_id));`;

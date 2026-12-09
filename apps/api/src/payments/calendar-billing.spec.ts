@@ -35,6 +35,27 @@ async function fixture(start="2026-12-07"){
   return {db,ledger,store,order,plan,service,send,request,intents,payAll};
 }
 describe("own calendar invoice ledger and matched collections",()=>{
+  it("never resumes an old schedule after durable package replacement, but still reconciles its payments",async()=>{
+    const f=await fixture();try{
+      await f.service.tick(at(f.plan.startsOn));await f.service.tick(at(f.plan.collections[0].collectOn));await f.payAll();
+      const before=(await f.ledger.invoices(f.order.id)).length,collections=(await f.ledger.collections(f.order.id)).length;
+      await f.ledger.replaceCalendarOrders("new-package",[{orderId:f.order.id,fingerprint:await f.ledger.billingFingerprint(f.order.id)}]);
+      await f.service.tick(at("2027-03-01"));
+      expect(await f.ledger.invoices(f.order.id)).toHaveLength(before);expect(await f.ledger.collections(f.order.id)).toHaveLength(collections);expect(f.intents.size).toBe(1);
+      const pi=[...f.intents.values()][0];expect((await f.ledger.byIntentOrId(pi.id,""))?.order_id).toBe(f.order.id);
+    }finally{await f.db.close();}
+  });
+  it("pauses a replacement's future debits when a credited historical payment is reversed",async()=>{
+    const f=await fixture();try{
+      await f.service.tick(at(f.plan.startsOn));await f.service.tick(at(f.plan.collections[0].collectOn));await f.payAll();
+      await f.ledger.replaceCalendarOrders("new-package",[{orderId:f.order.id,fingerprint:await f.ledger.billingFingerprint(f.order.id)}]);
+      const replacement=structuredClone(f.order);replacement.id="new-package";replacement.sepa!.status="active";delete replacement.sepa!.calendarPlan;
+      f.store.networkOrders.set(replacement.id,replacement);
+      const pi=[...f.intents.values()][0];pi.latest_charge.refunded=true;pi.latest_charge.amount_refunded=pi.amount;
+      await f.service.syncIntent(pi.id);
+      expect(replacement.sepa!.status).toBe("review");expect(replacement.sepa!.error).toMatch(/frühere Zahlung/);expect(f.intents.size).toBe(1);
+    }finally{await f.db.close();}
+  });
   it("recognizes a real Stripe failure with a detached method, but rejects another attempted method",async()=>{
     const f=await fixture();try{
       await f.service.tick(at(f.plan.startsOn));await f.service.tick(at(f.plan.collections[0].collectOn));

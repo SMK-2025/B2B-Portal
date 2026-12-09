@@ -27,5 +27,5 @@ export function operatorPaymentSummary(o:NetworkOrderRecord,collections:Collecti
  else if(!s&&(o.paymentStatus==='overdue'||o.paymentDueAt&&Date.parse(o.paymentDueAt)<now.getTime()))state='overdue';
  else if(s&&due>0)state='open';
  else if(s)state=received>0?'current':'scheduled';
- return {state,label:PAYMENT_LABELS[state],plan:s?'sepa_monthly':'invoice',totalGrossCents:total,creditGrossCents:credit,paidGrossCents:received,remainingGrossCents:Math.max(0,payable-received),dueGrossCents:s?due:state==='paid'?0:payable,nextCollectionOn:next,mandate:s?(s.mandateId?'erteilt':'offen'):'nicht erforderlich',lastSyncedAt:s?.lastSyncedAt||null};
+ return {state,label:PAYMENT_LABELS[state],plan:s?'sepa_monthly':'invoice',totalGrossCents:total,creditGrossCents:credit,paidGrossCents:received,remainingGrossCents:Math.max(0,payable-received),dueGrossCents:s?due:Math.max(0,payable-received),nextCollectionOn:next,mandate:s?(s.mandateId?'erteilt':'offen'):'nicht erforderlich',lastSyncedAt:s?.lastSyncedAt||null};
 }

@@ -18,6 +18,7 @@ const tabs = [
 ];
 export function AccountSettingsWorkspace({networkSlug}:{networkSlug?:string}) {
   const access = useNetworkAccess();
+  const [billingTab,setBillingTab]=useState<"current"|"expansion">("current");
   const [account,setAccount]=useState<Account|null>(null),[busy,setBusy]=useState(false),
     [notice,setNotice]=useState(""),[done,setDone]=useState(false),[tab,setTab]=useState<Tab>("security"),
     [challenge,setChallenge]=useState(""),[credits,setCredits]=useState<{networkId?:string;network:string;available:number;redeemed:number}[]|null>(null);
@@ -124,11 +125,16 @@ export function AccountSettingsWorkspace({networkSlug}:{networkSlug?:string}) {
     </div>
     <div role="tabpanel" id="account-panel-billing" aria-labelledby="account-tab-billing" hidden={tab!=="billing"}>
       <div className="accountSectionHeading"><h2><NetworkText id="ui.account.copy.21">Mitgliedschaft & Rechnungen</NetworkText></h2><p><NetworkText id="ui.account.copy.22">Deine Laufzeiten, Beiträge und Rechnungen übersichtlich zusammengefasst.</NetworkText></p></div>
+      <div className="accountBillingTabs" role="tablist" aria-label="Mitgliedschaften verwalten">
+        {([['current','Aktuelle Mitgliedschaften'],...(!access?.readOnly&&access?.role!=="platform_admin"?[['expansion','Netzwerk-Erweiterungen']]:[])] as ["current"|"expansion",string][]).map(([id,label])=><button type="button" key={id} id={"billing-tab-"+id} role="tab" aria-selected={billingTab===id} aria-controls={"billing-panel-"+id} tabIndex={billingTab===id?0:-1} onClick={()=>setBillingTab(id)} onKeyDown={e=>{if(access?.readOnly||access?.role==="platform_admin")return;if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?'current':e.key==='End'?'expansion':billingTab==='current'?'expansion':'current';setBillingTab(next);document.getElementById('billing-tab-'+next)?.focus();}}>{label}</button>)}
+      </div>
+      <div role="tabpanel" id="billing-panel-current" aria-labelledby="billing-tab-current" hidden={billingTab!=="current"}>
       <MemberBillingAccount/>
-      {!access?.readOnly&&access?.role!=="platform_admin"&&<div className="accountStack" style={{marginTop:20}}><CityMembershipExpansion/></div>}
       <div className="accountStack" style={{marginTop:20}}>        <section className="accountPanel"><header className="accountPanelHeader"><span className="accountPanelIcon"><AccountIcon name="gift"/></span><div><h3><NetworkText id="ui.account.copy.23">Freimonate aus Empfehlungen</NetworkText></h3><p><NetworkText id="ui.account.copy.24">Für deine nächste Buchung vorgemerkt. Deine aktuelle Laufzeit bleibt unverändert.</NetworkText></p></div></header>
           {credits===null?<div className="accountPanelBody"><p className="accountMuted"><NetworkText id="ui.account.copy.25">Guthaben konnte noch nicht geladen werden.</NetworkText></p><button type="button" className="accountButton secondary" disabled={busy} onClick={()=>void load()}>Erneut laden</button></div>:visibleCredits?.length?<div className="accountPanelBody accountCreditList">{visibleCredits.map((c,i)=><div key={i} className="accountCreditItem"><div><strong>{c.network}</strong><small>{c.available===1?"Freimonat verfügbar":"Freimonate verfügbar"} · {c.redeemed} verrechnet</small></div><span className="accountCreditNumber">{c.available}</span></div>)}</div>:<div className="accountEmpty"><span className="accountPanelIcon"><AccountIcon name="gift"/></span><h3><NetworkText id="ui.account.copy.26">Noch kein Guthaben vorgemerkt</NetworkText></h3><p><NetworkText id="ui.account.copy.27">Gutschriften aus erfolgreichen Empfehlungen erscheinen hier.</NetworkText></p></div>}
         </section></div>
+      </div>
+      {!access?.readOnly&&access?.role!=="platform_admin"&&<div role="tabpanel" id="billing-panel-expansion" aria-labelledby="billing-tab-expansion" hidden={billingTab!=="expansion"}><CityMembershipExpansion/></div>}
     </div>
     <div role="tabpanel" id="account-panel-notifications" aria-labelledby="account-tab-notifications" hidden={tab!=="notifications"}>
       <div className="accountSectionHeading"><h2><NetworkText id="ui.account.copy.28">Benachrichtigungen</NetworkText></h2><p><NetworkText id="ui.account.copy.29">Entscheide, welche Neuigkeiten du per E-Mail erhältst.</NetworkText></p></div>

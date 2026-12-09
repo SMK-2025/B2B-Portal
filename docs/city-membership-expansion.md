@@ -46,3 +46,14 @@ Zurücknehmen verhindert neue Abschlüsse; akzeptierte Pakete und deren Abgleich
 
 Vor Freischaltung finalen Commit und beide Produktionsbereitstellungen prüfen.
 Keine echte kostenpflichtige Mitgliederbuchung als Live-Test auslösen.
+
+## Bereitstellungsbereinigung
+
+Am 09.12.2026 wurde ausschließlich die Git-Verknüpfung des ungenutzten
+Vercel-Altprojekts `b2-b-portal-api-api` getrennt. Es hatte nur seine
+Vercel-Standarddomain und keine Portaldomain; der dortige NestJS-Buildfehler
+bestand bereits vor diesem Release. Einstellungen und Historie bleiben
+erhalten. Keine Nutzer-/Buchungsdaten wurden gelöscht. Das aktive Frontend
+`b2-b-portal-api`, seine Portaldomains und die Railway-API bleiben angebunden.
+Der anschließend neue Commit muss alle für das Portal zuständigen Checks
+erneut durchlaufen, bevor zusammengeführt und freigeschaltet wird.

@@ -363,6 +363,8 @@ export interface NetworkRevenueRecord {
 }
 
 export interface NetworkOrderRecord {
+  cityReplacedBy?:string;
+  cityExpansion?:{sourceMembershipId:string;sourceCompanyId:string;requestKey:string;requestHash:string;state:"awaiting_mandate"|"accepted"|"review"|"expired";creditGrossCents:number;allocations:Array<{periodKey:string;grossCents:number}>;acceptedQuoteHash:string};
   paymentPlan?: "sepa_monthly";
   sepa?: {
     calendarPlan?: ReturnType<typeof import("../payments/calendar-months").calendarSepaPlan>;

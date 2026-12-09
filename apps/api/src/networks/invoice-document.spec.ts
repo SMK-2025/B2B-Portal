@@ -37,6 +37,9 @@ describe("invoice data and readable PDF", () => {
   });
   it("uses the same totals and calendar period in structured data", () => {
     const xml = invoiceXml(sample);
+    expect(xml).toContain('<ram:ID schemeID="VA">DE295166016</ram:ID>');
+    expect(xml).not.toContain('230/5176/2697');
+    expect(xml).not.toContain('schemeID="FC"');
     expect(xml).toContain("Beispiel &amp; Partner GmbH");
     expect(xml).toContain("410.55");
     expect(xml).toContain("20270201");

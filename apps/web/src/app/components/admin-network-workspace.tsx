@@ -117,7 +117,7 @@ export function AdminNetworkWorkspace() {
   }
 
   async function provisionCities() {
-    if (!confirm("Die 50 Stadtnetzwerke einrichten? Fehlende Netzwerke werden mit den aktuellen Konditionen von Köln angelegt und aktiviert. Bestehende Netzwerke, Mitglieder und Inhalte bleiben unverändert. Es werden keine Mails gesendet.")) return;
+    if (!confirm("Die 80 Stadtnetzwerke einrichten? Fehlende Netzwerke werden mit den aktuellen Konditionen von Köln angelegt und aktiviert. Bestehende Netzwerke, Mitglieder und Inhalte bleiben unverändert. Es werden keine Mails gesendet.")) return;
     const token = getPortalSession();
     if (!token) return setNotice("Bitte als Plattformadministrator anmelden.");
     setBusy(true);
@@ -369,7 +369,7 @@ export function AdminNetworkWorkspace() {
         >
           + Netzwerk anlegen
         </button>
-        <button className="portalSecondary" type="button" disabled={busy} onClick={provisionCities}>50 Stadtnetzwerke einrichten</button>
+        <button className="portalSecondary" type="button" disabled={busy} onClick={provisionCities}>80 Stadtnetzwerke einrichten</button>
       </div>
       <label className="adminNetworkSearch">
         <span>Netzwerk finden</span>

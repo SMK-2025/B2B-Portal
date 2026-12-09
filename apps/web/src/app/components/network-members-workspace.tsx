@@ -560,7 +560,6 @@ export function ProfileDialog({
             }}
             aria-label={`${p.companyName} – Seitenanfang`}
           >
-            <MemberPortrait photo={p.contactPhotoUrl} name={p.contactName}/>
             {p.logoUrl ? (
               <img src={p.logoUrl} alt={p.companyName} />
             ) : (
@@ -606,12 +605,13 @@ export function ProfileDialog({
         </div>
         {editControls?.("hero")}
         <header
-          className={`partnerOnepagerHero${p.heroImageUrl ? " hasHeroImage" : ""}`}
+          className={`partnerOnepagerHero${p.heroImageUrl ? " hasHeroImage" : ""}${p.contactPhotoUrl ? " hasContactPortrait" : ""}`}
         >
           {p.heroImageUrl && (
             <img className="partnerHeroPhoto" src={p.heroImageUrl} alt="" />
           )}
-          <div>
+          {p.contactPhotoUrl&&<div className="partnerHeroPortrait"><MemberPortrait photo={p.contactPhotoUrl} name={p.contactName}/></div>}
+          <div className="partnerHeroCopy">
             <small>
               <NetworkText id="ui.network-members-workspace.5d4245cc9873da9f">
                 NETZWERKPARTNER

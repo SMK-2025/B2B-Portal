@@ -219,7 +219,7 @@ export function MemberAnnualRegistrationFields({
         <p className="registrationPriceTerms">
           Separate Rechnung · keine Online-Abbuchung
         </p>
-        {quote.monthlySepa?.available&&<p>Die oben angezeigten Beträge gelten für Rechnungszahlung im Voraus. Alternativ können Sie beim verbindlichen Abschluss monatliche SEPA-Zahlung wählen und die Monatsraten gesondert bestätigen.</p>}
+        {quote.monthlySepa?.available&&<p>Die oben angezeigten Beträge gelten für Rechnungszahlung im Voraus. Alternativ können Sie Ihre Mitgliedsbeiträge bequem monatlich per SEPA-Lastschriftmandat zahlen und die Beiträge und den Einzugsplan beim verbindlichen Abschluss bestätigen.</p>}
         {onContinue && (
           <form
             className="formGrid"
@@ -329,7 +329,7 @@ export function MemberAnnualRegistrationFields({
   return (
     <>
       {quote.monthlySepa?.available && <fieldset className="full sepaPaymentChoice"><legend>Zahlungsart</legend>
-        <label><input type="radio" name="paymentPlan" value="sepa_monthly" checked={monthly} onChange={()=>setPaymentPlan("sepa_monthly")} disabled={loading||selectionLoading}/> Monatlich per SEPA-Lastschrift</label>
+        <label><input type="radio" name="paymentPlan" value="sepa_monthly" checked={monthly} onChange={()=>setPaymentPlan("sepa_monthly")} disabled={loading||selectionLoading}/> Mitgliedsbeiträge bequem monatlich per SEPA-Lastschriftmandat zahlen</label>
         <label><input type="radio" name="paymentPlan" value="annual_invoice" checked={!monthly} onChange={()=>setPaymentPlan("annual_invoice")} disabled={loading||selectionLoading}/> Gesamter Laufzeitbeitrag per Rechnung im Voraus</label>
       </fieldset>}
       {(compact || !hidePrice || quote.contribution) && price}

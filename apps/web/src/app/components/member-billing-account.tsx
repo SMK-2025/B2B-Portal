@@ -82,7 +82,7 @@ export function MemberBillingAccount({historyNetwork}: {historyNetwork?:{id:stri
     const free=!!o.launchPromotion||o.grossCents===0,expired=Number.isFinite(Date.parse(o.serviceEndsAt))&&Date.parse(o.serviceEndsAt)<=Date.now();
     const paid=o.paymentStatus==="paid",overdue=o.paymentStatus==="overdue";
     const monthly=o.paymentPlan==="sepa_monthly"&&o.sepa;
-    const sepaLabel=monthly?({mandate_pending:"Mandat ausstehend",collecting:"Mandat erfasst · Einzug in Bearbeitung",active:"Monatliche Lastschrift aktiv",payment_failed:"Lastschrift fehlgeschlagen",cancelled:"Lastschrift beendet",completed:"Alle Raten bezahlt",review:"Zahlung wird geprüft"} as Record<string,string>)[monthly.status]:null;
+    const sepaLabel=monthly?({mandate_pending:"Mandat ausstehend",collecting:"Mandat erfasst · Einzug in Bearbeitung",active:"Monatliche Lastschrift aktiv",payment_failed:"Lastschrift fehlgeschlagen",cancelled:"Lastschrift beendet",completed:"Alle Mitgliedsbeiträge bezahlt",review:"Zahlung wird geprüft"} as Record<string,string>)[monthly.status]:null;
     return <article key={o.id} className="accountOrder">
       <div className="accountOrderTop"><div><h3>{free?"Kostenlose Mitgliedschaft":"Deine Netzwerknutzung"}</h3><p>{o.launchPromotion?"Herzlichen Glückwunsch zu deiner kostenlosen Startmitgliedschaft.":o.minimumTermMonths+" Monate · alle gebuchten Netzwerkfunktionen"}</p></div>
         <span className={"accountBadge "+(expired?"":free||paid?"positive":overdue?"overdue":"attention")}>{expired?"Abgelaufen":sepaLabel|| (free?"Kostenlos":paid?"Gezahlt":overdue?"Überfällig":"Zahlung offen")}</span></div>
@@ -95,7 +95,7 @@ export function MemberBillingAccount({historyNetwork}: {historyNetwork?:{id:stri
       {!free&&o.billingPolicy?.freeUntil&&<p className="accountMuted">Kostenlos bis einschließlich {date(o.billingPolicy.freeUntil)}.</p>}
       {monthly?<div className="accountInvoiceRow"><div>
         <p>{money(monthly.monthlyGrossCents)} inklusive Umsatzsteuer monatlich per SEPA</p>
-        <small>{monthly.calendarPlan?"Kalendermonate · erster und letzter Monat anteilig · Einstieg plus nächster voller Monat gemeinsam. Danach Einzugsauftrag am letzten Freitag für den Folgemonat. Bankbearbeitung kann die Kontobelastung verschieben.":`${o.minimumTermMonths} Monatsraten`} · keine monatliche Kündigung · keine zusätzliche Jahresrechnung.</small>
+        <small>{monthly.calendarPlan?"Kalendermonate · erster und letzter Monat anteilig · Einstieg plus nächster voller Monat gemeinsam. Danach Einzugsauftrag am letzten Freitag für den Folgemonat. Bankbearbeitung kann die Kontobelastung verschieben.":`Monatliche Mitgliedsbeiträge · ${o.minimumTermMonths} Monate Laufzeit`} · keine monatliche Kündigung · keine zusätzliche Jahresrechnung.</small>
         {monthly.calendarPlan&&<CalendarInvoices orderId={o.id} refreshKey={monthly.status+o.paymentStatus}/>}
         {monthly.status==="mandate_pending"&&<p>Bitte das Mandat innerhalb von 24 Stunden nach Buchung direkt bei Stripe erteilen. Eine Rückkehr von der Zahlungsseite ist noch keine Zahlungsbestätigung.</p>}
         <ul>{monthly.invoices.map(i=><li key={i.id}>{date(new Date(i.created*1000).toISOString())} · {money(i.amount)} · {i.status==="paid"?"Bezahlt":i.status==="review"?"In Prüfung":"Zahlung fehlgeschlagen"}{i.url&&/^https:\/\/invoice\.stripe\.com\//.test(i.url)&&<> · <a href={i.url} target="_blank" rel="noopener noreferrer">Rechnung bei Stripe öffnen</a></>}</li>)}</ul>

@@ -6,6 +6,11 @@ const now=new Date('2026-12-09T12:00:00Z');
 const plan=calendarSepaPlan('2026-12-01',990);
 const order=()=>({id:'o',kind:'member_annual',status:'accepted',grossCents:plan.grossCents,monthlyNetCents:990,paymentPlan:'sepa_monthly',sepa:{status:'active',mandateId:'m',calendarPlan:plan,invoices:[]}} as any);
 describe('operator payment truth',()=>{
+ it('does not count zero-euro start promotions or unknown historical amounts as money paid',()=>{
+  const o={...order(),sepa:undefined,grossCents:0,launchPromotion:{id:'promo'},paymentStatus:'paid'};
+  expect(operatorPaymentSummary(o,[],false,now)).toMatchObject({state:'free',paidGrossCents:0,remainingGrossCents:0});
+  expect(operatorPaymentSummary({...o,grossCents:undefined,launchPromotion:undefined},[],false,now).state).toBe('review');
+ });
  it('does not equate mandate or a paid first month with fully paid annual membership',()=>{
   const o=order(),first={order_id:'o',collection_key:plan.collections[0].key,status:'paid',payload:{grossCents:plan.collections[0].grossCents,collectOn:plan.collections[0].collectOn}};
   expect(operatorPaymentSummary(o,[],false,now).state).toBe('open');

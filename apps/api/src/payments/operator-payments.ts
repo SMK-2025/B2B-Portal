@@ -1,5 +1,5 @@
 import type {NetworkOrderRecord} from '../core/domain';
-export const PAYMENT_LABELS={review:'Klärung erforderlich',cancelled:'Beendet / ersetzt',booking_started:'Buchung begonnen',mandate_open:'SEPA-Mandat offen',processing:'Zahlung in Bearbeitung',failed:'Zahlung fehlgeschlagen',overdue:'Zahlung überfällig',paid:'Vollständig bezahlt',current:'Bisher fällige Beiträge bezahlt',scheduled:'SEPA aktiv · nächste Zahlung geplant',open:'Zahlung offen'} as const;
+export const PAYMENT_LABELS={free:'Beitragsfreie Startaktion',review:'Klärung erforderlich',cancelled:'Beendet / ersetzt',booking_started:'Buchung begonnen',mandate_open:'SEPA-Mandat offen',processing:'Zahlung in Bearbeitung',failed:'Zahlung fehlgeschlagen',overdue:'Zahlung überfällig',paid:'Vollständig bezahlt',current:'Bisher fällige Beiträge bezahlt',scheduled:'SEPA aktiv · nächste Zahlung geplant',open:'Zahlung offen'} as const;
 export type PaymentState=keyof typeof PAYMENT_LABELS;
 type Collection={status:string;payload:{grossCents:number;collectOn:string};order_id:string;collection_key?:string};
 export function operatorPaymentSummary(o:NetworkOrderRecord,collections:Collection[],review=false,now=new Date()){
@@ -18,6 +18,8 @@ export function operatorPaymentSummary(o:NetworkOrderRecord,collections:Collecti
  else if(o.cityReplacedBy||['cancelled','rejected'].includes(o.status)||o.cityExpansion?.state==='expired'||s?.status==='cancelled')state='cancelled';
  else if(s?.status==='mandate_pending'||s&&!s.mandateId)state='mandate_open';
  else if(o.status==='submitted')state='booking_started';
+ else if(!s&&total===0&&o.grossCents===0&&o.launchPromotion)state='free';
+ else if(!calendar&&o.grossCents===undefined)state='review';
  else if(s?.status==='payment_failed'||collections.some(c=>c.status==='failed'))state='failed';
  else if(collections.some(c=>['processing','creating'].includes(c.status)))state='processing';
  else if(s&&received>=payable&&(payable>0||credit===total)&&(!calendar||calendar.periods.length>0))state='paid';

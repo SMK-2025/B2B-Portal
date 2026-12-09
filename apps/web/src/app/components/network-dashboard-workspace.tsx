@@ -475,7 +475,7 @@ export function NetworkDashboardWorkspace({
                         <NetworkText id="ui.network-dashboard-workspace.1b9564380e33fad5">
                           {typeof item.data.welcomeMembershipId === "string"
                             ? "Neu im Netzwerk"
-                            : item.data.partnerMembershipId ? "Angebot eines Mitglieds" : "Netzwerkleitung · Angepinnt"}
+                            : item.data.partnerMembershipId ? "Angebot eines Mitglieds" : item.data.operatorPost ? "Portalmitteilung" : "Netzwerkbeitrag"}
                         </NetworkText>
                       </span>
                       {Date.now() -

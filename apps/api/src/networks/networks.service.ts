@@ -3207,6 +3207,33 @@ export class NetworksService {
       ...(!featureEnabled(network, "offers") ? { offers: "", lookingFor: "", sections: (profile.sections || []).filter(s => !["offers", "looking"].includes(s.area || "")) } : {}),
     };
   }
+  operatorMemberProfile(authorization: string | undefined, networkId: string, userId: string): Promise<{ organization: { displayName: string; websiteUrl: string | null }; profile: NetworkPartnerProfile | null }>;
+  operatorMemberProfile(authorization: string | undefined, networkId: string, userId: string, input: Record<string, unknown>): Promise<NetworkPartnerProfile>;
+  async operatorMemberProfile(authorization: string | undefined, networkId: string, userId: string, input?: Record<string, unknown>) {
+    const actor = this.auth.authenticate(authorization);
+    this.requirePlatformAdmin(actor.id);
+    this.raw(networkId);
+    const user = this.store.users.get(userId);
+    const membership = this.store.networkMemberships.find(m => m.networkId === networkId && m.userId === userId);
+    if (!user || user.accountRole === "platform_admin" || user.visitorNetworkId || !membership || membership.role === "visitor")
+      throw new NotFoundException("Mitgliedsunternehmen nicht gefunden.");
+    const organization = this.store.organizations.get(membership.organizationId);
+    if (!organization) throw new NotFoundException("Unternehmen nicht gefunden.");
+    if (membership.cityAccess || organization.cityProfileSourceId)
+      throw new BadRequestException("Diese Unternehmensseite wird zentral übernommen. Bitte die ursprüngliche Mitgliedschaft in der Nutzerübersicht öffnen.");
+    if (!input) return { organization: { displayName: organization.displayName, websiteUrl: organization.websiteUrl }, profile: organization.networkProfile || null };
+    const previous = organization.networkProfile;
+    if (input.expectedUpdatedAt !== (previous?.updatedAt || null))
+      throw new BadRequestException("Die Unternehmensseite wurde zwischenzeitlich geändert. Bitte neu öffnen, damit keine Änderungen überschrieben werden.");
+    if (input.websiteUrl) this.checkCompanyHomepage(networkId, input.websiteUrl, organization.id);
+    const profile = this.writePartnerProfile(organization, {
+      websiteUrl: organization.websiteUrl, ...previous, ...input, publish: previous?.status === "published",
+    }, networkId);
+    this.operatorAudit(actor.id, networkId, "operator.member-profile.updated", { userId, organizationId: organization.id, publicationStatus: profile.status });
+    await this.store.persist();
+    return profile;
+  }
+
   private writePartnerProfile(
     organization: OrganizationRecord,
     input: Record<string, unknown>,

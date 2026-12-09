@@ -9,6 +9,8 @@ import { type ContributionOffer } from "../lib/member-contribution";
 import { CalendarInvoices } from "./calendar-invoices";
 import type { CalendarSepaPlan } from "../lib/calendar-sepa";
 type Order = {
+  cityReplacedBy?:string;
+  cityExpansion?:{creditGrossCents:number;state:string};
   paymentPlan?:"sepa_monthly";
   sepa?:{status:string;monthlyGrossCents:number;calendarPlan?:CalendarSepaPlan;invoices:{id:string;status:string;amount:number;created:number;url?:string}[]};
   cityPackage?:{nationwide:boolean;networkNames:string[]};
@@ -84,6 +86,8 @@ export function MemberBillingAccount({historyNetwork}: {historyNetwork?:{id:stri
     const monthly=o.paymentPlan==="sepa_monthly"&&o.sepa;
     const sepaLabel=monthly?({mandate_pending:"Mandat ausstehend",collecting:"Mandat erfasst · Einzug in Bearbeitung",active:"Monatliche Lastschrift aktiv",payment_failed:"Lastschrift fehlgeschlagen",cancelled:"Lastschrift beendet",completed:"Alle Mitgliedsbeiträge bezahlt",review:"Zahlung wird geprüft"} as Record<string,string>)[monthly.status]:null;
     return <article key={o.id} className="accountOrder">
+      {o.cityReplacedBy&&<p className="accountMuted">Diese frühere Buchung wurde mit deiner bestätigten Stadtnetzwerk-Erweiterung abgelöst. Die ursprünglichen Belege bleiben erhalten. Daraus werden keine weiteren Mitgliedsbeiträge eingezogen.</p>}
+      {!!o.cityExpansion?.creditGrossCents&&<p className="accountMuted">Angerechnetes Guthaben: {money(o.cityExpansion.creditGrossCents)}. Die einzelnen Korrekturbelege findest du unter „Deine Stadtnetzwerk-Buchungen“; die Anrechnung steht auch auf den Monatsrechnungen.</p>}
       <div className="accountOrderTop"><div><h3>{free?"Kostenlose Mitgliedschaft":"Deine Netzwerknutzung"}</h3><p>{o.launchPromotion?"Herzlichen Glückwunsch zu deiner kostenlosen Startmitgliedschaft.":o.minimumTermMonths+" Monate · alle gebuchten Netzwerkfunktionen"}</p></div>
         <span className={"accountBadge "+(expired?"":free||paid?"positive":overdue?"overdue":"attention")}>{expired?"Abgelaufen":sepaLabel|| (free?"Kostenlos":paid?"Gezahlt":overdue?"Überfällig":"Zahlung offen")}</span></div>
       {o.cityPackage&&<p>{o.cityPackage.nationwide?"Bundesweiter Zugang zu allen Stadtnetzwerken":`Gebuchte Stadtnetzwerke: ${o.cityPackage.networkNames.join(", ")}`}. Vereins- und geschlossene Netzwerke sind nicht enthalten.</p>}

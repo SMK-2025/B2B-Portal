@@ -18,6 +18,21 @@ function fixture(){
 const input=()=>({title:'Neue Funktionen im Portal',description:'Entdecken Sie die neuen Online-Meetings im Mitglieder-Chat.',allNetworks:true,sendEmail:true});
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs();});
 describe('operator posts and topic-specific mail notices',()=>{
+ it('permits network-visible text comments and idempotent emoji reactions, not files, meetings or private chat',async()=>{
+  const f=fixture(),body=input(),p=f.service.previewOperatorBoard('owner',body);await f.service.publishOperatorBoard('owner',{...body,requestId:randomUUID(),audienceHash:p.audienceHash});
+  const post=[...f.store.networkContents.values()].find(c=>c.networkId===f.networks[0].id)!,n=post.networkId,other=[...f.store.networkContents.values()].find(c=>c.networkId!==n)!;
+  for(const payload of [{kind:'meeting',body:'Termin'},{kind:'action',body:'Aufgabe'},{kind:'message',body:'Datei',file:{}},{kind:'reaction',emoji:'invalid',active:true}])expect(()=>f.service.reply('alice',n,post.id,payload)).toThrow();
+  expect(()=>f.service.reply('outsider',n,post.id,{kind:'message',body:'No'})).toThrow();expect(()=>f.service.reply('visitor',n,post.id,{kind:'reaction',emoji:'👍',active:true})).toThrow();
+  const size=f.store.networkContents.size;f.service.reply('alice',n,post.id,{kind:'message',body:'Vielen Dank! 😀'});
+  expect(f.service.thread('initiator',n,post.id).data.messages).toEqual(expect.arrayContaining([expect.objectContaining({kind:'message',body:'Vielen Dank! 😀',userId:'alice'})]));
+  for(let i=0;i<2;i++)f.service.reply('alice',n,post.id,{kind:'reaction',emoji:'👍',active:true});
+  const view=f.service.thread('alice',n,post.id);expect(view.reactions).toContainEqual({emoji:'👍',count:1,selected:true});expect(view.data).not.toHaveProperty('boardReactions');
+  expect(f.service.thread('initiator',n,post.id).reactions).toContainEqual({emoji:'👍',count:1,selected:false});
+  f.service.reply('alice',n,post.id,{kind:'reaction',emoji:'❤️',active:true});expect(f.service.thread('alice',n,post.id).reactions).toContainEqual({emoji:'👍',count:0,selected:false});
+  f.service.reply('alice',n,post.id,{kind:'reaction',emoji:'❤️',active:false});expect(f.service.thread('alice',n,post.id).reactions!.every(r=>r.count===0)).toBe(true);
+  expect(other.data.messages).toBeUndefined();expect(other.data.boardReactions).toBeUndefined();expect(f.store.networkContents.size).toBe(size);expect(f.email.sendNetworkNote).not.toHaveBeenCalled();
+  post.data.discussionOpen=false;expect(()=>f.service.reply('alice',n,post.id,{kind:'reaction',emoji:'👍',active:true})).toThrow();
+ });
  it('validates uploaded images and binds the exact picture to the publication preview',async()=>{
   const f=fixture(),image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aqusAAAAASUVORK5CYII=',body={...input(),imageUrl:image},preview=f.service.previewOperatorBoard('owner',body);
   await expect(f.service.publishOperatorBoard('owner',{...body,imageUrl:'',requestId:randomUUID(),audienceHash:preview.audienceHash})).rejects.toThrow(/geändert/);

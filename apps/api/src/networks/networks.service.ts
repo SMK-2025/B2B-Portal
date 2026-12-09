@@ -3612,6 +3612,7 @@ export class NetworksService {
 
   private boardPresentation(item: NetworkContentRecord): NetworkContentRecord {
     if (item.type !== "topic" && item.type !== "announcement") return item;
+    {const data={...item.data};delete data.boardReactions;item={...item,data};}
     if(item.data.kind===OPERATOR_BOARD_POST){
       const data={...item.data};for(const key of ['operatorMailUserIds','audienceHash','operatorRequestId'])delete data[key];
       item={...item,data};
@@ -5139,6 +5140,7 @@ export class NetworksService {
         n.readAt = new Date().toISOString();
     return {
       ...this.boardPresentation(record),
+      ...(['topic','announcement'].includes(record.type)?{reactions:['👍','❤️','👏','🎉','💡'].map(emoji=>{const values=record.data.boardReactions&&typeof record.data.boardReactions==='object'?record.data.boardReactions as Record<string,string>:{};return {emoji,count:Object.values(values).filter(v=>v===emoji).length,selected:values[actor.id]===emoji};})}:{}),
       ...(record.type==='conversation'&&record.data.directChat===true&&process.env.VIDEO_MEETINGS_ENABLED==='true'?{videoCalls:chatCallViews(this.store,record,actor.id)}:{}),
       currentUserId: actor.id,
       canEdit:
@@ -5228,6 +5230,19 @@ export class NetworksService {
         "Dieser Austausch ist noch nicht geöffnet oder bereits archiviert.",
       );
     const kind = String(input.kind || "message");
+    const boardComment=['topic','announcement'].includes(record.type);
+    if(boardComment){
+      if(actor.accountRole!=='platform_admin'&&this.store.networkMemberships.some(m=>m.networkId===networkId&&m.userId===actor.id&&m.status==='active'&&m.role==='visitor'))throw new ForbiddenException('Besucher können Beiträge nur lesen.');
+      if(record.data.discussionOpen===false)throw new BadRequestException('Für diesen Beitrag ist die Diskussion geschlossen. Kommentare und Reaktionen sind nicht möglich.');
+      if(kind==='reaction'){
+        const emoji=String(input.emoji||'');
+        if(!['👍','❤️','👏','🎉','💡'].includes(emoji)||typeof input.active!=='boolean')throw new BadRequestException('Bitte eine gültige Emoji-Reaktion auswählen.');
+        const values=record.data.boardReactions&&typeof record.data.boardReactions==='object'?{...record.data.boardReactions as Record<string,string>}:{};
+        if(input.active)values[actor.id]=emoji;else if(values[actor.id]===emoji)delete values[actor.id];
+        record.data.boardReactions=values;record.updatedAt=new Date().toISOString();return this.thread(authorization,networkId,contentId);
+      }
+      if(kind!=='message'||input.file||input.startsAt||input.deadline||input.assignedToUserId)throw new BadRequestException('Am Schwarzen Brett sind nur Textkommentare und Emoji-Reaktionen möglich.');
+    }
     if (record.type === "conversation" && kind !== "message")
       throw new BadRequestException(
         "Termine und Aufgaben werden im Mitglieder-Chat nicht mehr unterstützt. Nutze Nachrichten oder den Gesprächsstatus.",
@@ -5246,7 +5261,7 @@ export class NetworksService {
       (kind !== "message" && !body)
     )
       throw new BadRequestException(
-        "Bitte eine Nachricht oder Datei senden (Text maximal 5.000 Zeichen).",
+        boardComment ? "Bitte einen Kommentar eingeben (maximal 5.000 Zeichen)." : "Bitte eine Nachricht oder Datei senden (Text maximal 5.000 Zeichen).",
       );
     const message: Record<string, unknown> = {
       id: randomUUID(),
@@ -5326,6 +5341,7 @@ export class NetworksService {
         : [],
       message = messages.find((m) => m.id === messageId);
     if (!message) throw new NotFoundException("Beitrag nicht gefunden.");
+    if(['topic','announcement'].includes(record.type)&&message.kind!=='message')throw new BadRequestException('Am Schwarzen Brett sind nur Kommentare und Emoji-Reaktionen möglich.');
     if (record.type === "conversation" && message.kind !== "message")
       throw new BadRequestException(
         "Frühere Termine und Aufgaben bleiben nur als Verlauf erhalten und können nicht mehr bearbeitet werden.",

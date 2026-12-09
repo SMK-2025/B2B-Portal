@@ -4,6 +4,7 @@ import {AuthService} from '../auth/auth.service';
 import {PortalStore} from '../core/portal.store';
 import {AutomaticBillingService} from '../networks/automatic-billing.service';
 export const INCIDENTS={
+ invoice_document:{title:'Ein älterer Rechnungsbeleg hat noch kein fertiges Dokument.',area:'Rechnungsdokumente',help:'Unter Anmeldungen & Mitgliedsjahre den Beleg und seine Buchungszuordnung prüfen. Der Hinweis bedeutet nicht, dass noch eine Zahlung offen ist. Keine doppelte Rechnung oder ungeprüften Neuversand auslösen.'},
  access:{title:'Eine Anmeldung oder Passwortfunktion konnte nicht ausgeführt werden.',area:'Anmeldung & Zugang',help:'Die betroffene Zugangsfunktion gezielt prüfen. Ein falsch eingegebenes Passwort wird nicht als technische Störung gezählt.'},
  registration:{title:'Eine Registrierung konnte technisch nicht abgeschlossen werden.',area:'Registrierung',help:'Den Registrierungsablauf prüfen. Bestehende Konten nicht neu anlegen oder überschreiben.'},
  chat:{title:'Eine Chatfunktion konnte nicht vollständig ausgeführt werden.',area:'Mitglieder-Chat',help:'Die Nachrichtenfunktion prüfen. Nachrichten nicht ungeprüft mehrfach absenden.'},
@@ -77,6 +78,8 @@ export class OperationsService implements OnModuleInit,OnApplicationShutdown{
    }
    const review=await this.db().unsafe("SELECT (SELECT count(*) FROM b2b_calendar_invoices WHERE status='review')+(SELECT count(*) FROM b2b_calendar_collections WHERE status='review') AS count");
    await this.result('payments',Number(review[0]?.count||0)===0);
+   const documents=await this.db().unsafe("SELECT count(*) AS count FROM b2b_invoices WHERE status='ready' AND pdf_base64 IS NULL AND created_at<now()-interval '15 minutes'");
+   await this.result('invoice_document',Number(documents[0]?.count||0)===0);
    const mail=await this.db().unsafe("SELECT count(*) AS count FROM un_event_reminder_receipts WHERE status='uncertain' AND updated_at>now()-interval '30 days'");
    await this.result('email_delivery',Number(mail[0]?.count||0)===0);
    if(process.env.PORTAL_BACKUPS_ENABLED==='true'){

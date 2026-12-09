@@ -31,6 +31,7 @@ type Message = {
   deadline?: string;
 };
 type Thread = {
+  reactions?: {emoji:string;count:number;selected:boolean}[];
   type?: string;
   id: string;
   title: string;
@@ -247,7 +248,7 @@ export function NetworkThreadDialog({
           body: {
             ...Object.fromEntries(form),
             file,
-            kind,
+            kind:boardOnly?'message':kind,
             startsAt: form.get("startsAt")
               ? new Date(String(form.get("startsAt"))).toISOString()
               : undefined,
@@ -258,7 +259,7 @@ export function NetworkThreadDialog({
         }),
       );
       element.reset();
-      setNotice("Gesendet.");
+      setNotice(boardOnly?"Kommentar veröffentlicht.":"Gesendet.");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Senden nicht möglich.");
     } finally {
@@ -299,6 +300,8 @@ export function NetworkThreadDialog({
       setBusy(false);
     }
   }
+  const boardOnly=thread?.type==='topic'||thread?.type==='announcement';
+  async function reactToPost(emoji:string,active:boolean){const token=getPortalSession();if(!token||busy)return;setBusy(true);try{setThread(await portalRequest<Thread>(path+'/replies',{token,body:{kind:'reaction',emoji,active}}));setNotice('');}catch(e){setNotice(e instanceof Error?e.message:'Reaktion konnte nicht gespeichert werden.');}finally{setBusy(false);}}
   const participants = thread?.participants.length
     ? thread.participants
     : people;
@@ -332,7 +335,7 @@ export function NetworkThreadDialog({
                         (p.role === "network_admin" ? " (Initiator)" : ""),
                     )
                     .join(" · ")
-                : "Austausch im freigegebenen Partnerkreis"}
+                : boardOnly ? "Kommentare im jeweiligen Netzwerk · keine persönliche Nachricht" : "Austausch im freigegebenen Partnerkreis"}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Schließen">
@@ -405,13 +408,15 @@ export function NetworkThreadDialog({
                   </section>
                 )}
               </article>
+              {boardOnly&&<section className="networkBoardReactions" aria-label="Mit Emoji reagieren">{(thread.reactions||[]).map(r=><button type="button" key={r.emoji} aria-label={`${r.emoji} · ${r.count} Reaktionen`} aria-pressed={r.selected} disabled={busy||access?.readOnly||thread.data.discussionOpen===false||['draft','archived'].includes(thread.status)} onClick={()=>void reactToPost(r.emoji,!r.selected)}>{r.emoji} <span>{r.count}</span></button>)}</section>}
+              {boardOnly&&<h3>Kommentare ({(thread.data.messages||[]).filter(m=>m.kind==='message'&&m.body!=='Beitrag entfernt').length})</h3>}
               {(thread.data.messages || []).map((m) => (
                 <article
                   key={m.id}
                   className={m.userId === thread.currentUserId ? "own" : ""}
                 >
                   <header>
-                    {authorBadge(m.userId, m.author)}
+                    {boardOnly?<strong>{m.author}</strong>:authorBadge(m.userId, m.author)}
                     <small>
                       {new Date(m.createdAt).toLocaleString("de-DE")}
                     </small>
@@ -429,7 +434,7 @@ export function NetworkThreadDialog({
                       </NetworkText>
                     </button>
                   ))}
-                  {m.kind === "meeting" && (
+                  {!boardOnly&&m.kind === "meeting" && (
                     <div className="networkExchangeAction">
                       <b>
                         <NetworkText id="ui.network-exchange-workspace.388415536f5fb561">
@@ -497,7 +502,7 @@ export function NetworkThreadDialog({
                       )}
                     </div>
                   )}
-                  {m.kind === "action" && (
+                  {!boardOnly&&m.kind === "action" && (
                     <div className="networkExchangeAction">
                       <b>
                         <NetworkText id="ui.network-exchange-workspace.1da274787a535f18">
@@ -568,7 +573,7 @@ export function NetworkThreadDialog({
             {!access?.readOnly &&
               thread.data.discussionOpen !== false &&
               !["draft", "archived"].includes(thread.status) && (
-                <form onSubmit={send} className="networkExchangeComposer">
+                boardOnly ? <form onSubmit={send} className="networkExchangeComposer"><label>Ihr Kommentar<textarea name="body" rows={3} maxLength={5000} required placeholder="Was möchten Sie zum Beitrag sagen?"/></label><small>Ihr Kommentar ist für die berechtigten Mitglieder dieses Netzwerks sichtbar.</small><button className="networkPrimary" disabled={busy}>{busy?'Wird gespeichert …':'Kommentieren'}</button></form> : <form onSubmit={send} className="networkExchangeComposer">
                   <label>
                     <NetworkText id="ui.network-exchange-workspace.921d17138777546b">
                       Was möchten Sie tun?

@@ -28,3 +28,14 @@ test('the draft uses the existing account design with narrow-screen stacking and
  assert.match(css,/max-height:300px;overflow:auto/);assert.match(css,/min-height:48px/);
  assert.match(css,/minmax\(0,1fr\)/);assert.match(css,/overflow-wrap:anywhere/);
 });
+test('expansion uses three guided steps without removing billing fields from the submitted form',()=>{
+ const s=read('city-membership-expansion.tsx');
+ assert.ok(s.includes('["Städte wählen","Rechnungsdaten","Prüfen & buchen"]'));
+ assert.ok(s.includes('hidden={step!==2}'));assert.ok(s.includes('hidden={step!==3}'));
+ assert.ok(s.includes('field.reportValidity()'));assert.ok(s.includes('required={step===3}'));
+ assert.ok(s.includes('if(step!==3){e.preventDefault();return;}'));
+ assert.doesNotMatch(s,/Vereinsmitgliedschaften bleiben unverändert\./);
+ const account=read('account-settings-workspace.tsx');
+ assert.ok(account.includes('Aktuelle Mitgliedschaften'));assert.ok(account.includes('Netzwerk-Erweiterungen'));
+ assert.ok(account.includes('hidden={billingTab!=="current"}'));assert.ok(account.includes('hidden={billingTab!=="expansion"}'));
+});

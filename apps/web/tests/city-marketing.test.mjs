@@ -35,7 +35,7 @@ test("hero city ticker links every network independently of six rotating backgro
 
 test("homepage hero uses approved copy and the own-network CTA has its matching destination", () => {
   const source = readFileSync(new URL("../src/app/components/city-marketing.tsx", import.meta.url), "utf8");
-  for (const text of ["Ein Portal. 50 Stadtnetzwerke. Viele Möglichkeiten.", "Vernetzen Sie sich.", "Regional oder bundesweit.", "Unternehmernetzwerke, Vereinsnetzwerke und Wirtschaftsnetzwerke – auf einer Plattform.", "Lernen Sie Unternehmen kennen, knüpfen Sie neue Geschäftskontakte und tauschen Sie sich direkt mit anderen Mitgliedern aus.", "Stadtnetzwerk entdecken", "Eigenes Netzwerk aufbauen"]) assert.ok(source.includes(text), text);
+  for (const text of ["Ein Portal. 80 Stadtnetzwerke. Viele Möglichkeiten.", "Vernetzen Sie sich.", "Regional oder bundesweit.", "Unternehmernetzwerke, Vereinsnetzwerke und Wirtschaftsnetzwerke – auf einer Plattform.", "Lernen Sie Unternehmen kennen, knüpfen Sie neue Geschäftskontakte und tauschen Sie sich direkt mit anderen Mitgliedern aus.", "Stadtnetzwerk entdecken", "Eigenes Netzwerk aufbauen"]) assert.ok(source.includes(text), text);
   for (const removed of ["Was ist Ihnen ein guter Kontakt wert?", "Ihr Stadtnetzwerk ab 9,90 € netto pro Monat – entdecken Sie jetzt Ihr Unternehmernetzwerk.", "Bei zwölf Monaten Laufzeit."]) assert.ok(!source.includes(removed), removed);
   assert.ok(!source.includes("Sie entscheiden, ob Sie mehr beitragen möchten"));
   assert.match(source, /marketingHref\(prefix, "eigenes-portal"\)/);
@@ -45,8 +45,8 @@ test("homepage hero uses approved copy and the own-network CTA has its matching 
 test("every city has its own image and source credits", () => {
   const cities = json("../../api/src/networks/city-networks.json"),
     photos = json("../src/app/lib/city-photos.json");
-  assert.equal(photos.length, 50);
-  assert.equal(new Set(photos.map((p) => p.key)).size, 50);
+  assert.equal(photos.length, 80);
+  assert.equal(new Set(photos.map((p) => p.key)).size, 80);
   for (const city of cities) {
     const photo = photos.find((p) => p.key === city.key);
     assert.ok(photo, city.key);

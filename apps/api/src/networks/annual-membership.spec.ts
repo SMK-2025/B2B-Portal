@@ -1132,16 +1132,16 @@ describe("personal annual membership billing", () => {
       ),
     ).toHaveLength(0);
   });
-  it("provisions 50 isolated city networks once, copies only Cologne conditions and preserves existing access", async () => {
+  it("provisions 80 isolated city networks once, copies only Cologne conditions and preserves existing access", async () => {
     const f = await fixture();
     const source = f.networks.create(f.owner, {name:"Unternehmernetzwerk Köln",slug:"unternehmernetzwerkkoeln",memberMonthlyNetCents:2900,billing:{months:12,automaticInvoices:true},launchPromotion:{enabled:true,limit:100,freeMonths:6}});
     f.networks.setAccess(f.owner,source.id,{status:"active"});
     const original = JSON.stringify(source), users=f.store.users.size, memberships=f.store.networkMemberships.length, orders=f.store.networkOrders.size;
     await expect(f.networks.provisionCityNetworks(f.member)).rejects.toThrow();
     const result=await f.networks.provisionCityNetworks(f.owner);
-    expect(result.created).toHaveLength(49);
+    expect(result.created).toHaveLength(79);
     expect(result.existing).toEqual([source.slug]);
-    expect(f.networks.publicCityNetworks()).toHaveLength(50);
+    expect(f.networks.publicCityNetworks()).toHaveLength(80);
     const berlin = [...f.store.networks.values()].find(n=>n.slug==="unternehmernetzwerkberlin")!;
     expect(berlin.settings).toMatchObject({closedNetwork:true,selfRegistration:false,crossNetworkMatching:false,memberMonthlyNetCents:990,memberBilling:{months:12,automaticInvoices:true},memberContribution:{enabled:true,minimumMonthlyNetCents:990}});
     expect(berlin.settings.memberBilling).not.toBe(source.settings.memberBilling);
@@ -1153,8 +1153,38 @@ describe("personal annual membership billing", () => {
     expect(f.store.networkOrders.size).toBe(orders);
     expect(JSON.stringify(source)).toBe(original);
     expect((await f.networks.provisionCityNetworks(f.owner)).created).toHaveLength(0);
-    expect(f.networks.publicCityNetworks()).toHaveLength(50);
+    expect(f.networks.publicCityNetworks()).toHaveLength(80);
     expect(f.auth.authenticate(f.member)).toBeTruthy();
+  });
+
+  it("adds exactly the missing 30 cities without rewriting the existing 50 networks or member data", async () => {
+    const f = await fixture();
+    const source = f.networks.create(f.owner, {name:"Unternehmernetzwerk Köln",slug:"unternehmernetzwerkkoeln",memberMonthlyNetCents:990,billing:{months:12,automaticInvoices:true}});
+    f.networks.setAccess(f.owner,source.id,{status:"active"});
+    await f.networks.provisionCityNetworks(f.owner);
+    const catalog = (await import("./city-networks.json")).default;
+    const newSlugs = new Set(catalog.slice(50).map(c=>`unternehmernetzwerk${c.key.replace(/-/g,"")}`));
+    for (const [id, network] of f.store.networks) if (newSlugs.has(network.slug)) { f.store.networks.delete(id); f.store.networkBySlug.delete(network.slug); }
+    const before = {
+      networks: [...f.store.networks].map(([id,n])=>[id,JSON.stringify(n)]),
+      users: JSON.stringify([...f.store.users]),
+      memberships: JSON.stringify(f.store.networkMemberships),
+      orders: JSON.stringify([...f.store.networkOrders]),
+      organizations: JSON.stringify([...f.store.organizations]),
+    };
+    const result = await f.networks.provisionCityNetworks(f.owner);
+    expect(result.created).toHaveLength(30);
+    expect(new Set(result.created)).toEqual(newSlugs);
+    expect(result.existing).toHaveLength(50);
+    expect(result.total).toBe(80);
+    for (const [id,json] of before.networks) expect(JSON.stringify(f.store.networks.get(id))).toBe(json);
+    expect(JSON.stringify([...f.store.users])).toBe(before.users);
+    expect(JSON.stringify(f.store.networkMemberships)).toBe(before.memberships);
+    expect(JSON.stringify([...f.store.networkOrders])).toBe(before.orders);
+    expect(JSON.stringify([...f.store.organizations])).toBe(before.organizations);
+    expect((await f.networks.provisionCityNetworks(f.owner)).created).toHaveLength(0);
+    expect(f.auth.authenticate(f.member)).toBeTruthy();
+    expect(()=>f.networks.publicBySlug(f.member,"unternehmernetzwerksolingen")).toThrow();
   });
 
   async function fixture() {
@@ -1251,7 +1281,7 @@ describe("personal annual membership billing", () => {
     expect([...f.store.networkOrders.values()][0]).toEqual(existing);
     expect(f.network.settings.memberContribution).toBeUndefined();
     const cities=[...f.store.networks.values()].filter(n=>n.settings.memberContribution);
-    expect(cities).toHaveLength(50);
+    expect(cities).toHaveLength(80);
     for(const n of cities) {
       expect(pricing(n)).toMatchObject({monthlyNetCents:990,months:12,annualNetCents:11880,vatCents:2257,grossCents:14137});
       expect(n.settings.launchPromotion).toMatchObject({enabled:false,freeMonths:0});
@@ -1288,7 +1318,7 @@ describe("personal annual membership billing", () => {
     expect(f.networks.publicBySlug(loggedIn,f.network.slug).slug).toBe(f.network.slug);
     expect(f.networks.dashboard(loggedIn,f.network.id)).toBeTruthy();
     const cities=[...f.store.networks.values()].filter(n=>n.settings.memberContribution);
-    expect(cities).toHaveLength(50);
+    expect(cities).toHaveLength(80);
     for(const city of cities){
       expect(()=>f.networks.publicBySlug(loggedIn,city.slug)).toThrow();
       expect(()=>f.networks.dashboard(loggedIn,city.id)).toThrow();
@@ -1341,7 +1371,7 @@ describe("personal annual membership billing", () => {
     f.orgs.create(session,{...f.input,networkInviteToken:approved.invite,acceptedMonthlyNetCents:990,acceptedContributionVersion:quote.contribution!.version,acceptedBillingVersion:quote.billing!.version},true);
     expect([...f.store.networkOrders.values()][0]).toMatchObject({monthlyNetCents:990,annualNetCents:11880,grossCents:14137});
   });
-  it.each([[5,4950,5],[9,8910,9],[10,14900,50],[50,14900,50]])("books %i selected cities with %i cents and %i isolated memberships",async(count,amount,accessCount)=>{
+  it.each([[5,4950,5],[9,8910,9],[10,14900,80],[50,14900,80],[80,14900,80]])("books %i selected cities with %i cents and %i isolated memberships",async(count,amount,accessCount)=>{
     const f=await fixture();f.network.slug="unternehmernetzwerkkoeln";f.store.networkBySlug.set(f.network.slug,f.network.id);
     await f.networks.activateCityContributions(f.owner);await f.networks.provisionCityNetworks(f.owner);
     const catalog=f.networks.participationQuote(f.network.slug).cityNetworks!;

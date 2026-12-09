@@ -257,7 +257,7 @@ function Hero({ city, prefix }: { city?: City; prefix: string }) {
         <p className="cm-eyebrow">
           {city
             ? `Unternehmernetzwerk ${city.city}`
-            : "Ein Portal. 50 Stadtnetzwerke. Viele Möglichkeiten."}
+            : "Ein Portal. 80 Stadtnetzwerke. Viele Möglichkeiten."}
         </p>
         <h1 id="cm-title">
           {city ? (

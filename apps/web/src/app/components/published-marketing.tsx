@@ -13,7 +13,7 @@ export function publishedMetadata(key?:string):Metadata {
   const city=CITY_NETWORKS.find(c=>c.key===key),page=key&&Object.hasOwn(MARKETING_PAGES,key)?MARKETING_PAGES[key as MarketingPageKey]:null;
   const path=city?.route || (key?`/${key}`:"/");
   const title=city?`Unternehmernetzwerk ${city.city} – Kontakte & Kooperationen`:page?`${page.label} – unternehmer-netzwerke.de`:"Unternehmernetzwerk online – Kontakte vor Ort | unternehmer-netzwerke.de";
-  const description=city?`Im Unternehmernetzwerk ${city.city} in ${city.region} Unternehmen kennenlernen, Geschäftskontakte knüpfen, Leistungen finden und im Mitglieder-Chat sprechen. Mitglied werden ab 9,90 € netto monatlich.`:page?.description || "Ihr Unternehmernetzwerk vor Ort: Unternehmen entdecken, Geschäftskontakte knüpfen und online ins Gespräch kommen. 50 Stadtnetzwerke und eigene White-Label-Portale.";
+  const description=city?`Im Unternehmernetzwerk ${city.city} in ${city.region} Unternehmen kennenlernen, Geschäftskontakte knüpfen, Leistungen finden und im Mitglieder-Chat sprechen. Mitglied werden ab 9,90 € netto monatlich.`:page?.description || "Ihr Unternehmernetzwerk vor Ort: Unternehmen entdecken, Geschäftskontakte knüpfen und online ins Gespräch kommen. 80 Stadtnetzwerke und eigene White-Label-Portale.";
   const image=city?photos.find(p=>p.key===city.key)?.small:"/markenbild";
   return {title:{absolute:title},description,alternates:{canonical:path},robots:{index:true,follow:true},openGraph:{title,description,url:path,type:"website",siteName:"unternehmer-netzwerke.de",locale:"de_DE",images:image?[{url:image,alt:city?`Unternehmernetzwerk ${city.city}`:"unternehmer-netzwerke.de"}]:undefined},twitter:{card:"summary_large_image",title,description,images:image?[image]:undefined}};
 }

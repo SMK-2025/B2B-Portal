@@ -16,7 +16,7 @@ export const MARKETING_PAGES = {
   netzwerke: {
     label: "Netzwerke",
     title: "Ihr Unternehmernetzwerk vor Ort.",
-    eyebrow: "50 Stadtseiten. Eigene Mitgliederbereiche.",
+    eyebrow: "80 Stadtseiten. Eigene Mitgliederbereiche.",
     description:
       "Wählen Sie Ihre Stadt und lernen Sie das zugehörige Unternehmernetzwerk kennen. Jedes Netzwerk bleibt eigenständig – mit eigenen Mitgliedern und Inhalten.",
   },

@@ -1,5 +1,41 @@
 # Stadtnetzwerke: Ausbau auf 50 Städte
 
+## Erweiterung vom 09.12.2026 auf 80 Stadtnetzwerke
+
+Der ursprüngliche Katalog bleibt in Reihenfolge, Schlüsseln und Regionen erhalten.
+Die 30 zusätzlich beauftragten Orte stehen ab Solingen am Ende des Katalogs.
+Oldenburg (Oldb) entspricht dem bestehenden Eintrag Oldenburg; keine Dublette.
+
+Die vorhandene Betreiberaktion legt ausschließlich fehlende Netzwerke an:
+erwartet 30 neue, 50 bestehende, insgesamt 80. Sie überspringt Bestandsdatensätze
+und versendet keine E-Mails. Vor und nach Aktivierung sind bestehende Netzwerk-
+und Buchungsdaten zu vergleichen. Bestehende Mitglieder werden nicht umgebucht.
+Das bundesweite Paket umfasst gemäß bestehender Logik alle aktiven Stadtnetzwerke;
+geschlossene und Vereinsnetzwerke bleiben ausgeschlossen. Die Ortsauswahl und
+die Preise (9,90 EUR je Stadt bis neun Städte; ab zehn 149 EUR insgesamt) bleiben.
+
+Jede neue Stadt erhält eine direkte Kurz-URL, eigenes echtes Stadtfoto mit
+Bildquellen, Titel, Beschreibung, kanonischer URL, strukturierter Ortszuordnung
+und netzwerkbezogenen Registrierungs- und Loginlinks. Neue Fotos haben kleine
+WebP-Auslieferungsvarianten. Die Sitemap wird zur Laufzeit aus aktiven Netzwerken
+gebildet, damit eine Aktivierung nach dem Deployment sichtbar wird.
+
+### Automatische Prüfungen und Grenzen
+
+Die bestehende CI prüft Typen, Tests und Produktionsbuild vor der Freigabe.
+Zusätzlich läuft `Public portal health` zweimal stündlich als rein lesende
+GitHub-Aktion: API-Bereitschaft, Ortskatalog, Sitemap, KI-Verzeichnis, Startseite,
+Indexierungsschutz der Zugangsseiten und vier repräsentative Stadtseiten.
+`node scripts/monitor-public-portal.mjs --full` prüft alle Stadtseiten.
+Fehler erscheinen im Actions-Protokoll; E-Mail-Benachrichtigungen hängen von den
+persönlichen GitHub-Benachrichtigungseinstellungen ab. Zeitpläne können sich verzögern.
+
+Keine unkontrollierte automatische Code-Reparatur: Der Monitor hat keine
+Schreibrechte, Zugangsdaten oder Zahlungsbefugnisse. Er verändert weder Mitglieder
+noch Buchungen, Stripe, Rechnungen oder Rechtsfall-Check. Solche Fehler erfordern
+gezielte Diagnose, Regressionstest und kontrollierte Veröffentlichung. Diese
+Prüfungen ersetzen keinen vollständigen manuellen Funktions- oder Sicherheitstest.
+
 Betreiberauftrag vom 18.11.2026: Die 50 größten Städte mit eigenen Netzwerken
 versorgen, Kölns aktuelle Konditionen übernehmen, Bestandsnetzwerke nicht ändern.
 

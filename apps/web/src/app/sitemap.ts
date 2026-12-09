@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 import { activeCityNetworks } from "./lib/active-city-networks";
+// City networks can be activated after deployment; never freeze the catalog at build time.
+export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || "https://unternehmer-netzwerke.de";
   const fixed = [

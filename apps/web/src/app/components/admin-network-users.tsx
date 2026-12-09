@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ServiceMemberForm } from "./service-member-form";
+import { AdminMemberProfile } from "./admin-member-profile";
 import { NetworkProfileWorkspace } from "./network-profile-workspace";
 import { AdminCompanyPages } from "./admin-company-pages";
 import {AdminCityAccess} from "./admin-city-access";
@@ -57,6 +58,7 @@ const date = (value: string | null) =>
   value ? new Date(value).toLocaleDateString("de-DE") : "–";
 export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
   const [creating, setCreating] = useState(false),
+    [memberEditor, setMemberEditor] = useState(""),
     [editor, setEditor] = useState(""),
     [serviceNotice, setServiceNotice] = useState("");
   async function serviceAction(row: Row, kind: "invoice" | "handover") {
@@ -321,6 +323,7 @@ export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
           />
         )}
         {serviceNotice && <p role="status">{serviceNotice}</p>}
+        {memberEditor && <AdminMemberProfile key={memberEditor} networkId={id} userId={memberEditor} onClose={() => { setMemberEditor(""); void open(); }} />}
         {editor && (
           <section>
             <button onClick={() => setEditor("")}>Editor schließen</button>
@@ -620,7 +623,7 @@ export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
                         )}
                       </td>
                       <td>{roles[row.role] || row.role}</td>
-                      <td>{row.profile}</td>
+                      <td>{row.profile}{row.userId && row.role !== "visitor" && (!row.service || !!row.service.sentAt) && <button type="button" className="portalSecondary" onClick={() => { setEditor(""); setCreating(false); setMemberEditor(row.userId!); if(dialog.current) dialog.current.scrollTop=0; }}>Unternehmensseite bearbeiten</button>}</td>
                       <td>
                         {row.paymentStatus === "paid" ? (
                           <strong style={{ color: "#166534" }}>

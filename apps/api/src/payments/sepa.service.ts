@@ -96,7 +96,7 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
         const c=await stripeRequest("/customers",{name:o.invoiceCompany,email:o.invoiceEmail,
           "address[line1]":o.invoiceStreet,"address[postal_code]":o.invoicePostalCode,
           "address[city]":o.invoiceCity,"address[country]":"DE", "metadata[portal_order]":o.id,
-          "invoice_settings[footer]":"unternehmer-netzwerke.de · Media Online Innovations Group, Inhaber Martin Kelm\nIm Weidenblech 25 · 51371 Leverkusen · Steuernummer: 230/5176/2697\nKontakt: mail@media-online-innovations.group"},"customer-"+o.id);
+          "invoice_settings[footer]":"unternehmer-netzwerke.de · Media Online Innovations Group, Inhaber Martin Kelm\nIm Weidenblech 25 · 51371 Leverkusen · USt-IdNr.: DE295166016\nKontakt: mail@media-online-innovations.group"},"customer-"+o.id);
         s.customerId=c.id;
         await this.store.persist();
       }

@@ -111,7 +111,7 @@ export class SepaService implements OnModuleInit,OnApplicationShutdown {
         client_reference_id:o.id,"metadata[portal_order]":o.id,"metadata[portal_network]":o.networkId,
         "setup_intent_data[metadata][portal_order]":o.id,
         "setup_intent_data[metadata][portal_app]":STRIPE_PORTAL_APP,
-        "custom_text[submit][message]":s.calendarPlan?`Regulär ${monthly} inklusive Umsatzsteuer je vollem Kalendermonat. Erster und letzter Monat anteilig; zwölf Monate Laufzeit. Einstieg plus erster voller Monat gemeinsam, danach Einzugsauftrag am letzten Freitag für den Folgemonat. Eigene Portalrechnungen; Vorankündigung mindestens zwei Kalendertage vor Einreichung. Hier erteilen Sie das Lastschriftmandat.`:`${monthly} inklusive Umsatzsteuer monatlich, ${o.minimumTermMonths} Monatsraten. Die vereinbarte Vertragslaufzeit bleibt bestehen. Hier erteilen Sie das Lastschriftmandat.`,
+        "custom_text[submit][message]":s.calendarPlan?`Ihr Mitgliedsbeitrag beträgt regulär ${monthly} inklusive Umsatzsteuer je vollem Kalendermonat, bequem monatlich per SEPA-Lastschriftmandat. Erster und letzter Monat anteilig; zwölf Monate Laufzeit. Einstieg plus erster voller Monat gemeinsam, danach Einzugsauftrag am letzten Freitag für den Folgemonat. Eigene Portalrechnungen; Vorankündigung mindestens zwei Kalendertage vor Einreichung. Hier erteilen Sie das Lastschriftmandat.`:`Monatlicher Mitgliedsbeitrag: ${monthly} inklusive Umsatzsteuer bei ${o.minimumTermMonths} Monaten Laufzeit, bequem per SEPA-Lastschriftmandat. Die vereinbarte Vertragslaufzeit bleibt bestehen. Hier erteilen Sie das Lastschriftmandat.`,
       },"checkout-"+o.id+"-"+(s.checkoutAttempt || 0));
       s.checkoutId=session.id;
       await this.store.persist();

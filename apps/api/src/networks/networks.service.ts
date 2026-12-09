@@ -1921,6 +1921,7 @@ export class NetworksService {
         order.kind !== "member_annual"
       )
         throw new BadRequestException("Buchung nicht gefunden.");
+      if(order.paymentPlan==='sepa_monthly'||order.sepa)throw new BadRequestException('SEPA-Zahlungsstände werden ausschließlich über den Zahlungsabgleich aktualisiert. Bitte die Zahlungsübersicht öffnen.');
       order.paymentStatus = input.action === "paid" ? "paid" : "open";
       order.paidAt = input.action === "paid" ? new Date().toISOString() : null;
     } else throw new BadRequestException("Ungültige Aktion.");

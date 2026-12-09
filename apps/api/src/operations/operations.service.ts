@@ -18,7 +18,7 @@ export const INCIDENTS={
  payments:{title:'Eine Zahlung oder Rechnung benötigt eine Klärung.',area:'Mitgliedsbeiträge',help:'Den zugehörigen Zahlungsvorgang prüfen. Es wird keine automatische Ersatzabbuchung ausgelöst.'},
  server:{title:'Eine Portalfunktion konnte nicht vollständig ausgeführt werden.',area:'Portalfunktionen',help:'Die betroffene Funktion erneut gezielt prüfen und die Korrektur anschließend dokumentieren.'},
  frontend:{title:'Eine Seite im Mitgliederbereich konnte nicht korrekt angezeigt werden.',area:'Seitendarstellung',help:'Die Darstellung wird nach einer Korrektur erneut geprüft. Es werden keine Seiteninhalte oder Passwörter protokolliert.'},
- backups:{title:'Die letzte bestätigte Datensicherung liegt zu lange zurück.',area:'Datensicherung',help:'Den Sicherungslauf prüfen. Eine ältere Sicherung wird nicht als aktuelle Sicherung ausgegeben.'},
+ backups:{title:'Eine Datensicherung oder Wiederherstellungsprüfung ist überfällig.',area:'Datensicherung',help:'Den Sicherungslauf und die getrennte Wiederherstellungsprüfung prüfen. Letztere benötigt den Betreiber-PC mit seinem geschützten Schlüssel. Eine nur erstellte Datei gilt nicht als geprüfte Wiederherstellung.'},
 } as const;
 export type IncidentCode=keyof typeof INCIDENTS;
 export interface OperationsSql{unsafe(q:string,args?:any[]):Promise<any[]>}
@@ -76,15 +76,17 @@ export class OperationsService implements OnModuleInit,OnApplicationShutdown{
     let ok=false;try{const response=await fetch('https://unternehmer-netzwerke.de/',{signal:AbortSignal.timeout(7000),redirect:'error'});ok=response.ok&&(await response.text()).includes('unternehmer-netzwerke.de');}catch{}
     await this.result('website',ok);
    }
-   const review=await this.db().unsafe("SELECT (SELECT count(*) FROM b2b_calendar_invoices WHERE status='review')+(SELECT count(*) FROM b2b_calendar_collections WHERE status='review') AS count");
-   await this.result('payments',Number(review[0]?.count||0)===0);
+   const review=await this.db().unsafe("SELECT (SELECT count(*) FROM b2b_calendar_invoices WHERE status='review')+(SELECT count(*) FROM b2b_calendar_collections WHERE status IN ('review','failed'))+(SELECT count(*) FROM b2b_city_expansions WHERE status='review')+(SELECT count(*) FROM b2b_city_credit_documents WHERE status='review')+(SELECT count(*) FROM b2b_invoices WHERE status='review') AS count");
+   const orderProblem=[...(this.store.networkOrders?.values()||[])].some(o=>o.sepa&&(o.sepa.status==='review'||o.sepa.status==='payment_failed'||!!o.sepa.lastSyncError||!!o.sepa.error));
+   await this.result('payments',Number(review[0]?.count||0)===0&&!orderProblem);
    const documents=await this.db().unsafe("SELECT count(*) AS count FROM b2b_invoices WHERE status='ready' AND pdf_base64 IS NULL AND created_at<now()-interval '15 minutes'");
    await this.result('invoice_document',Number(documents[0]?.count||0)===0);
    const mail=await this.db().unsafe("SELECT count(*) AS count FROM un_event_reminder_receipts WHERE status='uncertain' AND updated_at>now()-interval '30 days'");
    await this.result('email_delivery',Number(mail[0]?.count||0)===0);
    if(process.env.PORTAL_BACKUPS_ENABLED==='true'){
     const last=await this.db().unsafe("SELECT finished_at FROM un_backup_runs WHERE status='completed' ORDER BY finished_at DESC LIMIT 1");
-    await this.result('backups',Boolean(last[0]&&Date.now()-Date.parse(last[0].finished_at)<8*3600000));
+    const verified=await this.db().unsafe("SELECT verified_at FROM un_backup_runs WHERE status='completed' AND verified_at IS NOT NULL ORDER BY verified_at DESC LIMIT 1");
+    await this.result('backups',Boolean(last[0]&&Date.now()-Date.parse(last[0].finished_at)<8*3600000&&verified[0]&&Date.now()-Date.parse(verified[0].verified_at)<30*3600000));
    }
    await this.db().unsafe("DELETE FROM un_operation_incidents WHERE coalesce(resolved_at,last_seen_at)<now()-interval '30 days'");
    await this.db().unsafe("DELETE FROM un_backup_runs WHERE started_at<now()-interval '30 days'");

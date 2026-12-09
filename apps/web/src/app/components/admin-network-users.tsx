@@ -7,6 +7,7 @@ import { AdminCompanyPages } from "./admin-company-pages";
 import {AdminCityAccess} from "./admin-city-access";
 import { getPortalSession, portalRequest } from "../lib/portal-api";
 import { InvoiceDownload, type BillingInvoice } from "./admin-network-billing";
+import {AdminPaymentOverview,type OperatorPayment} from './admin-payment-overview';
 type Row = {
   invitationId?: string;
   cityPremium?: boolean;
@@ -57,6 +58,8 @@ const states: Record<string, string> = {
 const date = (value: string | null) =>
   value ? new Date(value).toLocaleDateString("de-DE") : "–";
 export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
+  const [view,setView]=useState<'users'|'payments'>('users'),[payments,setPayments]=useState<OperatorPayment[]>([]),[paymentError,setPaymentError]=useState('');
+  async function loadPayments(){setPaymentError('');try{const result=await portalRequest<{payments:OperatorPayment[]}>(`/payments/operator/networks/${id}`,{token:getPortalSession()||''});setPayments(result.payments);}catch{setPayments([]);setPaymentError('Zahlungsstände konnten nicht sicher geladen werden. Bitte aktualisieren.');}}
   const [creating, setCreating] = useState(false),
     [memberEditor, setMemberEditor] = useState(""),
     [editor, setEditor] = useState(""),
@@ -200,6 +203,7 @@ export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
         { token: getPortalSession() || "" },
       );
       setRows(result.users);
+      await loadPayments();
       setInvoiceError("");
       setInvoices([]);
       try {
@@ -298,6 +302,9 @@ export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
             Schließen
           </button>
         </header>
+        <nav className="adminUsersViews" aria-label="Nutzerübersicht auswählen"><button type="button" aria-pressed={view==='users'} onClick={()=>setView('users')}>Nutzer & Zugänge</button><button type="button" aria-pressed={view==='payments'} onClick={()=>setView('payments')}>Zahlungen & SEPA</button></nav>
+        <div hidden={view!=='payments'}><AdminPaymentOverview payments={payments} error={paymentError} busy={loading} refresh={()=>void open()}/></div>
+        <div hidden={view!=='users'}>
         <button
           type="button"
           className="portalSecondary"
@@ -523,7 +530,7 @@ export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
                               >
                                 Sperre aufheben
                               </button>
-                              {row.orderId && (
+                              {row.orderId && !payments.some(p=>p.id===row.orderId&&p.plan==='sepa_monthly') && (
                                 <>
                                   <small>
                                     Zahlung:{" "}
@@ -625,7 +632,7 @@ export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
                       <td>{roles[row.role] || row.role}</td>
                       <td>{row.profile}{row.userId && row.role !== "visitor" && (!row.service || !!row.service.sentAt) && <button type="button" className="portalSecondary" onClick={() => { setEditor(""); setCreating(false); setMemberEditor(row.userId!); if(dialog.current) dialog.current.scrollTop=0; }}>Unternehmensseite bearbeiten</button>}</td>
                       <td>
-                        {row.paymentStatus === "paid" ? (
+                        {payments.some(p=>p.id===row.orderId&&p.plan==='sepa_monthly') ? <strong>{payments.find(p=>p.id===row.orderId)?.label}</strong> : row.paymentStatus === "paid" ? (
                           <strong style={{ color: "#166534" }}>
                             ✓ Gezahlt
                             {row.paidAt && (
@@ -675,6 +682,7 @@ export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
             )}
           </>
         )}
+        </div>
       </dialog>
     </>
   );

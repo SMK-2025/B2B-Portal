@@ -287,7 +287,7 @@ export class AutomaticBillingService
         }
       }
       await tx.unsafe(
-        "INSERT INTO b2b_invoices(id,order_id,number,payload) VALUES($1,$2,$3,$4::jsonb)",
+        "INSERT INTO b2b_invoices(id,order_id,number,payload) VALUES($1,$2,$3,$4::text::jsonb)",
         [randomUUID(), order.id, number, JSON.stringify(payload)],
       );
     });

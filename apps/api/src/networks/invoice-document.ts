@@ -169,7 +169,7 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
   }
   write("Media Online Innovations Group, Inhaber: Martin Kelm", 42, 89, 8);
   write(
-    "Im Weidenblech 25 · 51371 Leverkusen · Steuernummer: 230/5176/2697",
+    "Im Weidenblech 25 · 51371 Leverkusen · USt-IdNr.: DE295166016",
     42,
     75,
     8,

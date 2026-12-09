@@ -3,9 +3,15 @@ import {OperationsService} from './operations.service';
 async function fixture(){const db=new PGlite(),sql={unsafe:async(q:string,p:any[]=[])=>q.includes('CREATE TABLE')?(await db.exec(q),[]):(await db.query(q,p)).rows};
  const auth={authenticate:(t:string)=>({accountRole:t==='owner'?'platform_admin':'user'})};
  const service=new OperationsService(auth as any,{persistenceReady:()=>true} as any,{formatValidated:true,formatError:null} as any);await service.initialize(sql);
- await db.exec("CREATE TABLE b2b_calendar_invoices(status text);CREATE TABLE b2b_calendar_collections(status text);CREATE TABLE un_event_reminder_receipts(status text,updated_at timestamptz);");return {db,service};}
+ await db.exec("CREATE TABLE b2b_calendar_invoices(status text);CREATE TABLE b2b_calendar_collections(status text);CREATE TABLE un_event_reminder_receipts(status text,updated_at timestamptz);CREATE TABLE b2b_invoices(status text,pdf_base64 text,created_at timestamptz);");return {db,service};}
 afterEach(()=>vi.unstubAllEnvs());
 describe('operator operations ledger',()=>{
+ it('detects an overdue missing invoice document without touching any booking or sending mail',async()=>{const f=await fixture();try{
+  vi.stubEnv('SENDGRID_API_KEY','test');vi.stubEnv('MAIL_FROM_EMAIL','test@example.invalid');vi.stubEnv('VIDEO_MEETINGS_ENABLED','false');
+  await f.db.exec("INSERT INTO b2b_invoices VALUES('ready',NULL,now()-interval '1 hour')");await f.service.scan();
+  expect((await f.service.overview('owner')).incidents.some(i=>i.code==='invoice_document'&&!i.resolved_at)).toBe(true);
+  expect((await f.db.query('SELECT status FROM b2b_invoices')).rows[0]).toEqual({status:'ready'});
+ }finally{await f.db.close();}});
  it('keeps a clean system free of invented errors and blocks every ordinary member',async()=>{const f=await fixture();try{
   expect((await f.service.overview('owner')).incidents).toEqual([]);await expect(f.service.overview('member')).rejects.toThrow();
   await expect(f.service.confirm('member','anything',{correction:'Anything fixed',verified:true})).rejects.toThrow();

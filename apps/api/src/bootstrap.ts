@@ -1,8 +1,12 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import {ForbiddenException} from '@nestjs/common';
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
 import type { IncomingMessage, ServerResponse } from "node:http";
+export function portalOriginError(allowedOrigins:string[],origin:string|undefined){
+  return !origin||allowedOrigins.includes(origin.replace(/\/$/,''))?null:new ForbiddenException('Origin ist für diese API nicht freigegeben.');
+}
 
 export async function createPortalApp() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -85,12 +89,8 @@ export async function createPortalApp() {
       origin: string | undefined,
       callback: (error: Error | null, allow?: boolean) => void,
     ) {
-      if (!origin || allowedOrigins.includes(origin.replace(/\/$/, "")))
-        return callback(null, true);
-      return callback(
-        new Error("Origin ist für diese API nicht freigegeben."),
-        false,
-      );
+      const error=portalOriginError(allowedOrigins,origin);
+      return callback(error,!error);
     },
     credentials: true,
   });

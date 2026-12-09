@@ -67,6 +67,15 @@ export class NetworksController {
   ) {
     return this.networks.saveInterfaceText(authorization, id, body);
   }
+  @Get("admin/:n/members/:u/profile") readMemberProfile(
+    @Headers("authorization") a: string | undefined,
+    @Param("n") n: string, @Param("u") u: string,
+  ) { return this.networks.operatorMemberProfile(a, n, u); }
+  @Post("admin/:n/members/:u/profile") editMemberProfile(
+    @Headers("authorization") a: string | undefined,
+    @Param("n") n: string, @Param("u") u: string,
+    @Body() b: Record<string, unknown>,
+  ) { return this.networks.operatorMemberProfile(a, n, u, b); }
   @Post("admin/:n/service-members") createService(
     @Headers("authorization") a: string | undefined,
     @Param("n") n: string,

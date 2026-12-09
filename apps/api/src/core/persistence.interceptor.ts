@@ -62,6 +62,7 @@ export class PersistenceInterceptor implements NestInterceptor {
     if (
       (["GET", "HEAD"].includes(request.method) &&
         (path === "/health" || /^\/api\/networks\/branding\/[^/]+(?:\/texts)?$/.test(path))) ||
+      path.startsWith('/api/operations') ||
       (request.method === "POST" && /^\/api\/networks\/[^/]+\/profile\/import$/.test(path))
     ) return next.handle();
     const before = this.store.fingerprint();

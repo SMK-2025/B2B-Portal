@@ -11,6 +11,16 @@ import { PortalStore } from "../core/portal.store";
 export class EmailService {
   constructor(@Optional() private readonly store?: PortalStore) {}
   private readonly logger = new Logger(EmailService.name);
+  async sendCreditNote(to:string,number:string,pdf:Uint8Array){
+    if(!process.env.SENDGRID_API_KEY||!process.env.MAIL_FROM_EMAIL)throw new ServiceUnavailableException("Korrekturbeleg-Versand ist nicht konfiguriert.");
+    const text=`Guten Tag,\n\nim Anhang erhalten Sie die Rechnungskorrektur ${number} für den nicht mehr genutzten Zeitraum Ihrer bisherigen Stadtnetzwerk-Buchung. Der Bezug zur ursprünglichen Rechnung und der angerechnete Betrag stehen im Beleg. Das Guthaben wird mit den neuen Monatsrechnungen verrechnet. Bitte nicht zusätzlich überweisen.\n\nMedia Online Innovations Group, Inhaber Martin Kelm\nmail@media-online-innovations.group`;
+    await this.send({to,bcc:OPERATOR_EMAIL,subject:`unternehmer-netzwerke.de · Rechnungskorrektur ${number}`,text,html:`<p>${this.escape(text).replace(/\n/g,"<br>")}</p>`,attachments:[{content:Buffer.from(pdf).toString("base64"),filename:number+".pdf",type:"application/pdf",disposition:"attachment"}]});
+  }
+  async sendPrepaidInvoice(to:string,number:string,dueOn:string,pdf:Uint8Array,dueGrossCents:number){
+    if(!process.env.SENDGRID_API_KEY||!process.env.MAIL_FROM_EMAIL)throw new ServiceUnavailableException("Rechnungsversand ist nicht konfiguriert.");
+    const text=`Guten Tag,\n\nim Anhang erhalten Sie Ihre Monatsrechnung ${number}. Bereits angerechnetes Guthaben ist im Beleg ausgewiesen. ${dueGrossCents===0?"Diese Rechnung ist vollständig durch Guthaben gedeckt. Es erfolgt kein Einzug.":`Nur der offene Betrag von ${(dueGrossCents/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"})} wird frühestens am ${new Date(dueOn+"T12:00:00Z").toLocaleDateString("de-DE")} über Ihr SEPA-Mandat eingezogen. Die tatsächliche Kontobelastung hängt von der Bankbearbeitung ab.`} Bitte nicht zusätzlich überweisen.\n\nMedia Online Innovations Group, Inhaber Martin Kelm\nmail@media-online-innovations.group`;
+    await this.send({to,bcc:OPERATOR_EMAIL,subject:`unternehmer-netzwerke.de · Monatsrechnung ${number}`,text,html:`<p>${this.escape(text).replace(/\n/g,"<br>")}</p>`,attachments:[{content:Buffer.from(pdf).toString("base64"),filename:number+".pdf",type:"application/pdf",disposition:"attachment"}]});
+  }
   async sendSepaInvoiceStatus(input:{to:string;number:string;paid:boolean;grossCents:number;url:string}) {
     if(!process.env.SENDGRID_API_KEY || !process.env.MAIL_FROM_EMAIL)
       throw new ServiceUnavailableException("SEPA-Rechnungsversand ist nicht konfiguriert.");

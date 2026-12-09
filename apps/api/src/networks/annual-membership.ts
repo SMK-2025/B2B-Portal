@@ -36,7 +36,7 @@ export function pricing(network: NetworkRecord, selected?:unknown) {
     billing: network.settings.memberBilling || null,
     vatPercent: 19,
     currency: "EUR",
-    monthlySepa: monthlySepaOffer(network),
+    monthlySepa: monthlySepaOffer(network,monthlyNetCents),
     ...(contribution ? {contribution:{fixed:true,minimumMonthlyNetCents:contribution.minimumMonthlyNetCents,selectedMonthlyNetCents:monthlyNetCents,version:contribution.version}} : {}),
   };
 }

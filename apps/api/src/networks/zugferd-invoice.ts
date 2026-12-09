@@ -4,6 +4,8 @@ import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { invoicePdf, type InvoiceData } from "./invoice-document";
+import {addCalendarDays,calendarDate} from "./invoice-schedule";
+import {addCalendarMonths} from "../payments/calendar-months";
 const run = promisify(execFile);
 const xml = (v: unknown) =>
   String(v).replace(
@@ -31,8 +33,23 @@ export function invoiceXml(d: InvoiceData): string {
     net = o.annualNetCents!,
     vat = o.vatCents!,
     gross = o.grossCents!;
+  let expectedNet=o.monthlyNetCents * (o.minimumTermMonths - (d.referralMonths || 0));
+  if(d.calendar){
+    const p=d.calendar,month=calendarDate(p.from).slice(0,7)+"-01",next=addCalendarMonths(month,1);
+    const days=(Date.parse(calendarDate(p.until)+"T12:00:00Z")-Date.parse(p.from+"T12:00:00Z"))/86_400_000;
+    const monthDays=(Date.parse(next+"T12:00:00Z")-Date.parse(month+"T12:00:00Z"))/86_400_000;
+    if(!d.directDebit || d.referralMonths || p.key!==month.slice(0,7) || p.until>next || days<=0 || p.days!==days || p.calendarDays!==monthDays || p.monthlyNetCents!==o.monthlyNetCents || !Number.isSafeInteger(o.monthlyNetCents) || o.monthlyNetCents<=0 || o.monthlyNetCents>100_000_000)
+      throw Error("Calendar invoice period mismatch");
+    expectedNet=Math.floor((2*o.monthlyNetCents*days+monthDays)/(2*monthDays));
+    if(p.netCents!==expectedNet || p.vatCents!==vat || p.grossCents!==gross || berlinDate(o.serviceStartsAt!)!==p.from || berlinDate(o.serviceEndsAt!)!==p.until)
+      throw Error("Calendar invoice totals mismatch");
+  }
+  if(d.directDebit){
+    const p=d.directDebit;
+    if(!d.calendar || !/^[A-Za-z0-9+?/:().,' -]{1,35}$/.test(p.mandateReference) || !/^[A-Z]{2}\d{2}[A-Z0-9]{4,31}$/.test(p.creditorId) || !/^\d{4}$/.test(p.last4) || calendarDate(p.collectOn)!==d.dueOn || p.collectOn<addCalendarDays(calendarDate(d.issuedOn),2))throw Error("SEPA invoice payment details incomplete");
+  }
   if (
-    net !== o.monthlyNetCents * (o.minimumTermMonths - (d.referralMonths || 0)) ||
+    net !== expectedNet ||
     vat !== Math.round(net * 0.19) ||
     gross !== net + vat
   )
@@ -56,19 +73,19 @@ export function invoiceXml(d: InvoiceData): string {
 <rsm:ExchangedDocument><ram:ID>${xml(d.number)}</ram:ID><ram:TypeCode>380</ram:TypeCode><ram:IssueDateTime><udt:DateTimeString format="102">${date(d.issuedOn)}</udt:DateTimeString></ram:IssueDateTime></rsm:ExchangedDocument>
 <rsm:SupplyChainTradeTransaction><ram:IncludedSupplyChainTradeLineItem>
 <ram:AssociatedDocumentLineDocument><ram:LineID>1</ram:LineID></ram:AssociatedDocumentLineDocument>
-<ram:SpecifiedTradeProduct><ram:Name>Mitgliedszugang ${d.issuedOn >= "2026-12-07" ? "unternehmer-netzwerke.de" : "B2B Matching"}</ram:Name><ram:Description>${xml(o.cityPackage ? (o.cityPackage.nationwide ? "Bundesweiter Zugang zu allen Stadtnetzwerken (ohne Vereins- und geschlossene Netzwerke)" : `Stadtnetzwerke: ${o.cityPackage.networkNames.join(", ")}`) : "Portalnutzung und Vernetzung")}${d.referralMonths ? ` · ${d.referralMonths} Freimonat(e) aus Empfehlung` : ""}</ram:Description></ram:SpecifiedTradeProduct>
-<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${amount(o.monthlyNetCents)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
-<ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="MON">${o.minimumTermMonths - (d.referralMonths || 0)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+<ram:SpecifiedTradeProduct><ram:Name>Mitgliedszugang ${d.issuedOn >= "2026-12-07" ? "unternehmer-netzwerke.de" : "B2B Matching"}</ram:Name><ram:Description>${xml(o.cityPackage ? (o.cityPackage.nationwide ? "Bundesweiter Zugang zu allen Stadtnetzwerken (ohne Vereins- und geschlossene Netzwerke)" : `Stadtnetzwerke: ${o.cityPackage.networkNames.join(", ")}`) : "Portalnutzung und Vernetzung")}${d.referralMonths ? ` · ${d.referralMonths} Freimonat(e) aus Empfehlung` : ""}${d.calendar?` · ${d.calendar.days}/${d.calendar.calendarDays} Kalendertage`:""}</ram:Description></ram:SpecifiedTradeProduct>
+<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${amount(d.calendar?net:o.monthlyNetCents)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+<ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${d.calendar?"C62":"MON"}">${d.calendar?1:o.minimumTermMonths - (d.referralMonths || 0)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
 <ram:SpecifiedLineTradeSettlement><ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>19.00</ram:RateApplicablePercent></ram:ApplicableTradeTax><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${amount(net)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement>
 </ram:IncludedSupplyChainTradeLineItem>
 <ram:ApplicableHeaderTradeAgreement><ram:SellerTradeParty><ram:ID>B2B-MATCHING-MOIG</ram:ID><ram:Name>Media Online Innovations Group, Inhaber: Martin Kelm</ram:Name><ram:PostalTradeAddress><ram:PostcodeCode>51371</ram:PostcodeCode><ram:LineOne>Im Weidenblech 25</ram:LineOne><ram:CityName>Leverkusen</ram:CityName><ram:CountryID>DE</ram:CountryID></ram:PostalTradeAddress><ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">230/5176/2697</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTradeParty>
 <ram:BuyerTradeParty><ram:ID>${xml(o.orderedByUserId.slice(0, 8).toUpperCase())}</ram:ID><ram:Name>${xml(o.invoiceCompany)}</ram:Name><ram:PostalTradeAddress><ram:PostcodeCode>${xml(o.invoicePostalCode)}</ram:PostcodeCode><ram:LineOne>${xml(o.invoiceStreet)}</ram:LineOne><ram:CityName>${xml(o.invoiceCity)}</ram:CityName><ram:CountryID>${xml(country)}</ram:CountryID></ram:PostalTradeAddress></ram:BuyerTradeParty></ram:ApplicableHeaderTradeAgreement>
 <ram:ApplicableHeaderTradeDelivery/>
-<ram:ApplicableHeaderTradeSettlement><ram:PaymentReference>${xml(d.number)}</ram:PaymentReference><ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
-<ram:SpecifiedTradeSettlementPaymentMeans><ram:TypeCode>58</ram:TypeCode><ram:PayeePartyCreditorFinancialAccount><ram:IBANID>DE18202208000058886121</ram:IBANID><ram:AccountName>Media Online Innovations Group</ram:AccountName></ram:PayeePartyCreditorFinancialAccount><ram:PayeeSpecifiedCreditorFinancialInstitution><ram:BICID>SXPYDEHHXXX</ram:BICID></ram:PayeeSpecifiedCreditorFinancialInstitution></ram:SpecifiedTradeSettlementPaymentMeans>
+<ram:ApplicableHeaderTradeSettlement>${d.directDebit?`<ram:CreditorReferenceID>${xml(d.directDebit.creditorId)}</ram:CreditorReferenceID>`:""}<ram:PaymentReference>${xml(d.number)}</ram:PaymentReference><ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
+<ram:SpecifiedTradeSettlementPaymentMeans><ram:TypeCode>${d.directDebit?"59":"58"}</ram:TypeCode>${d.directDebit?"<ram:Information>SEPA-Lastschrift über Stripe</ram:Information>":"<ram:PayeePartyCreditorFinancialAccount><ram:IBANID>DE18202208000058886121</ram:IBANID><ram:AccountName>Media Online Innovations Group</ram:AccountName></ram:PayeePartyCreditorFinancialAccount><ram:PayeeSpecifiedCreditorFinancialInstitution><ram:BICID>SXPYDEHHXXX</ram:BICID></ram:PayeeSpecifiedCreditorFinancialInstitution>"}</ram:SpecifiedTradeSettlementPaymentMeans>
 <ram:ApplicableTradeTax><ram:CalculatedAmount>${amount(vat)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode><ram:BasisAmount>${amount(net)}</ram:BasisAmount><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>19.00</ram:RateApplicablePercent></ram:ApplicableTradeTax>
 <ram:BillingSpecifiedPeriod><ram:StartDateTime><udt:DateTimeString format="102">${date(start)}</udt:DateTimeString></ram:StartDateTime><ram:EndDateTime><udt:DateTimeString format="102">${date(end)}</udt:DateTimeString></ram:EndDateTime></ram:BillingSpecifiedPeriod>
-<ram:SpecifiedTradePaymentTerms><ram:Description>14 Tage nach Rechnungsdatum ohne Abzug</ram:Description><ram:DueDateDateTime><udt:DateTimeString format="102">${date(d.dueOn)}</udt:DateTimeString></ram:DueDateDateTime></ram:SpecifiedTradePaymentTerms>
+<ram:SpecifiedTradePaymentTerms><ram:Description>${d.directDebit?"SEPA-Lastschrift ab Fälligkeit. Bitte nicht zusätzlich überweisen.":"14 Tage nach Rechnungsdatum ohne Abzug"}</ram:Description><ram:DueDateDateTime><udt:DateTimeString format="102">${date(d.dueOn)}</udt:DateTimeString></ram:DueDateDateTime>${d.directDebit?`<ram:DirectDebitMandateID>${xml(d.directDebit.mandateReference)}</ram:DirectDebitMandateID>`:""}</ram:SpecifiedTradePaymentTerms>
 <ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:LineTotalAmount>${amount(net)}</ram:LineTotalAmount><ram:ChargeTotalAmount>0.00</ram:ChargeTotalAmount><ram:AllowanceTotalAmount>0.00</ram:AllowanceTotalAmount><ram:TaxBasisTotalAmount>${amount(net)}</ram:TaxBasisTotalAmount><ram:TaxTotalAmount currencyID="EUR">${amount(vat)}</ram:TaxTotalAmount><ram:GrandTotalAmount>${amount(gross)}</ram:GrandTotalAmount><ram:TotalPrepaidAmount>0.00</ram:TotalPrepaidAmount><ram:DuePayableAmount>${amount(gross)}</ram:DuePayableAmount></ram:SpecifiedTradeSettlementHeaderMonetarySummation>
 </ram:ApplicableHeaderTradeSettlement></rsm:SupplyChainTradeTransaction></rsm:CrossIndustryInvoice>`;
 }

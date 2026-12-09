@@ -3,7 +3,10 @@ import fontkit from "@pdf-lib/fontkit";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { NetworkOrderRecord } from "../core/domain";
+import type {CalendarSepaPeriod} from "../payments/calendar-months";
 export type InvoiceData = {
+  calendar?:CalendarSepaPeriod;
+  directDebit?:{mandateReference:string;creditorId:string;collectOn:string;last4:string};
   referralMonths?: number;
   number: string;
   issuedOn: string;
@@ -114,12 +117,12 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
     ["Rechnungsnummer", data.number],
     ["Rechnungsdatum", date(data.issuedOn)],
     ["Kundennummer", o.orderedByUserId.slice(0, 8).toUpperCase()],
-    ["Zahlbar bis", date(data.dueOn)],
+    [data.directDebit?"Einzug ab":"Zahlbar bis", date(data.dueOn)],
   ].forEach(([label, value], i) => {
     write(label, 553, 642 - i * 29, 8, false, true);
     write(value, 553, 629 - i * 29, 10, i === 0, true);
   });
-  write("Rechnung", 42, 452, 26, true);
+  write(data.calendar?"Monatsrechnung":"Rechnung", 42, 452, 26, true);
   write(data.issuedOn >= "2026-12-07" ? "Mitgliedszugang unternehmer-netzwerke.de" : "Mitgliedszugang B2B Matching", 42, 428, 13, true);
   const lastDay = new Date(Date.parse(o.serviceEndsAt!) - 1).toISOString();
   write(
@@ -135,12 +138,12 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
     color: rgb(0.94, 0.95, 0.99),
   });
   write("Leistung", 52, 363, 9, true);
-  write("Monate", 384, 363, 9, true, true);
+  write(data.calendar?"Tage":"Monate", 384, 363, 9, true, true);
   write("Netto / Monat", 465, 363, 9, true, true);
   write("Netto", 543, 363, 9, true, true);
   write(data.order.cityPackage ? (data.order.cityPackage.nationwide ? "Bundesweiter Zugang zu allen Stadtnetzwerken" : `Zugang zu ${data.order.cityPackage.selectedSlugs.length} Stadtnetzwerken`) : "Portalnutzung und Vernetzung", 52, 332, 10, true);
   if (data.referralMonths) write(`Berücksichtigt: ${data.referralMonths} Freimonat(e) aus Empfehlung`, 52, 314, 9);
-  write(String(o.minimumTermMonths - (data.referralMonths || 0)), 384, 332, 10, false, true);
+  write(data.calendar?`${data.calendar.days}/${data.calendar.calendarDays}`:String(o.minimumTermMonths - (data.referralMonths || 0)), 384, 332, 10, false, true);
   write(money(o.monthlyNetCents), 465, 332, 10, false, true);
   write(money(o.annualNetCents!), 543, 332, 10, false, true);
   write("Nettobetrag", 454, 291, 10, false, true);
@@ -150,14 +153,20 @@ export async function invoicePdf(data: InvoiceData): Promise<Uint8Array> {
   write("Gesamtbetrag", 330, 233, 12, true);
   write(money(o.grossCents!), 543, 233, 15, true, true);
   write(
-    `Bitte bis ${date(data.dueOn)} überweisen. Verwendungszweck: ${data.number}`,
+    data.directDebit?`SEPA-Einzug ab ${date(data.dueOn)}. Bitte nicht zusätzlich überweisen.`:`Bitte bis ${date(data.dueOn)} überweisen. Verwendungszweck: ${data.number}`,
     42,
     191,
     9,
   );
-  write("Media Online Innovations Group · Banking Circle (Vivid)", 42, 170, 10);
-  write("IBAN: DE18 2022 0800 0058 8861 21", 42, 153, 10, true);
-  write("BIC: SXPYDEHHXXX", 42, 136, 10);
+  if(data.directDebit){
+    write(`Mandatsreferenz: ${data.directDebit.mandateReference}`,42,170,9);
+    write(`Gläubiger-ID: ${data.directDebit.creditorId}`,42,153,9);
+    write(`Konto endet auf ${data.directDebit.last4} · Zahlungsabwicklung über Stripe`,42,136,9);
+  }else{
+    write("Media Online Innovations Group · Banking Circle (Vivid)", 42, 170, 10);
+    write("IBAN: DE18 2022 0800 0058 8861 21", 42, 153, 10, true);
+    write("BIC: SXPYDEHHXXX", 42, 136, 10);
+  }
   write("Media Online Innovations Group, Inhaber: Martin Kelm", 42, 89, 8);
   write(
     "Im Weidenblech 25 · 51371 Leverkusen · Steuernummer: 230/5176/2697",

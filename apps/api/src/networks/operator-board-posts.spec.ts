@@ -18,6 +18,15 @@ function fixture(){
 const input=()=>({title:'Neue Funktionen im Portal',description:'Entdecken Sie die neuen Online-Meetings im Mitglieder-Chat.',allNetworks:true,sendEmail:true});
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs();});
 describe('operator posts and topic-specific mail notices',()=>{
+ it('validates uploaded images and binds the exact picture to the publication preview',async()=>{
+  const f=fixture(),image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aqusAAAAASUVORK5CYII=',body={...input(),imageUrl:image},preview=f.service.previewOperatorBoard('owner',body);
+  await expect(f.service.publishOperatorBoard('owner',{...body,imageUrl:'',requestId:randomUUID(),audienceHash:preview.audienceHash})).rejects.toThrow(/geändert/);
+  expect(f.store.networkContents.size).toBe(0);
+  for(const imageUrl of ['https://example.invalid/a.jpg','data:image/svg+xml;base64,PHN2Zy8+','data:image/png;base64,SGVsbG8=','data:image/jpeg;base64,'+'A'.repeat(2_000_004)])expect(()=>f.service.previewOperatorBoard('owner',{...input(),imageUrl})).toThrow(/Bild/);
+  await f.service.publishOperatorBoard('owner',{...body,requestId:randomUUID(),audienceHash:preview.audienceHash});
+  const posts=[...f.store.networkContents.values()];expect(posts).toHaveLength(2);for(const post of posts){expect(post.data.imageUrl).toBe(image);expect(post.data.boardImageIsLogo).toBe(false);}
+  expect(f.email.sendNetworkNote).not.toHaveBeenCalled();
+ });
  it('allows only the platform operator to choose networks, preview or publish',async()=>{
   const f=fixture();for(const id of ['initiator','alice','outsider']){expect(()=>f.service.operatorBoardOverview(id)).toThrow();expect(()=>f.service.previewOperatorBoard(id,input())).toThrow();await expect(f.service.publishOperatorBoard(id,input())).rejects.toThrow();}
  });
@@ -26,6 +35,7 @@ describe('operator posts and topic-specific mail notices',()=>{
   const requestId=randomUUID(),publish={...body,requestId,networkIds:preview.networkIds,allNetworks:false,audienceHash:preview.audienceHash};
   expect(await f.service.publishOperatorBoard('owner',publish)).toEqual({published:true,networks:2,emailQueued:3});await f.service.publishOperatorBoard('owner',publish);
   const posts=[...f.store.networkContents.values()].filter(p=>p.data.operatorPost);expect(posts).toHaveLength(2);expect(f.email.sendNetworkNote).not.toHaveBeenCalled();expect(f.service.operatorPostMailCandidates()).toHaveLength(3);
+  expect(posts[0].data.boardImageIsLogo).toBe(true);expect(posts[0].data.imageUrl).toBe('/images/unternehmer-netzwerke-logo.png');
   const alice=f.service.operatorPostMailCandidates().find(c=>c.userId==='alice')!;await f.service.deliverOperatorPostMail(alice);
   expect(f.email.sendNetworkNote).toHaveBeenCalledWith('alice@example.invalid',expect.any(String),'Neuer Portalbeitrag: Neue Funktionen im Portal',expect.any(String),'Beitrag lesen',expect.stringContaining('/themen?article='+alice.postId));
   expect(()=>f.service.thread('outsider',alice.networkId,alice.postId)).toThrow();expect(()=>f.service.updateContent('initiator',posts[0].networkId,posts[0].id,{title:'Tampered'})).toThrow();

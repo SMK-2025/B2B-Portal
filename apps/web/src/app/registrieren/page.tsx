@@ -157,6 +157,8 @@ export default function RegistrationPage() {
             form.get("paymentObligationAccepted") === "on",
           monthlyPaymentAccepted:form.get("monthlyPaymentAccepted")==="on",
           acceptedSepaMonthlyGrossCents:Number(form.get("acceptedSepaMonthlyGrossCents")),
+          acceptedSepaGrossCents:Number(form.get("acceptedSepaGrossCents")),
+          pdfInvoiceAccepted:form.get("pdfInvoiceAccepted")==="on",
           launchPromotionAccepted: form.get("launchPromotionAccepted"),
           legalName,
           displayName: legalName,

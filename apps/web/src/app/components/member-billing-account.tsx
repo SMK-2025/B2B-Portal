@@ -6,9 +6,11 @@ import { useNetworkAccess } from "./network-shell";
 import { AccountIcon } from "./account-icon";
 import { MemberContributionField } from "./member-contribution-field";
 import { type ContributionOffer } from "../lib/member-contribution";
+import { CalendarInvoices } from "./calendar-invoices";
+import type { CalendarSepaPlan } from "../lib/calendar-sepa";
 type Order = {
   paymentPlan?:"sepa_monthly";
-  sepa?:{status:string;monthlyGrossCents:number;invoices:{id:string;status:string;amount:number;created:number;url?:string}[]};
+  sepa?:{status:string;monthlyGrossCents:number;calendarPlan?:CalendarSepaPlan;invoices:{id:string;status:string;amount:number;created:number;url?:string}[]};
   cityPackage?:{nationwide:boolean;networkNames:string[]};
   launchPromotion?:{id:string;slot:number;limit?:number;paidFrom:string};
   hasPdf?:boolean;paymentStatus?:string;paidAt?:string;id:string;monthlyNetCents:number;grossCents:number;
@@ -93,7 +95,8 @@ export function MemberBillingAccount({historyNetwork}: {historyNetwork?:{id:stri
       {!free&&o.billingPolicy?.freeUntil&&<p className="accountMuted">Kostenlos bis einschließlich {date(o.billingPolicy.freeUntil)}.</p>}
       {monthly?<div className="accountInvoiceRow"><div>
         <p>{money(monthly.monthlyGrossCents)} inklusive Umsatzsteuer monatlich per SEPA</p>
-        <small>{o.minimumTermMonths} Monatsraten · keine monatliche Kündigung · keine zusätzliche Jahresrechnung.</small>
+        <small>{monthly.calendarPlan?"Kalendermonate · erster und letzter Monat anteilig · Einstieg plus nächster voller Monat gemeinsam. Danach Einzugsauftrag am letzten Freitag für den Folgemonat. Bankbearbeitung kann die Kontobelastung verschieben.":`${o.minimumTermMonths} Monatsraten`} · keine monatliche Kündigung · keine zusätzliche Jahresrechnung.</small>
+        {monthly.calendarPlan&&<CalendarInvoices orderId={o.id} refreshKey={monthly.status+o.paymentStatus}/>}
         {monthly.status==="mandate_pending"&&<p>Bitte das Mandat innerhalb von 24 Stunden nach Buchung direkt bei Stripe erteilen. Eine Rückkehr von der Zahlungsseite ist noch keine Zahlungsbestätigung.</p>}
         <ul>{monthly.invoices.map(i=><li key={i.id}>{date(new Date(i.created*1000).toISOString())} · {money(i.amount)} · {i.status==="paid"?"Bezahlt":i.status==="review"?"In Prüfung":"Zahlung fehlgeschlagen"}{i.url&&/^https:\/\/invoice\.stripe\.com\//.test(i.url)&&<> · <a href={i.url} target="_blank" rel="noopener noreferrer">Rechnung bei Stripe öffnen</a></>}</li>)}</ul>
       </div>{monthly.status==="mandate_pending"&&<button type="button" className="accountButton" disabled={busy} onClick={()=>void mandate(o)}>SEPA-Mandat erteilen</button>}<button type="button" className="accountButton secondary" disabled={busy} onClick={()=>void load()}>Zahlungsstatus aktualisieren</button></div>:<div className="accountInvoiceRow"><div>

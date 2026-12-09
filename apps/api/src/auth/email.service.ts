@@ -11,18 +11,30 @@ import { PortalStore } from "../core/portal.store";
 export class EmailService {
   constructor(@Optional() private readonly store?: PortalStore) {}
   private readonly logger = new Logger(EmailService.name);
+  async sendSepaInvoiceStatus(input:{to:string;number:string;paid:boolean;grossCents:number;url:string}) {
+    if(!process.env.SENDGRID_API_KEY || !process.env.MAIL_FROM_EMAIL)
+      throw new ServiceUnavailableException("SEPA-Rechnungsversand ist nicht konfiguriert.");
+    const url=new URL(input.url);
+    if(url.protocol!=="https:" || url.hostname!=="invoice.stripe.com" || url.username || url.password)
+      throw new ServiceUnavailableException("Ungültiger Rechnungslink.");
+    const amount=(input.grossCents/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+    const subject=`unternehmer-netzwerke.de · ${input.paid?"Monatsrechnung":"Lastschrift nicht erfolgreich"} ${input.number}`;
+    const text=`Guten Tag,\n\n${input.paid?`Ihre monatliche SEPA-Zahlung über ${amount} wurde bestätigt. Ihre Monatsrechnung ${input.number} können Sie über den folgenden Link ansehen und als PDF herunterladen. Bitte überweisen Sie diesen Betrag nicht zusätzlich.`:`Ihre monatliche SEPA-Lastschrift über ${amount} war nicht erfolgreich. Die Rechnung ${input.number} ist noch offen. Bitte prüfen Sie Ihre Abrechnung im Portal oder wenden Sie sich an uns. Es wurde keine erfolgreiche Zahlung bestätigt.`}\n\n${url.href}\n\nDiese Nachricht betrifft ausschließlich Ihre Mitgliedschaft bei unternehmer-netzwerke.de.\n\nMedia Online Innovations Group, Inhaber Martin Kelm\nmail@media-online-innovations.group`;
+    await this.send({to:input.to,bcc:OPERATOR_EMAIL,subject,text,html:`<p>${this.escape(text).replace(/\n/g,"<br>")}</p>`});
+  }
   async sendInvoice(
     to: string,
     number: string,
     dueOn: string,
     pdf: Uint8Array,
+    paymentMethod?:"sepa",
   ) {
     if (!process.env.SENDGRID_API_KEY || !process.env.MAIL_FROM_EMAIL)
       throw new ServiceUnavailableException(
         "Rechnungsversand ist nicht konfiguriert.",
       );
     const subject = `unternehmer-netzwerke.de - Rechnung ${number}`;
-    const text = `Guten Tag,\n\nim Anhang erhalten Sie Ihre Rechnung ${number} für Ihre gebuchte Portalnutzung bei unternehmer-netzwerke.de. Bitte überweisen Sie den Rechnungsbetrag bis zum ${new Date(dueOn + "T12:00:00Z").toLocaleDateString("de-DE")}. Die Bankverbindung und der Leistungszeitraum stehen auf der Rechnung.\n\nMedia Online Innovations Group, Inhaber Martin Kelm\nIm Weidenblech 25, 51371 Leverkusen\nmail@media-online-innovations.group`;
+    const text = `Guten Tag,\n\nim Anhang erhalten Sie Ihre Rechnung ${number} für Ihre gebuchte Portalnutzung bei unternehmer-netzwerke.de. ${paymentMethod==="sepa"?`Der Rechnungsbetrag wird ab dem ${new Date(dueOn + "T12:00:00Z").toLocaleDateString("de-DE")} über Ihr SEPA-Mandat eingezogen. Die tatsächliche Kontobelastung hängt von der Bankbearbeitung ab. Bitte überweisen Sie den Betrag nicht zusätzlich. Mandatsreferenz, Gläubiger-ID und Leistungszeitraum stehen auf der Rechnung.`:`Bitte überweisen Sie den Rechnungsbetrag bis zum ${new Date(dueOn + "T12:00:00Z").toLocaleDateString("de-DE")}. Die Bankverbindung und der Leistungszeitraum stehen auf der Rechnung.`}\n\nMedia Online Innovations Group, Inhaber Martin Kelm\nIm Weidenblech 25, 51371 Leverkusen\nmail@media-online-innovations.group`;
     await this.send({
       to,
       bcc: OPERATOR_EMAIL,

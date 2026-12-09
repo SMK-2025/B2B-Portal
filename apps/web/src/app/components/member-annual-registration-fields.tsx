@@ -7,8 +7,9 @@ import { LaunchPromotionNotice, type LaunchPromotion } from "./launch-promotion-
 import { MemberContributionField } from "./member-contribution-field";
 import { type ContributionOffer } from "../lib/member-contribution";
 import {CityNetworkSelection,type CityChoice} from "./city-network-selection";
+import { type CalendarSepaPlan, calendarDateLabel, calendarLastDay } from "../lib/calendar-sepa";
 type Quote = {
-  monthlySepa?:{available:boolean;version:string;months:number};
+  monthlySepa?:{available:boolean;version:string;months:number;calendar?:CalendarSepaPlan};
   networkSlug?:string;
   cityNetworks?:CityChoice[];
   cityPackage?:{selectedSlugs:string[];nationwide:boolean;minimumMonthlyNetCents:number;networkNames:string[]};
@@ -62,10 +63,11 @@ export function MemberAnnualRegistrationFields({
   const [paymentPlan,setPaymentPlan]=useState("annual_invoice");
   const quoteSequence=useRef(0);
   const selectedCents = baseQuote?.contribution?.minimumMonthlyNetCents??null;
-  const monthly=!!baseQuote?.monthlySepa?.available && paymentPlan==="sepa_monthly" && !summaryOnly && !priceOnly;
+  const calendar=baseQuote?.monthlySepa?.calendar;
+  const monthly=!!baseQuote?.monthlySepa?.available && !!calendar && paymentPlan==="sepa_monthly" && !summaryOnly && !priceOnly;
   const monthlyVat=baseQuote?Math.round(baseQuote.monthlyNetCents*19/100):0;
   const monthlyGross=(baseQuote?.monthlyNetCents || 0)+monthlyVat;
-  const quote = baseQuote && monthly ? {...baseQuote,vatCents:monthlyVat*(baseQuote.months||12),grossCents:monthlyGross*(baseQuote.months||12)}:baseQuote;
+  const quote = baseQuote && monthly && calendar ? {...baseQuote,annualNetCents:calendar.netCents,vatCents:calendar.vatCents,grossCents:calendar.grossCents}:baseQuote;
   function load(cities?:string[],amount?:number) {
     const sequence=++quoteSequence.current;
     setError("");
@@ -306,12 +308,13 @@ export function MemberAnnualRegistrationFields({
     </div>
   );
   const monthlyPrice=<section className="full registrationCompactPrice" aria-label="Verbindliche monatliche Preisübersicht">
-    <p><strong>{quote.cityPackage?.nationwide?"Alle Stadtnetzwerke – bundesweit":quote.cityPackage?`${quote.cityPackage.selectedSlugs.length} Stadtnetzwerke`:quote.networkName}</strong></p>
+    <p><strong>{quote.cityPackage?.nationwide?"Alle Stadtnetzwerke – bundesweit":quote.cityPackage?`${quote.cityPackage.selectedSlugs.length} Stadtnetzwerk${quote.cityPackage.selectedSlugs.length===1?"":"e"}`:quote.networkName}</strong></p>
     {quote.cityPackage&&!quote.cityPackage.nationwide&&<p>{quote.cityPackage.networkNames.join(", ")}</p>}
-    <dl><div><dt>Monatlich netto</dt><dd>{money(quote.monthlyNetCents)}</dd></div><div><dt>19 % Umsatzsteuer pro Monat</dt><dd>{money(monthlyVat)}</dd></div><div><dt>Monatliche SEPA-Rate</dt><dd>{money(monthlyGross)}</dd></div><div><dt>Gesamtbetrag · {quote.months||12} Monatsraten</dt><dd>{money(quote.grossCents)}</dd></div></dl>
+    <dl><div><dt>Je vollem Monat netto</dt><dd>{money(quote.monthlyNetCents)}</dd></div><div><dt>Je vollem Monat inklusive MwSt.</dt><dd>{money(monthlyGross)}</dd></div><div><dt>Erster gemeinsamer Einzug</dt><dd>{money(calendar?.collections[0]?.grossCents||0)}</dd></div><div><dt>Gesamtbetrag · zwölf Monate Laufzeit</dt><dd>{money(quote.grossCents)}</dd></div></dl>
+    {calendar&&<><p>Leistungszeitraum: {calendarDateLabel(calendar.startsOn)} bis {calendarLastDay(calendar.endsBefore)}. Erster und letzter Kalendermonat werden tagesgenau berechnet.</p><details><summary>Rechnungs- und Einzugsplan ansehen</summary><ul>{calendar.collections.map(collection=><li key={collection.key}>{collection.periodKeys.map(key=>{const period=calendar.periods.find(p=>p.key===key)!;return `${calendarDateLabel(period.from)}–${calendarLastDay(period.until)}`;}).join(" und ")}: {money(collection.grossCents)} inklusive MwSt. · Einzugsauftrag frühestens {calendarDateLabel(collection.collectOn)}</li>)}</ul></details></>}
     {quote.cityNetworks&&quote.networkSlug&&<details><summary>Stadtauswahl ändern</summary><CityNetworkSelection networks={quote.cityNetworks} selected={selectedCities} primary={quote.networkSlug} onChange={chooseCities} disabled={loading||selectionLoading}/></details>}
-    <p className="wizardNotice">Zwölf Monate Vertragslaufzeit, keine monatliche Kündigung. Nach der verbindlichen Buchung erteilen Sie das Mandat direkt bei Stripe. Erste Rate nach Mandatserteilung, danach monatlich, insgesamt zwölf Raten. Keine automatische Verlängerung. Das Mandat muss innerhalb von 24 Stunden abgeschlossen werden. Verfügbar für Rechnungsadressen in Deutschland.</p>
-    <p className="wizardNotice">Monatsrechnungen werden über Stripe bereitgestellt. Bankdaten werden ausschließlich bei Stripe erfasst. Eine Rückkehr von Stripe bestätigt noch keinen Zahlungseingang.</p>
+    <p className="wizardNotice">Zwölf Monate Vertragslaufzeit, keine monatliche Kündigung und keine automatische Verlängerung. Beim Einstieg während eines Monats werden der anteilige erste Monat und der folgende volle Monat zusammen eingezogen. Danach erteilen wir den Einzugsauftrag am letzten Freitag des Monats für den Folgemonat. Die erste Einreichung erfolgt frühestens zwei Kalendertage nach Rechnungsversand und Mandatserteilung. Bankbearbeitung und Feiertage können die Kontobelastung verschieben. Das Mandat ist innerhalb von 24 Stunden abzuschließen. Verfügbar für Rechnungsadressen in Deutschland.</p>
+    <p className="wizardNotice">Sie erhalten unsere eigenen Monatsrechnungen als ZUGFeRD-PDF per E-Mail und im Portal, gegebenenfalls bis zu 13 Belege. Keine zusätzliche Jahresrechnung. Bankdaten und Mandat werden ausschließlich bei Stripe erfasst. Eine Rückkehr von Stripe bestätigt noch keinen Zahlungseingang.</p>
   </section>;
   const price=monthly?monthlyPrice:compact?<section className="full registrationCompactPrice" aria-label="Verbindliche Preisübersicht">
     <p><strong>{quote.cityPackage?.nationwide?"Alle Stadtnetzwerke – bundesweit":quote.cityPackage?`${quote.cityPackage.selectedSlugs.length} Stadtnetzwerk${quote.cityPackage.selectedSlugs.length===1?"":"e"}`:quote.networkName}</strong></p>
@@ -330,14 +333,14 @@ export function MemberAnnualRegistrationFields({
         <label><input type="radio" name="paymentPlan" value="annual_invoice" checked={!monthly} onChange={()=>setPaymentPlan("annual_invoice")} disabled={loading||selectionLoading}/> Gesamter Laufzeitbeitrag per Rechnung im Voraus</label>
       </fieldset>}
       {(compact || !hidePrice || quote.contribution) && price}
-      {monthly && <><input type="hidden" name="acceptedSepaVersion" value={quote.monthlySepa!.version}/><input type="hidden" name="acceptedSepaMonthlyGrossCents" value={monthlyGross}/>
+      {monthly && calendar && <><input type="hidden" name="acceptedSepaVersion" value={quote.monthlySepa!.version}/><input type="hidden" name="acceptedSepaMonthlyGrossCents" value={monthlyGross}/><input type="hidden" name="acceptedSepaCalendarStart" value={calendar.startsOn}/><input type="hidden" name="acceptedSepaGrossCents" value={calendar.grossCents}/>
         {!compact&&hidePrice&&!quote.contribution&&monthlyPrice}
-        <label className="full memberAnnualConsent"><input key={`${monthlyGross}:${selectedCities.join(",")}`} type="checkbox" name="monthlyPaymentAccepted" required/><span>Ich vereinbare zwölf monatliche Raten zu je {money(monthlyGross)} inklusive Umsatzsteuer bei zwölf Monaten Vertragslaufzeit. Das SEPA-Mandat erteile ich anschließend gesondert bei Stripe.</span></label></>}
+        <label className="full memberAnnualConsent"><input key={`${calendar.startsOn}:${calendar.grossCents}:${selectedCities.join(",")}`} type="checkbox" name="monthlyPaymentAccepted" required/><span>Ich bestätige den dargestellten Kalender- und Einzugsplan über insgesamt {money(calendar.grossCents)} inklusive Umsatzsteuer für zwölf Monate. Je vollem Kalendermonat fallen {money(monthlyGross)} inklusive Umsatzsteuer an. Den Einstieg und den folgenden vollen Monat zahle ich gegebenenfalls gemeinsam im Voraus. Das SEPA-Mandat erteile ich anschließend gesondert bei Stripe.</span></label></>}
       {quote.cityNetworks && <input type="hidden" name="cityNetworkSlugs" value={JSON.stringify(selectedCities)} />}
       {quote.contribution && <input type="hidden" name="acceptedContributionVersion" value={quote.contribution.version} />}
       {promotional && quote.launchPromotion &&
         <input type="hidden" name="launchPromotionAccepted" value={quote.launchPromotion.version}/>}
-      {quote.billing?.automaticInvoices && (
+      {(monthly || quote.billing?.automaticInvoices) && (
         <label className="full memberAnnualConsent">
           <input type="checkbox" name="pdfInvoiceAccepted" required />
           <span>
@@ -434,10 +437,10 @@ export function MemberAnnualRegistrationFields({
         <input key={paymentPlan} type="checkbox" name="termsAccepted" required />
         <span>
           Ich akzeptiere die{" "}
-          <Link href={(monthly?"/agb/stand-2026-12-07-sepa":"/agb") as never} target="_blank">
+          <Link href={(monthly?"/agb/stand-2026-12-09-sepa-kalender":"/agb") as never} target="_blank">
             Vertragsbedingungen
           </Link>{" "}
-          sowie {promotional ? `die kostenlose Anfangsphase von ${quote.launchPromotion!.freeMonths} Monaten und die anschließende kostenpflichtige Laufzeit von zwölf Monaten` : `die oben dargestellte Laufzeit von ${quote.months || 12} Monaten`}
+          sowie {promotional ? `die kostenlose Anfangsphase von ${quote.launchPromotion!.freeMonths} Monaten und die anschließende kostenpflichtige Laufzeit von zwölf Monaten` : `die oben dargestellte Laufzeit von ${quote.months || 12} Monaten`}{" "}
           und die ausdrücklich bestätigten Abrechnungsbedingungen.
         </span>
       </label>

@@ -3,25 +3,30 @@ import {createHmac} from "node:crypto";
 import {annualOrder,pricing} from "../networks/annual-membership";
 import {PortalStore} from "../core/portal.store";
 import {AuthService} from "../auth/auth.service";
+import {EmailService} from "../auth/email.service";
 import {SepaService} from "./sepa.service";
 import {applyMonthlySepa,monthlySepaOffer,SEPA_TERMS} from "./sepa-policy";
+import {calendarSepaPlan,berlinCalendarDate} from "./calendar-months";
 import * as stripe from "./stripe-client";
 import type {NetworkRecord} from "../core/domain";
 
 const network={id:"net-a",name:"Testnetz",slug:"testnetz",status:"active",settings:{memberMonthlyNetCents:990}} as NetworkRecord;
 const input={legalName:"Test GmbH",invoiceContact:"Test Kontakt",invoiceEmail:"test@example.test",invoiceStreet:"Testweg 1",invoicePostalCode:"12345",invoiceCity:"Teststadt",invoiceCountry:"Deutschland",acceptedMonthlyNetCents:990,authorityConfirmed:true,termsAccepted:true,paymentObligationAccepted:true};
-const monthly={...input,paymentPlan:"sepa_monthly",acceptedSepaVersion:SEPA_TERMS,acceptedSepaMonthlyGrossCents:1178,monthlyPaymentAccepted:true};
-function enable(){vi.stubEnv("STRIPE_SEPA_ENABLED","true");vi.stubEnv("STRIPE_SECRET_KEY","sk_test_fake");vi.stubEnv("STRIPE_WEBHOOK_SECRET","whsec_test_fake");}
+const testCalendar=calendarSepaPlan(berlinCalendarDate(new Date()),990);
+const monthly={...input,paymentPlan:"sepa_monthly",acceptedSepaVersion:SEPA_TERMS,acceptedSepaMonthlyGrossCents:1178,monthlyPaymentAccepted:true,acceptedSepaCalendarStart:testCalendar.startsOn,acceptedSepaGrossCents:testCalendar.grossCents,pdfInvoiceAccepted:true};
+function enable(){vi.stubEnv("STRIPE_SEPA_ENABLED","true");vi.stubEnv("STRIPE_SEPA_CALENDAR_ENABLED","true");vi.stubEnv("STRIPE_SEPA_COLLECTIONS_ENABLED","true");vi.stubEnv("STRIPE_ALLOW_SANDBOX_MUTATIONS","yes");vi.stubEnv("STRIPE_SEPA_CREDITOR_ID","BE39ZZZCITD000000037");vi.stubEnv("STRIPE_SECRET_KEY","sk_test_fake");vi.stubEnv("STRIPE_WEBHOOK_SECRET","whsec_test_fake");}
 function event(type:string,object:any,live=false){
   const raw=Buffer.from(JSON.stringify({id:"evt_test",type,livemode:live,data:{object}})),t=Math.floor(Date.now()/1000);
   return {raw,signature:`t=${t},v1=${createHmac("sha256","whsec_test_fake").update(`${t}.`).update(raw).digest("hex")}`};
 }
-function fixture(){
+function fixture(mail?:EmailService){
   enable();const store=new PortalStore();store.networks.set(network.id,structuredClone(network));
   const order=annualOrder(network,"user-a",monthly);order.organizationId="org-a";store.networkOrders.set(order.id,order);
+  // These existing tests protect archived v1 Stripe-invoice bookings; never silently migrate them.
+  delete order.sepa!.calendarPlan;order.sepa!.version="sepa-monthly-2026-12-07-v1";order.annualNetCents=11880;order.vatCents=2256;order.grossCents=14136;
   const persist=vi.spyOn(store,"persist").mockResolvedValue();
   const auth={authenticate:(header:string)=>{if(header!=="Bearer own")throw Error("unauthorized");return {id:"user-a"};}} as unknown as AuthService;
-  return {store,order,persist,service:new SepaService(store,auth)};
+  return {store,order,persist,service:new SepaService(store,auth,mail)};
 }
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs();vi.unstubAllGlobals();});
 
@@ -36,7 +41,7 @@ describe("monthly SEPA booking policy",()=>{
   });
   it("snapshots twelve monthly gross rates without changing the contracted service period",()=>{
     enable();const order=annualOrder(network,"user-a",monthly);
-    expect(order).toMatchObject({paymentPlan:"sepa_monthly",minimumTermMonths:12,monthlyNetCents:990,annualNetCents:11880,vatCents:2256,grossCents:14136,paymentStatus:"open",paymentDueAt:null,termsVersion:"agb-2026-12-07-sepa"});
+    expect(order).toMatchObject({paymentPlan:"sepa_monthly",minimumTermMonths:12,monthlyNetCents:990,annualNetCents:testCalendar.netCents,vatCents:testCalendar.vatCents,grossCents:testCalendar.grossCents,paymentStatus:"open",paymentDueAt:null,termsVersion:"agb-2026-12-09-sepa-kalender"});
     expect(order.sepa).toMatchObject({monthlyVatCents:188,monthlyGrossCents:1178,status:"mandate_pending",invoices:[]});
     expect(new Date(order.serviceEndsAt!).getUTCFullYear()).toBe(new Date(order.serviceStartsAt!).getUTCFullYear()+1);
     const store=new PortalStore();store.networkOrders.set(order.id,order);
@@ -83,12 +88,34 @@ describe("Stripe boundary",()=>{
     await stripe.stripeRequest("/customers",{name:"Test"},"order-test");
     expect(request.mock.calls[0][0]).toBe("https://api.stripe.com/v1/customers");
     expect(request.mock.calls[0][1].headers).toMatchObject({"Stripe-Version":"2025-06-30.basil","Idempotency-Key":"un-sepa-v1-order-test"});
+    expect(new URLSearchParams(request.mock.calls[0][1].body).get("metadata[portal_app]")).toBe("unternehmer-netzwerke");
     request.mockResolvedValue(new Response(JSON.stringify({secret:"never show"}),{status:400}));
     await expect(stripe.stripeRequest("/customers")).rejects.not.toThrow(/never show/);
   });
 });
 
 describe("SEPA checkout ownership and collection",()=>{
+  it("keeps a rejected calendar mandate retryable instead of persisting an incomplete success marker",async()=>{
+    const f=fixture(),s=f.order.sepa!;s.calendarPlan=structuredClone(testCalendar);s.customerId="cus_test";s.checkoutId="cs_test";
+    f.order.status="rejected";
+    const before=JSON.stringify(s);
+    vi.spyOn(stripe,"stripeRequest").mockImplementation(async path=>{
+      if(path.startsWith("/setup_intents/"))return {id:"seti_test",status:"succeeded",customer:"cus_test",payment_method:"pm_test",mandate:"mandate_test",metadata:{portal_order:f.order.id}};
+      if(path.startsWith("/payment_methods/"))return {id:"pm_test",type:"sepa_debit",customer:"cus_test",sepa_debit:{last4:"3000"}};
+      return {id:"mandate_test",status:"active",type:"multi_use",payment_method:"pm_test",payment_method_details:{sepa_debit:{reference:"TEST-REF"}}};
+    });
+    const e=event("checkout.session.completed",{id:"cs_test",mode:"setup",status:"complete",customer:"cus_test",setup_intent:"seti_test",metadata:{portal_order:f.order.id}});
+    await expect(f.service.webhook(e.raw,e.signature)).rejects.toThrow(/nicht mehr aktiv/);
+    expect(JSON.stringify(s)).toBe(before);expect(f.persist).not.toHaveBeenCalled();
+    f.order.status="accepted";await f.service.webhook(e.raw,e.signature);
+    expect(s).toMatchObject({status:"active",mandateId:"mandate_test",mandateReference:"TEST-REF"});expect(s.scheduleId).toBeUndefined();
+  });
+  it("ignores another portal's signed event even if it carries an existing local order ID",async()=>{
+    const f=fixture(),before=JSON.stringify(f.order),request=vi.spyOn(stripe,"stripeRequest");
+    const e=event("checkout.session.completed",{id:"cs_foreign",metadata:{portal_app:"rechtsfall-check",portal_order:f.order.id}});
+    await expect(f.service.webhook(e.raw,e.signature)).resolves.toEqual({received:true});
+    expect(JSON.stringify(f.order)).toBe(before);expect(request).not.toHaveBeenCalled();expect(f.persist).not.toHaveBeenCalled();
+  });
   it("requires own booking and never exposes another organization payment reference",async()=>{
     const f=fixture(),request=vi.spyOn(stripe,"stripeRequest");
     await expect(f.service.checkout("Bearer other",f.order.id)).rejects.toThrow();
@@ -102,6 +129,8 @@ describe("SEPA checkout ownership and collection",()=>{
     await expect(f.service.checkout("Bearer own",f.order.id)).resolves.toEqual({url:"https://checkout.stripe.com/c/pay/test"});
     expect(request.mock.calls[1][1]).toMatchObject({mode:"setup",currency:"eur","payment_method_types[0]":"sepa_debit","metadata[portal_order]":f.order.id});
     expect(request.mock.calls[1][1]).not.toHaveProperty("setup_intent_data[usage]");
+    expect(request.mock.calls[1][1]).toHaveProperty("setup_intent_data[metadata][portal_app]","unternehmer-netzwerke");
+    expect(request.mock.calls[0][1]?.["invoice_settings[footer]"]).toContain("unternehmer-netzwerke.de");
     expect(f.order.paymentStatus).toBe("open");expect(f.order.sepa?.scheduleId).toBeUndefined();
     expect([f.order.serviceStartsAt,f.order.serviceEndsAt]).toEqual(before);expect(f.persist).toHaveBeenCalledTimes(2);
   });
@@ -145,6 +174,25 @@ describe("authoritative, idempotent monthly payment reporting",()=>{
     f.order.sepa!.customerId="cus_test";f.order.sepa!.subscriptionId="sub_test";
     return {id:"in_test",customer:"cus_test",parent:{subscription_details:{subscription:"sub_test",metadata:{portal_order:f.order.id}}},currency:"eur",status:"paid",amount_paid:1178,amount_due:1178,created:Math.floor(Date.now()/1000),status_transitions:{paid_at:Math.floor(Date.now()/1000)},hosted_invoice_url:"https://invoice.stripe.com/i/test",...change};
   }
+  it("sends an own-portal monthly invoice notice once under concurrent duplicate delivery",async()=>{
+    const send=vi.fn().mockResolvedValue(undefined),f=fixture({sendSepaInvoiceStatus:send} as unknown as EmailService),v=invoice(f);
+    vi.spyOn(stripe,"stripeRequest").mockResolvedValue(v);const e=event("invoice.paid",v);
+    await Promise.all([f.service.webhook(e.raw,e.signature),f.service.webhook(e.raw,e.signature)]);
+    await f.service.webhook(e.raw,e.signature);
+    expect(send).toHaveBeenCalledTimes(1);expect(send.mock.calls[0][0]).toMatchObject({to:input.invoiceEmail,paid:true,grossCents:1178});
+    expect(f.order.sepa!.invoices[0].paidEmailSentAt).toBeTruthy();expect(f.order.paymentStatus).toBe("open");
+  });
+  it.each([true,false])("retries failed mail delivery without changing payment truth (paid=%s)",async paid=>{
+    const send=vi.fn().mockRejectedValueOnce(Error("mail unavailable")).mockResolvedValue(undefined);
+    const f=fixture({sendSepaInvoiceStatus:send} as unknown as EmailService),v=invoice(f,paid?{}:{status:"open",amount_paid:0});
+    vi.spyOn(f.store,"homepageReadsSafe").mockReturnValue(true);
+    vi.spyOn(stripe,"stripeRequest").mockImplementation(async path=>path.startsWith("/invoices?")?{data:[v]}:path.startsWith("/invoice_payments?")?{data:[]}:path.startsWith("/subscriptions/")?{status:"active"}:v);
+    const e=event(paid?"invoice.paid":"invoice.payment_failed",v);
+    await expect(f.service.webhook(e.raw,e.signature)).rejects.toThrow("mail unavailable");
+    expect(f.order.sepa!.invoices[0].status).toBe(paid?"paid":"failed");
+    await f.service.reconcile();expect(send).toHaveBeenCalledTimes(2);
+    expect(f.order.sepa!.invoices[0][paid?"paidEmailSentAt":"failedEmailSentAt"]).toBeTruthy();
+  });
   it("counts duplicate notifications once and does not treat one paid rate as the entire year",async()=>{
     const f=fixture(),v=invoice(f);vi.spyOn(stripe,"stripeRequest").mockResolvedValue(v);const e=event("invoice.paid",v);
     await f.service.webhook(e.raw,e.signature);await f.service.webhook(e.raw,e.signature);

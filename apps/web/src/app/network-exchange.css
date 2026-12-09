@@ -733,3 +733,4 @@ dialog.networkExchangeBackdrop .networkExchangeModal > header > button { flex-sh
 .networkSystemComposer button {
   justify-self: start;
 }
+.networkBoardReactions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}.networkBoardReactions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:62px;min-height:44px;padding:8px 12px;border:1px solid #d5dce7;border-radius:22px;background:#fff;color:#243a4c;font:inherit;font-size:20px;cursor:pointer}.networkBoardReactions button span{font-size:14px;font-weight:600}.networkBoardReactions button[aria-pressed=true]{border-color:var(--partner-primary,#536bdb);box-shadow:inset 0 0 0 1px var(--partner-primary,#536bdb);background:#f0f2f7}.networkBoardReactions button:disabled{opacity:.55;cursor:default}.networkBoardReactions button:focus-visible{outline:2px solid var(--partner-primary,#536bdb);outline-offset:3px}

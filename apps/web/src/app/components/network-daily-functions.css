@@ -1,70 +1,27 @@
-.networkDailyFunctions{background:#fff;--ndf-accent:#536bdb;--ndf-ink:#182039;--ndf-muted:#566078}
-.ndf-heading{max-width:1000px;margin:0 auto 46px;text-align:center}
-.ndf-heading>p:last-child{max-width:790px;margin:0 auto;color:var(--ndf-muted)}
-.ndf-experience{display:grid;grid-template-columns:270px minmax(0,1fr);gap:38px;align-items:start;max-width:1280px;margin:auto}
-.ndf-journeys{display:flex;flex-direction:column;gap:12px;padding-top:24px}
-.ndf-journeys button{display:flex;align-items:center;gap:13px;border:1px solid #e0e4ef;border-radius:12px;background:#fff;color:var(--ndf-ink);padding:17px 15px;min-height:76px;text-align:left;cursor:pointer;line-height:1.35;transition:background .18s,border-color .18s}
-.ndf-journeys button[aria-selected=true]{background:#edf0ff;border-color:#536bdb;box-shadow:inset 3px 0 #536bdb}
-.ndf-tab-icon{display:grid;place-items:center;flex:0 0 32px;color:#536bdb}
-.ndf-tab-icon svg,.ndf-tool-icon svg{width:26px;height:26px}
-.ndf-tab-mark{margin-left:auto;color:#536bdb;font-size:23px}
-.ndf-journeys>p{margin:8px 0;color:var(--ndf-muted);font-size:.875rem}
-.ndf-panel[hidden]{display:none}
-.ndf-preview{background:#f4f5fb;border:1px solid #dfe3ef;border-radius:18px;overflow:hidden;box-shadow:0 18px 45px -30px #23325d55;min-height:354px}
-.ndf-preview-bar{background:#182039;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 22px;line-height:1.4;font-size:.875rem}
-.ndf-preview-bar>span:last-child{color:#d1d8f6;font-size:.75rem}
-.ndf-window-dots{letter-spacing:4px;color:#aab8ff}
-.ndf-discover,.ndf-conversation,.ndf-together{padding:26px}
-.ndf-mock-search{display:flex;align-items:center;gap:12px;background:#fff;padding:12px 16px;border:1px solid #dfe3ef;border-radius:8px;color:#65708a}
-.ndf-mock-search svg{width:20px;height:20px;flex-shrink:0}
-.ndf-company-preview{display:flex;align-items:center;gap:24px;margin:25px 0}
-.ndf-company-preview strong{display:block;font-size:clamp(1.2rem,2vw,1.65rem);line-height:1.25;letter-spacing:-.025em}
-.ndf-company-preview p{margin:8px 0 12px;color:var(--ndf-muted)}
-.ndf-person{display:block;flex:0 0 106px;width:106px;height:114px;overflow:hidden;border-radius:40% 40% 18% 18%;background:#dce1fb;color:#7988c6;box-shadow:inset 0 0 0 6px #e9ecfc}
-.ndf-person svg{width:100%;height:100%;transform:translateY(12px)}
-.ndf-person-small{flex-basis:42px;width:42px;height:42px;border-radius:50%;box-shadow:none}
-.ndf-person-small svg{transform:translateY(5px)}
-.ndf-overline{display:block;color:#465cb2;font-size:.8125rem;margin-bottom:8px;line-height:1.4}
-.ndf-preview-pill{display:inline-block;background:#536bdb;color:#fff;border-radius:6px;padding:7px 12px;font-size:.8125rem}
-.ndf-keywords{display:flex;flex-wrap:wrap;gap:8px}
-.ndf-keywords span{font-size:.8125rem;background:#fff;border:1px solid #e0e5f1;border-radius:20px;padding:5px 12px;color:#566078}
-.ndf-message{display:flex;align-items:center;gap:12px;max-width:88%;margin-bottom:15px}
-.ndf-message p{background:#fff;border-radius:4px 14px 14px;padding:13px 18px;margin:0;font-size:.9375rem;line-height:1.5}
-.ndf-message-reply{margin-left:auto}
-.ndf-message-reply p{background:#e2e7ff;border-radius:14px 4px 14px 14px}
-.ndf-call{display:flex;align-items:center;gap:14px;border:1px solid #c9d2fa;background:#fff;padding:17px;border-radius:12px;margin-top:22px}
-.ndf-call-icon{display:grid;place-items:center;flex-shrink:0;background:#e8ecff;color:#536bdb;width:44px;height:44px;border-radius:12px}
-.ndf-call-icon svg{width:24px;height:24px}
-.ndf-call strong,.ndf-call span:not(.ndf-call-icon,.ndf-call-person,.ndf-person),.ndf-activity strong,.ndf-activity span{display:block}
-.ndf-call div>span,.ndf-activity div>span{font-size:.8125rem;color:var(--ndf-muted);margin-top:3px}
-.ndf-call-person{margin-left:auto}
-.ndf-recommendation{display:flex;align-items:center;gap:18px;background:#fff;border:1px solid #dce2f7;border-radius:12px;padding:22px;margin-bottom:16px}
-.ndf-recommendation strong{font-size:1.15rem;line-height:1.4;display:block}
-.ndf-activity{display:flex;align-items:center;gap:15px;padding:12px 20px}
-.ndf-activity>svg{width:24px;height:24px;flex-shrink:0;color:#536bdb}
-.ndf-panel-copy{padding:24px 2px 0}
-.cityMarketing .ndf-panel-copy h3{margin:0 0 10px;font-size:1.35rem}
-.ndf-panel-copy p{margin:0;color:var(--ndf-muted)}
-.ndf-toolkit{max-width:1280px;margin:62px auto 0;border-top:1px solid #dfe3ee;padding-top:35px}
-.ndf-toolkit-heading{display:flex;justify-content:space-between;align-items:center;gap:30px;margin-bottom:25px}
-.cityMarketing .ndf-toolkit-heading h3{margin:0;font-size:1.6rem;line-height:1.3}
-.ndf-toolkit-heading h3 span{color:#69748c;font-weight:450}
-.ndf-toolkit-heading>p{color:var(--ndf-muted)}
-.ndf-toolkit ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:46px}
-.ndf-toolkit li{display:flex;align-items:flex-start;gap:17px;padding:23px 0;border-bottom:1px solid #edf0f7;min-width:0}
-.ndf-tool-icon{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;background:#f0f2fc;color:#4f62c8;border-radius:12px}
-.ndf-toolkit h4{font-size:1.0625rem;line-height:1.4;letter-spacing:-.02em;margin:0 0 6px;font-weight:650}
-.ndf-toolkit li p{margin:0;color:var(--ndf-muted);font-size:.9375rem;line-height:1.6}
-.ndf-next{display:flex;align-items:center;flex-wrap:wrap;gap:18px 28px;background:#eef0fc;border-radius:14px;margin:36px auto 0;padding:27px 30px;max-width:1280px}
-.ndf-next>div{flex:1;min-width:240px}
-.ndf-next strong{font-size:1.125rem;line-height:1.4}
-.ndf-next p{margin:5px 0 0;color:var(--ndf-muted);font-size:.875rem}
-.ndf-next .cm-button{white-space:nowrap}
-.cityMarketing .ndf-details{text-decoration:underline;text-underline-offset:4px;font-size:.875rem;color:#354eb0}
-.cityMarketing .ndf-scope{max-width:1000px;margin:18px auto 0;text-align:center;color:#65708a;font-size:.8125rem;line-height:1.6}
-.networkDailyFunctions :is(button,a,[role=tabpanel]):focus-visible{outline:3px solid #536bdb;outline-offset:4px}
-@media(min-width:1000px){.ndf-preview{height:365px}.ndf-panel-copy{min-height:150px}}
-@media(max-width:1000px){.ndf-experience{grid-template-columns:230px minmax(0,1fr);gap:24px}.ndf-preview-bar{padding:14px}.ndf-preview-bar>span:last-child{display:none}.ndf-discover,.ndf-conversation,.ndf-together{padding:22px}.ndf-person:not(.ndf-person-small){width:78px;height:90px;flex-basis:78px}.ndf-company-preview{gap:16px}}
-@media(max-width:760px){.ndf-heading{margin-bottom:28px}.ndf-experience{grid-template-columns:minmax(0,1fr);gap:20px}.ndf-journeys{padding:0;gap:8px}.ndf-journeys button{min-height:56px;padding:12px 14px}.ndf-journeys>p{display:none}.ndf-preview{min-height:330px}.ndf-toolkit{margin-top:36px;padding-top:27px}.ndf-toolkit-heading{display:block}.ndf-toolkit-heading>p{margin:12px 0}.ndf-toolkit ul{grid-template-columns:minmax(0,1fr)}.ndf-toolkit li{padding:20px 0}.ndf-next{padding:23px;gap:20px;align-items:stretch}.ndf-next>div{min-width:0;flex-basis:100%}.ndf-next .cm-button{width:100%;text-align:center;white-space:normal}.ndf-details{text-align:center;width:100%}}
-@media(max-width:420px){.ndf-preview-bar{font-size:.8125rem;gap:8px}.ndf-discover,.ndf-conversation,.ndf-together{padding:18px 15px}.ndf-company-preview{gap:12px}.ndf-company-preview p{font-size:.875rem}.ndf-message{max-width:95%}.ndf-message p{padding:11px 13px}.ndf-call{gap:10px;padding:13px}.ndf-call-person{display:none}.ndf-call strong{font-size:.875rem}.ndf-recommendation{padding:16px;gap:12px}.ndf-recommendation strong{font-size:1rem}.ndf-mock-search{font-size:.8125rem;padding:11px}.ndf-tool-icon{width:38px;height:38px}.ndf-toolkit li{gap:13px}}
-@media(prefers-reduced-motion:reduce){.ndf-journeys button{transition:none}}
+.networkDailyFunctions{background:radial-gradient(ellipse at 50% 35%,#e9ecff88,transparent 65%),linear-gradient(180deg,#fff,#f4f5fb);color:#182039}
+.ndf-inner{max-width:1320px;margin:auto}
+.ndf-heading{max-width:900px;margin:0 auto 54px;text-align:center}
+.ndf-heading .cm-eyebrow{margin-top:0}
+.cityMarketing .ndf-heading h2{font-size:clamp(2.2rem,4.2vw,3.8rem);line-height:1.12;margin:14px 0 23px}
+.ndf-heading>p:last-child{max-width:750px;margin:0 auto;color:#566078;line-height:1.7}
+.ndf-functions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px;list-style:none;padding:0 0 34px;margin:0}
+.ndf-function{--ndf-offset:0px;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;padding:27px 24px 30px;background:#fff;border:1px solid #e1e5f2;border-radius:20px;box-shadow:0 18px 34px -24px #26396e55,0 3px 8px #25365e04;position:relative;transform:translateY(var(--ndf-offset));transition:transform .28s ease,background-color .28s ease,border-color .28s ease,box-shadow .28s ease,color .28s ease}
+.ndf-function:nth-child(4n+2),.ndf-function:nth-child(4n+4){--ndf-offset:32px}
+.ndf-tool-icon{position:relative;display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;margin-bottom:22px;background:#edf0ff;color:#536bdb;border-radius:18px;box-shadow:inset 0 0 0 1px #e1e6fc;transition:background-color .28s ease,color .28s ease,box-shadow .28s ease}
+.ndf-tool-icon::before{content:"";position:absolute;width:24px;height:24px;background:currentColor;border-radius:50%;right:7px;top:8px;opacity:.08}
+.ndf-tool-icon svg{position:relative;width:29px;height:29px;z-index:1}
+.ndf-feature-label{display:block;color:#586792;font-size:.75rem;line-height:1.5;min-height:36px;margin-bottom:10px;font-weight:550;transition:color .28s ease}
+.cityMarketing .ndf-function h3{margin:0 0 14px;font-size:1.25rem;line-height:1.3;letter-spacing:-.03em;min-height:calc(1.3em * 3)}
+.cityMarketing .ndf-function p{margin:0;color:#566078;font-size:.9375rem;line-height:1.65;transition:color .28s ease}
+.ndf-invitation{text-align:center;margin:48px auto 28px}
+.cityMarketing .ndf-invitation p{margin:0 0 23px;color:#566078;line-height:1.7}
+.ndf-invitation strong{color:#182039;font-size:1.125rem}
+.ndf-footer{display:flex;justify-content:space-between;align-items:center;gap:28px;padding-top:22px;border-top:1px solid #dde2f1}
+.cityMarketing .ndf-footer p{margin:0;color:#65708a;font-size:.8125rem;max-width:900px;line-height:1.6}
+.cityMarketing .ndf-details{flex-shrink:0;font-size:.875rem;color:#354eb0;text-decoration:underline;text-underline-offset:5px}
+.ndf-details:focus-visible{outline:3px solid #536bdb;outline-offset:5px;border-radius:2px}
+@media(hover:hover) and (pointer:fine){.ndf-function:hover{background:#465bce;border-color:#465bce;color:#fff;transform:translateY(calc(var(--ndf-offset) - 8px));box-shadow:0 24px 40px -20px #334aa777}.ndf-function:hover .ndf-tool-icon{background:#ffffff20;color:#fff;box-shadow:inset 0 0 0 1px #ffffff30}.ndf-function:hover .ndf-feature-label,.cityMarketing .ndf-function:hover p{color:#fff}}
+@media(max-width:1100px){.ndf-functions{gap:20px 14px}.ndf-function{padding:24px 18px}.cityMarketing .ndf-function h3{font-size:1.15rem;min-height:calc(1.3em * 4)}.ndf-feature-label{min-height:36px}}
+@media(max-width:950px){.ndf-functions{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}.ndf-function{padding:28px 25px}.ndf-function:nth-child(4n+2),.ndf-function:nth-child(4n+4){--ndf-offset:22px}.cityMarketing .ndf-function h3{font-size:1.3rem;min-height:calc(1.3em * 2)}.ndf-feature-label{min-height:0}.ndf-heading{margin-bottom:36px}.ndf-invitation{margin-top:32px}}
+@media(max-width:600px){.ndf-functions{grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:0}.ndf-function,.ndf-function:nth-child(4n+2),.ndf-function:nth-child(4n+4){--ndf-offset:0px;display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:17px;padding:24px 21px;border-radius:17px}.ndf-tool-icon{grid-column:1;grid-row:1 / 4;width:48px;height:48px;min-height:48px;border-radius:15px;margin:0}.ndf-tool-icon svg{width:26px;height:26px}.ndf-feature-label{grid-column:2;font-size:.75rem;margin-bottom:8px;min-height:0}.cityMarketing .ndf-function h3{grid-column:2;font-size:1.1875rem;min-height:0;margin-bottom:12px}.cityMarketing .ndf-function p{grid-column:2}.ndf-heading{margin-bottom:28px}.cityMarketing .ndf-heading h2{font-size:clamp(2.15rem,8vw,3rem)}.ndf-heading>p:last-child br{display:none}.ndf-footer{display:block}.ndf-details{display:inline-block;margin-top:14px;min-height:32px}.ndf-invitation .cm-button{width:100%;text-align:center}.ndf-invitation{margin-top:30px}}
+@media(prefers-reduced-motion:reduce){.ndf-function,.ndf-tool-icon,.ndf-feature-label,.cityMarketing .ndf-function p{transition:none}.ndf-function:hover{transform:translateY(var(--ndf-offset))}}

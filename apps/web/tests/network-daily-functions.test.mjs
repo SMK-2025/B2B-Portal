@@ -18,7 +18,7 @@ test('compact overview contains eight distinct tools, without repetitive illustr
  assert.doesNotMatch(source,/fetch\(|localStorage|sessionStorage|setInterval|apiFetch|<img/);
 });
 test('semantic list, heading and responsive tiles preserve readable scoped content',()=>{
- assert.match(source,/<ul className="ndf-functions">/);assert.match(source,/<h3>\{title\}<\/h3>/);assert.match(source,/aria-labelledby/);
+ assert.match(source,/<ul className="ndf-functions">/);assert.match(source,/<h3>\{title\}<\/h3>/);assert.match(source,/aria-labelledby/);assert.match(source,/Ohne Umwege/);
  const css=read('../src/app/components/network-daily-functions.css');
- assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/max-width:700px/);assert.match(css,/grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/focus-visible/);
+ assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);assert.match(css,/max-width:600px/);assert.match(css,/grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/focus-visible/);assert.match(css,/prefers-reduced-motion/);assert.match(css,/ndf-function:hover/);assert.match(css,/--ndf-offset:32px/);
 });

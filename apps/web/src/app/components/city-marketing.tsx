@@ -599,34 +599,8 @@ export function CityMarketing({
         {!city&&!preview&&<CompanyShowcase/>}
         {!city && <Directory prefix={prefix} />}
         {!city && <NetworkDailyFunctions prefix={prefix} />}
-        <Benefits city={city} />
+        {city && <Benefits city={city} />}
         {city && <NetworkDailyFunctions city={city.city} prefix={prefix} />}
-        {city ? (
-          <Explorer />
-        ) : (
-          <section className="cm-section cm-soft">
-            <p className="cm-eyebrow">Ihr Netzwerk zum Mitmachen</p>
-            <h2>
-              Vom eigenen Auftritt
-              <br />
-              <em>zum persönlichen Gespräch.</em>
-            </h2>
-            <div className="cm-editorial-grid">
-              {features.slice(0, 3).map((feature) => (
-                <article key={feature[0]}>
-                  <h3>{feature[0]}</h3>
-                  <p>{feature[2]}</p>
-                </article>
-              ))}
-            </div>
-            <Link
-              className="cm-button"
-              href={marketingHref(prefix, "funktionen") as never}
-            >
-              Alle Funktionen kennenlernen
-            </Link>
-          </section>
-        )}
         {!city && (
           <CityContributionPresentation prefix={prefix} preview={preview} />
         )}

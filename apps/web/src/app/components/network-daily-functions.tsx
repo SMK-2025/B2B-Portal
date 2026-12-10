@@ -1,7 +1,5 @@
 "use client";
 import {useId} from 'react';
-import Link from 'next/link';
-import {marketingHref} from '../lib/marketing-pages';
 import './network-daily-functions.css';
 
 const tools = [
@@ -27,16 +25,16 @@ function FunctionIcon({kind}:{kind:string}) {
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]}/></svg>;
 }
-export function NetworkDailyFunctions({city,prefix=''}:{city?:string;prefix?:string}) {
+export function NetworkDailyFunctions(_props:{city?:string;prefix?:string}) {
   const id=useId();
   return <section className="cm-section networkDailyFunctions" aria-labelledby={`${id}-title`}>
     <div className="ndf-inner">
       <header className="ndf-heading">
         <p className="cm-eyebrow">Für Ihr Business gebaut</p>
         <h2 id={`${id}-title`}>Ohne Umwege <em>ans Ziel.</em></h2>
+        <p>Kontakte finden, direkt austauschen und gemeinsam weiterkommen – alles in einem Portal.</p>
       </header>
       <ul className="ndf-functions">{tools.map(([icon,title])=><li key={icon} className={`ndf-function ndf-function-${icon}`}><span className="ndf-tool-icon"><FunctionIcon kind={icon}/></span><h3>{title}</h3></li>)}</ul>
-      <footer className="ndf-footer"><Link className="cm-button" href={(city?'#mitgliedschaft':'#netzwerke') as never}>{city?'Mitglied werden':'Stadtnetzwerk auswählen'}</Link><Link className="ndf-details" href={marketingHref(prefix,'funktionen') as never}>Funktionen im Detail</Link></footer>
     </div>
   </section>;
 }

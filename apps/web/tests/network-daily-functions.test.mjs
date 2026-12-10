@@ -7,15 +7,18 @@ test('homepage functions follow city discovery, every city shares the same featu
  const page=read('../src/app/components/city-marketing.tsx');
  assert.match(page,/<Directory prefix=\{prefix\} \/>\}\s*\{!city && <NetworkDailyFunctions prefix=\{prefix\} \/>\}/);
  assert.match(page,/city && <NetworkDailyFunctions city=\{city.city\} prefix=\{prefix\} \/>/);
+ const landing=page.slice(page.indexOf('export function CityMarketing'));
+ assert.doesNotMatch(landing,/<Explorer \/>|features\.slice\(0, 3\)|Vom eigenen Auftritt/);
 });
-test('promotes actual everyday functions without implying access to closed or unbooked networks',()=>{
- for(const copy of ['Unternehmensseite','Mitglieder-Chat','Videocalls & Bildschirm teilen','Kontakte empfehlen','Angebote & Gesuche','Veranstaltungen organisieren','Schwarzen Brett','Netzwerk-Puls'])assert.ok(source.includes(copy),copy);
- assert.match(source,/freigeschalteten Netzwerken/);assert.match(source,/geschlossene Netzwerke bleiben zugangsbeschränkt/);
- assert.match(source,/city\?'#mitgliedschaft':'#netzwerke'/);
+test('compact overview contains eight distinct tools, without repetitive illustrative journeys',()=>{
+ for(const copy of ['Unternehmensseite','Suche & Mitgliederverzeichnis','Mitglieder-Chat','Videocalls & Bildschirm teilen','Empfehlungen','Angebote & Gesuche','Veranstaltungen','Schwarzes Brett & Netzwerk-Puls'])assert.ok(source.includes(copy),copy);
+ assert.doesNotMatch(source,/journeys|ndf-experience|tabpanel|tablist|Beispielansicht|Person\(|useState|Ein Kontakt ist erst der Anfang|Machen Sie mehr daraus/);
+ assert.equal((source.match(/^  \['/gm)||[]).length,8);
+ assert.match(source,/freigeschalteten/);assert.match(source,/aktivierten Bereichen/);
  assert.doesNotMatch(source,/fetch\(|localStorage|sessionStorage|setInterval|apiFetch|<img/);
 });
-test('accessible exploratory tabs are keyboard operable and labelled as illustrative, not real members',()=>{
- for(const term of ['useId','role="tablist"','role="tabpanel"','aria-controls','aria-selected','ArrowDown','ArrowUp','Home','End','hidden={selected!==index}','keine echten Mitgliederdaten'])assert.ok(source.includes(term),term);
+test('semantic list, heading and responsive tiles preserve readable scoped content',()=>{
+ assert.match(source,/<ul className="ndf-functions">/);assert.match(source,/<h3>\{title\}<\/h3>/);assert.match(source,/aria-labelledby/);
  const css=read('../src/app/components/network-daily-functions.css');
- assert.match(css,/\.ndf-panel\[hidden\]\{display:none\}/);assert.match(css,/prefers-reduced-motion/);assert.match(css,/focus-visible/);assert.match(css,/max-width:420px/);
+ assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/max-width:700px/);assert.match(css,/grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/focus-visible/);
 });

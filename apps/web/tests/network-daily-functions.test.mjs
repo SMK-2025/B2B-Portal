@@ -11,10 +11,10 @@ test('homepage functions follow city discovery, every city shares the same featu
  assert.doesNotMatch(landing,/<Explorer \/>|features\.slice\(0, 3\)|Vom eigenen Auftritt/);
 });
 test('compact overview contains eight distinct tools, without repetitive illustrative journeys',()=>{
- for(const copy of ['Unternehmensseite','Suche & Mitgliederverzeichnis','Mitglieder-Chat','Videocalls & Bildschirm teilen','Empfehlungen','Angebote & Gesuche','Veranstaltungen','Schwarzes Brett & Netzwerk-Puls'])assert.ok(source.includes(copy),copy);
+ for(const copy of ['Unternehmensseite','Mitgliedersuche','Mitglieder-Chat','Videocalls & Bildschirmfreigabe','Empfehlungen','Angebote & Gesuche','Veranstaltungen & Online-Meetings','Schwarzes Brett & Netzwerk-Puls'])assert.ok(source.includes(copy),copy);
  assert.doesNotMatch(source,/journeys|ndf-experience|tabpanel|tablist|Beispielansicht|Person\(|useState|Ein Kontakt ist erst der Anfang|Machen Sie mehr daraus/);
  assert.equal((source.match(/^  \['/gm)||[]).length,8);
- assert.match(source,/freigeschalteten/);assert.match(source,/aktivierten Bereichen/);
+ assert.match(source,/city\?'#mitgliedschaft':'#netzwerke'/);assert.doesNotMatch(source,/Ihre nächste Geschäftsbeziehung|Sorgen Sie dafür|<p>\{text\}|ndf-invitation|ndf-feature-label/);
  assert.doesNotMatch(source,/fetch\(|localStorage|sessionStorage|setInterval|apiFetch|<img/);
 });
 test('semantic list, heading and responsive tiles preserve readable scoped content',()=>{

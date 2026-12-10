@@ -34,7 +34,7 @@ export function NetworkDailyFunctions({city,prefix=''}:{city?:string;prefix?:str
       <header className="ndf-heading">
         <p className="cm-eyebrow">Mehr Möglichkeiten für Ihr Geschäft</p>
         <h2 id={`${id}-title`}>Ohne Umwege <em>ans Ziel.</em></h2>
-        <p>Alles Wichtige an einem Ort. Für Ihr Business gebaut.<br/>Mit Funktionen, die Ihnen das Netzwerken einfacher machen – und Raum für das schaffen, worauf es ankommt: Ihre nächste Geschäftsbeziehung.</p>
+        <p>Alles Wichtige an einem Ort. Für Ihr Business gebaut.<br/> Mit Funktionen, die Ihnen das Netzwerken einfacher machen – und Raum für das schaffen, worauf es ankommt: Ihre nächste Geschäftsbeziehung.</p>
       </header>
       <ul className="ndf-functions">{tools.map(([icon,label,title,text])=><li key={icon} className={`ndf-function ndf-function-${icon}`}><span className="ndf-tool-icon"><FunctionIcon kind={icon}/></span><span className="ndf-feature-label">{label}</span><h3>{title}</h3><p>{text}</p></li>)}</ul>
       <div className="ndf-invitation"><p>Ihre Leistungen können für jemanden genau die richtige Antwort sein.<br/><strong>Sorgen Sie dafür, dass man Sie findet.</strong></p><Link className="cm-button" href={(city?'#mitgliedschaft':'#netzwerke') as never}>{city?'Mitglied werden':'Jetzt Stadtnetzwerk auswählen'}</Link></div>

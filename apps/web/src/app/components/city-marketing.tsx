@@ -17,6 +17,7 @@ import { CityOrbit } from "./city-orbit";
 import {MarketingLogo} from "./marketing-logo";
 import { CityContributionPresentation } from "./city-contribution-presentation";
 import {CompanyShowcase} from './company-showcase';
+import {NetworkDailyFunctions} from './network-daily-functions';
 
 type City = (typeof CITY_NETWORKS)[number];
 const HERO_PHOTO_KEYS = ["bremen", "koeln", "leverkusen", "hamburg", "berlin", "muenchen"];
@@ -597,7 +598,9 @@ export function CityMarketing({
         <Hero city={city} prefix={prefix} />
         {!city&&!preview&&<CompanyShowcase/>}
         {!city && <Directory prefix={prefix} />}
+        {!city && <NetworkDailyFunctions prefix={prefix} />}
         <Benefits city={city} />
+        {city && <NetworkDailyFunctions city={city.city} prefix={prefix} />}
         {city ? (
           <Explorer />
         ) : (

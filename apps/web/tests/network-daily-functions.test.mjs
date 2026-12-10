@@ -14,7 +14,9 @@ test('compact overview contains eight distinct tools, without repetitive illustr
  for(const copy of ['Unternehmensseite','Mitgliedersuche','Mitglieder-Chat','Videocalls & Bildschirmfreigabe','Empfehlungen','Angebote & Gesuche','Veranstaltungen & Online-Meetings','Schwarzes Brett & Netzwerk-Puls'])assert.ok(source.includes(copy),copy);
  assert.doesNotMatch(source,/journeys|ndf-experience|tabpanel|tablist|Beispielansicht|Person\(|useState|Ein Kontakt ist erst der Anfang|Machen Sie mehr daraus/);
  assert.equal((source.match(/^  \['/gm)||[]).length,8);
- assert.match(source,/Kontakte finden, direkt austauschen und gemeinsam weiterkommen – alles in einem Portal\./);assert.doesNotMatch(source,/<footer|Stadtnetzwerk auswählen|Funktionen im Detail|Ihre nächste Geschäftsbeziehung|Sorgen Sie dafür|<p>\{text\}|ndf-invitation|ndf-feature-label/);
+ assert.match(source,/Kontakte finden, direkt austauschen und gemeinsam weiterkommen – alles in einem Portal\./);assert.doesNotMatch(source,/<footer|Stadtnetzwerk auswählen|Funktionen im Detail|Ihre nächste Geschäftsbeziehung|Sorgen Sie dafür|ndf-invitation|ndf-feature-label/);
+ const descriptions=[...source.matchAll(/^  \['[^']+','[^']+','([^']+)'\]/gm)].map(m=>m[1]);
+ assert.equal(descriptions.length,8);for(const text of descriptions)assert.ok(text.length<=90,'Each explanation stays concise');assert.match(source,/<p>\{text\}<\/p>/);
  assert.doesNotMatch(source,/fetch\(|localStorage|sessionStorage|setInterval|apiFetch|<img/);
 });
 test('semantic list, heading and responsive tiles preserve readable scoped content',()=>{

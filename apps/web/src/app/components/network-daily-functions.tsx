@@ -5,14 +5,14 @@ import {marketingHref} from '../lib/marketing-pages';
 import './network-daily-functions.css';
 
 const tools = [
-  ['company','Unternehmensseite','Zeigen, warum man Sie ansprechen sollte.','Machen Sie Ihre Leistungen und Ihre Erfahrung sichtbar – mit einem Unternehmensprofil, das mehr zeigt als Kontaktdaten.'],
-  ['search','Suche & Mitgliederverzeichnis','Den passenden Ansprechpartner finden.','Suchen Sie gezielt nach Unternehmen und Leistungen, statt auf den richtigen Zufallskontakt zu warten.'],
-  ['chat','Mitglieder-Chat','Aus Interesse ein Gespräch machen.','Schreiben Sie dem Mitglied direkt, klären Sie Ihre Fragen und besprechen Sie Ihr Vorhaben vertraulich.'],
-  ['video','Videocalls & Bildschirm teilen','Persönlich überzeugen. Ohne Anfahrt.','Stimmen Sie einen Termin ab, zeigen Sie Ihre Ideen per Bildschirmfreigabe und lernen Sie sich im Videocall kennen.'],
-  ['connect','Empfehlungen','Mit einem Kontakt Türen öffnen.','Bringen Sie Menschen zusammen, die einander weiterhelfen können – und verfolgen Sie, was aus Ihrer Empfehlung wird.'],
-  ['offer','Angebote & Gesuche','Bedarf treffen. Lösungen finden.','Platzieren Sie Ihr Angebot oder benennen Sie, was Ihnen gerade fehlt. So geben Sie anderen einen konkreten Anlass, Sie anzusprechen.'],
-  ['calendar','Veranstaltungen','Aus Kontakten Begegnungen machen.','Laden Sie zu Präsenz- oder Online-Terminen ein. Anmeldungen, Teilnehmerübersicht und Erinnerungen halten die Organisation zusammen.'],
-  ['board','Schwarzes Brett & Netzwerk-Puls','Im Gespräch bleiben. Auch dazwischen.','Teilen Sie Neuigkeiten, erhalten Sie Reaktionen und bleiben Sie bei den Aktivitäten Ihres Netzwerks auf dem Laufenden.'],
+  ['company','Unternehmensseite'],
+  ['search','Mitgliedersuche'],
+  ['chat','Mitglieder-Chat'],
+  ['video','Videocalls & Bildschirmfreigabe'],
+  ['connect','Empfehlungen'],
+  ['offer','Angebote & Gesuche'],
+  ['calendar','Veranstaltungen & Online-Meetings'],
+  ['board','Schwarzes Brett & Netzwerk-Puls'],
 ] as const;
 function FunctionIcon({kind}:{kind:string}) {
   const paths:Record<string,string> = {
@@ -32,13 +32,11 @@ export function NetworkDailyFunctions({city,prefix=''}:{city?:string;prefix?:str
   return <section className="cm-section networkDailyFunctions" aria-labelledby={`${id}-title`}>
     <div className="ndf-inner">
       <header className="ndf-heading">
-        <p className="cm-eyebrow">Mehr Möglichkeiten für Ihr Geschäft</p>
+        <p className="cm-eyebrow">Für Ihr Business gebaut</p>
         <h2 id={`${id}-title`}>Ohne Umwege <em>ans Ziel.</em></h2>
-        <p>Alles Wichtige an einem Ort. Für Ihr Business gebaut.<br/> Mit Funktionen, die Ihnen das Netzwerken einfacher machen – und Raum für das schaffen, worauf es ankommt: Ihre nächste Geschäftsbeziehung.</p>
       </header>
-      <ul className="ndf-functions">{tools.map(([icon,label,title,text])=><li key={icon} className={`ndf-function ndf-function-${icon}`}><span className="ndf-tool-icon"><FunctionIcon kind={icon}/></span><span className="ndf-feature-label">{label}</span><h3>{title}</h3><p>{text}</p></li>)}</ul>
-      <div className="ndf-invitation"><p>Ihre Leistungen können für jemanden genau die richtige Antwort sein.<br/><strong>Sorgen Sie dafür, dass man Sie findet.</strong></p><Link className="cm-button" href={(city?'#mitgliedschaft':'#netzwerke') as never}>{city?'Mitglied werden':'Jetzt Stadtnetzwerk auswählen'}</Link></div>
-      <footer className="ndf-footer"><p>{city?`Verfügbar in Ihrem freigeschalteten Unternehmernetzwerk ${city}.`:'Verfügbar in Ihren freigeschalteten Netzwerken.'} Der Umfang richtet sich nach den aktivierten Bereichen.</p><Link className="ndf-details" href={marketingHref(prefix,'funktionen') as never}>Funktionen im Detail</Link></footer>
+      <ul className="ndf-functions">{tools.map(([icon,title])=><li key={icon} className={`ndf-function ndf-function-${icon}`}><span className="ndf-tool-icon"><FunctionIcon kind={icon}/></span><h3>{title}</h3></li>)}</ul>
+      <footer className="ndf-footer"><Link className="cm-button" href={(city?'#mitgliedschaft':'#netzwerke') as never}>{city?'Mitglied werden':'Stadtnetzwerk auswählen'}</Link><Link className="ndf-details" href={marketingHref(prefix,'funktionen') as never}>Funktionen im Detail</Link></footer>
     </div>
   </section>;
 }

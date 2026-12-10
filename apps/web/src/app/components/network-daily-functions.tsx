@@ -3,14 +3,14 @@ import {useId} from 'react';
 import './network-daily-functions.css';
 
 const tools = [
-  ['company','Unternehmensseite'],
-  ['search','Mitgliedersuche'],
-  ['chat','Mitglieder-Chat'],
-  ['video','Videocalls & Bildschirmfreigabe'],
-  ['connect','Empfehlungen'],
-  ['offer','Angebote & Gesuche'],
-  ['calendar','Veranstaltungen & Online-Meetings'],
-  ['board','Schwarzes Brett & Netzwerk-Puls'],
+  ['company','Unternehmensseite','Ihre persönliche Landingpage zu Ihnen und Ihrem Unternehmen.'],
+  ['search','Mitgliedersuche','Suchen Sie konkret nach Unternehmen, die Ihnen helfen können.'],
+  ['chat','Mitglieder-Chat','Tauschen Sie sich direkt und vertraulich mit anderen Mitgliedern aus.'],
+  ['video','Videocalls & Bildschirmfreigabe','Persönlich sprechen und Inhalte per Bildschirm teilen.'],
+  ['connect','Empfehlungen','Empfehlen Sie passende Kontakte und helfen Sie einander weiter.'],
+  ['offer','Angebote & Gesuche','Zeigen Sie Ihr Angebot oder teilen Sie mit, was Sie suchen.'],
+  ['calendar','Veranstaltungen & Online-Meetings','Planen Sie Treffen vor Ort oder online und laden Sie Mitglieder ein.'],
+  ['board','Schwarzes Brett & Netzwerk-Puls','Teilen Sie Neuigkeiten und sehen Sie, was im Netzwerk passiert.'],
 ] as const;
 function FunctionIcon({kind}:{kind:string}) {
   const paths:Record<string,string> = {
@@ -34,7 +34,7 @@ export function NetworkDailyFunctions(_props:{city?:string;prefix?:string}) {
         <h2 id={`${id}-title`}>Ohne Umwege <em>ans Ziel.</em></h2>
         <p>Kontakte finden, direkt austauschen und gemeinsam weiterkommen – alles in einem Portal.</p>
       </header>
-      <ul className="ndf-functions">{tools.map(([icon,title])=><li key={icon} className={`ndf-function ndf-function-${icon}`}><span className="ndf-tool-icon"><FunctionIcon kind={icon}/></span><h3>{title}</h3></li>)}</ul>
+      <ul className="ndf-functions">{tools.map(([icon,title,text])=><li key={icon} className={`ndf-function ndf-function-${icon}`}><span className="ndf-tool-icon"><FunctionIcon kind={icon}/></span><h3>{title}</h3><p>{text}</p></li>)}</ul>
     </div>
   </section>;
 }

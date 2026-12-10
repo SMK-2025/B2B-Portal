@@ -13,6 +13,12 @@ import { AutomaticBillingService } from "./automatic-billing.service";
 
 @Controller("networks")
 export class NetworksController {
+  @Get("operator/activity") operatorOverview(@Headers("authorization") auth: string | undefined) {
+    return this.networks.operatorActivityWithPayments(auth);
+  }
+  @Post("operator/activity/seen") operatorOverviewSeen(
+    @Headers("authorization") auth: string | undefined, @Body() body: Record<string, unknown>,
+  ) { this.networks.markOperatorActivitySeen(auth, body); return this.networks.operatorActivityWithPayments(auth); }
   @Get('operator/board-posts') operatorBoardPosts(@Headers('authorization') auth:string|undefined){return this.networks.operatorBoardOverview(auth);}
   @Post('operator/board-posts/preview') previewOperatorBoard(@Headers('authorization') auth:string|undefined,@Body() body:Record<string,unknown>){return this.networks.previewOperatorBoard(auth,body);}
   @Post('operator/board-posts') publishOperatorBoard(@Headers('authorization') auth:string|undefined,@Body() body:Record<string,unknown>){return this.networks.publishOperatorBoard(auth,body);}
@@ -38,18 +44,19 @@ export class NetworksController {
     @Headers("authorization") authorization: string | undefined,
     @Param("id") id: string,
   ) {
-    return this.networks.operatorNetworkActivity(authorization, id);
+    return this.networks.operatorNetworkActivityWithPayments(authorization, id);
   }
   @Post("admin/:id/activity/seen") operatorActivitySeen(
     @Headers("authorization") authorization: string | undefined,
     @Param("id") id: string,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.networks.markOperatorNetworkActivitySeen(
+    this.networks.markOperatorNetworkActivitySeen(
       authorization,
       id,
       body,
     );
+    return this.networks.operatorNetworkActivityWithPayments(authorization, id);
   }
   @Get("branding/:slug/texts") publicTexts(@Param("slug") slug: string) {
     return this.networks.interfaceTexts(slug);
@@ -389,7 +396,7 @@ export class NetworksController {
   @Get("admin") adminList(
     @Headers("authorization") authorization: string | undefined,
   ) {
-    return this.networks.adminList(authorization);
+    return this.networks.adminListWithPayments(authorization);
   }
   @Post("admin/:networkId/invitations/:invitationId/delete") deleteUnusedInvitation(@Headers("authorization") auth:string|undefined,@Param("networkId") networkId:string,@Param("invitationId") invitationId:string,@Body() body:Record<string,unknown>) {
     return this.networks.deleteUnusedInvitation(auth,networkId,invitationId,body);

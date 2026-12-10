@@ -79,7 +79,11 @@ describe("own calendar invoice ledger and matched collections",()=>{
       f.request.mockImplementation(async(path,fields,key)=>{const result=await create(path,fields,key);if(path==="/payment_intents")throw Error("ambiguous network timeout");return result;});
       await f.service.tick(at(f.plan.collections[0].collectOn));expect(f.intents.size).toBe(1);
       f.request.mockImplementation(create);
-      await f.service.tick(at(addCalendarDays(f.plan.collections[0].collectOn,1)));
+      const resumedAt=at(addCalendarDays(f.plan.collections[0].collectOn,1));
+      // The ledger uses the real database clock, while tick receives a simulated
+      // calendar date. Model a restart after the 2-minute safety window explicitly.
+      await f.db.query("UPDATE b2b_calendar_collections SET attempted_at=$1 WHERE order_id=$2",[new Date(resumedAt.getTime()-180000).toISOString(),f.order.id]);
+      await f.service.tick(resumedAt);
       expect(f.intents.size).toBe(1);expect((await f.ledger.collections(f.order.id))[0].intent_id).toBe([...f.intents.values()][0].id);
       await f.payAll();const rows=await f.service.list("own",f.order.id);
       expect(rows.every(row=>row.status==="sent"&&row.collectionStatus==="paid")).toBe(true);

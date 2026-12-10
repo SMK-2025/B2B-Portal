@@ -17,6 +17,7 @@ type Activity = {
   pendingCount: number;
   unreadCount: number;
   asOf: string;
+  paymentNotice?: string | null;
 };
 export function AdminNetworkActivity({
   id,
@@ -69,6 +70,7 @@ export function AdminNetworkActivity({
         }),
       );
       onChanged();
+      window.dispatchEvent(new Event("operator-activity-updated"));
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -149,6 +151,7 @@ export function AdminNetworkActivity({
           </p>
         )}
         <div className="adminNetworkActivityItems">
+          {data?.paymentNotice && <p role="status">{data.paymentNotice}</p>}
           {data?.items.map((item) => (
             <article
               key={item.id}

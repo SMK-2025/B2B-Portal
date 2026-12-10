@@ -57,7 +57,8 @@ const states: Record<string, string> = {
 };
 const date = (value: string | null) =>
   value ? new Date(value).toLocaleDateString("de-DE") : "–";
-export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
+export function AdminNetworkUsers({ id, name, autoOpen = false }: { id: string; name: string; autoOpen?: boolean }) {
+  useEffect(() => { if (autoOpen) void open(); }, [autoOpen, id]);
   const [view,setView]=useState<'users'|'payments'>('users'),[payments,setPayments]=useState<OperatorPayment[]>([]),[paymentError,setPaymentError]=useState('');
   async function loadPayments(){setPaymentError('');try{const result=await portalRequest<{payments:OperatorPayment[]}>(`/payments/operator/networks/${id}`,{token:getPortalSession()||''});setPayments(result.payments);}catch{setPayments([]);setPaymentError('Zahlungsstände konnten nicht sicher geladen werden. Bitte aktualisieren.');}}
   const [creating, setCreating] = useState(false),
@@ -278,9 +279,9 @@ export function AdminNetworkUsers({ id, name }: { id: string; name: string }) {
   }
   return (
     <>
-      <button type="button" className="portalSecondary" onClick={open}>
+      {!autoOpen && <button type="button" className="portalSecondary" onClick={open}>
         Nutzerübersicht
-      </button>
+      </button>}
       <dialog
         ref={dialog}
         className="adminUsersDialog"

@@ -8,10 +8,16 @@ import {CampaignLedger,CampaignStorageModule,campaignCode} from './campaign-ledg
 import {campaignOverview} from './marketing-report';
 import {UsageLedger} from './usage-ledger';
 import {usageReport} from './usage-report';
+import {LinkedInLedger} from './linkedin-ledger';
+import {LinkedInConversions} from './linkedin-conversions';
 
 @Controller('marketing')
 export class MarketingController{
- constructor(private readonly ledger:CampaignLedger,private readonly auth:AuthService,private readonly store:PortalStore,private readonly calendar:CalendarLedger,private readonly usage?:UsageLedger){}
+ constructor(private readonly ledger:CampaignLedger,private readonly auth:AuthService,private readonly store:PortalStore,private readonly calendar:CalendarLedger,private readonly usage?:UsageLedger,private readonly linkedIn?:LinkedInLedger,private readonly conversions?:LinkedInConversions){}
+ @Post('linkedin/visit') linkedInVisit(@Body()body:Record<string,unknown>){return this.linkedIn?.visit(body||{})||{token:null};}
+ @Post('linkedin/revoke') async revokeLinkedIn(@Body()body:Record<string,unknown>){await this.linkedIn?.revoke(body?.token);return {received:true};}
+ @Get('linkedin/status') async linkedInStatus(@Headers('authorization')token:string|undefined){this.admin(token);return this.conversions?.status()||{ready:false};}
+ @Post('linkedin/check') async checkLinkedIn(@Headers('authorization')token:string|undefined){this.admin(token);await this.conversions?.checkConnection();return this.conversions?.status()||{ready:false};}
  @Post('usage/session') session(@Headers('authorization')token:string|undefined,@Body()body:Record<string,unknown>){if(token){try{if(this.auth.authenticate(token).accountRole==='platform_admin')return {token:null};}catch{return {token:null};}}return this.usage?.session(body||{})||{token:null};}
  @Post('usage/events') async events(@Headers('authorization')token:string|undefined,@Body()body:Record<string,unknown>){
   let allowed=false;if(token){const user=this.auth.authenticate(token);if(user.accountRole==='platform_admin')return {received:true};allowed=true;}
@@ -40,5 +46,5 @@ export class MarketingController{
   await this.ledger.spend(campaign,day,cents,user.id);return {saved:true};
  }
 }
-@Module({imports:[AuthModule,PaymentsModule,CampaignStorageModule],controllers:[MarketingController]})
+@Module({imports:[AuthModule,PaymentsModule,CampaignStorageModule],providers:[LinkedInConversions],controllers:[MarketingController]})
 export class MarketingModule{}

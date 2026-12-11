@@ -1,6 +1,7 @@
 import {Global,Injectable,Logger,Module,OnModuleInit,OnApplicationShutdown} from '@nestjs/common';
 import {createHash,randomBytes} from 'node:crypto';
 import {UsageLedger} from './usage-ledger';
+import {LinkedInLedger} from './linkedin-ledger';
 
 export const CAMPAIGN_CONSENT='2026-12-11-campaign-v1';
 export const CAMPAIGN_SCHEMA=`CREATE TABLE IF NOT EXISTS un_campaign_visits(
@@ -64,5 +65,5 @@ export class CampaignLedger implements OnModuleInit,OnApplicationShutdown{
  }
 }
 @Global()
-@Module({providers:[CampaignLedger,UsageLedger],exports:[CampaignLedger,UsageLedger]})
+@Module({providers:[CampaignLedger,UsageLedger,LinkedInLedger],exports:[CampaignLedger,UsageLedger,LinkedInLedger]})
 export class CampaignStorageModule{}

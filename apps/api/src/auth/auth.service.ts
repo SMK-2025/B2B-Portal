@@ -21,6 +21,7 @@ import {
 import { EmailService } from "./email.service";
 import {CampaignLedger} from '../marketing/campaign-ledger';
 import {UsageLedger} from '../marketing/usage-ledger';
+import {LinkedInLedger} from '../marketing/linkedin-ledger';
 import { enqueueOperatorMail } from "../core/operator-mail";
 import {
   attributeMailingVerification,
@@ -133,6 +134,7 @@ export class AuthService implements OnModuleInit {
     @Optional() private readonly email: EmailService = new EmailService(),
     @Optional() private readonly campaigns?: CampaignLedger,
     @Optional() private readonly usage?: UsageLedger,
+    @Optional() private readonly linkedIn?: LinkedInLedger,
   ) {}
 
   async onModuleInit() {
@@ -317,6 +319,7 @@ export class AuthService implements OnModuleInit {
     try { await this.campaigns?.registered(input.campaignToken,user.id,user.createdAt); }
     catch { /* Missing attribution is shown as unassigned, never guessed. */ }
     try { await this.usage?.registered(input.usageToken,user.id,user.createdAt); } catch { /* Optional reporting never changes signup success. */ }
+    try { await this.linkedIn?.registered(input.linkedInToken,user.id,user.createdAt); } catch { /* Optional advertising attribution never changes signup success. */ }
     return {
       user: this.publicUser(user),
       verificationRequired: true,

@@ -25,7 +25,7 @@ export async function createPortalApp() {
       res.setHeader("Cache-Control", "private, no-store");
       if (
         req.method === "POST" &&
-        /^\/api\/(?:auth\/(?:login(?:\/code)?|password-reset\/request|register|account\/mfa)|networks\/participation\/request|marketing\/(?:visit|registration-start|revoke))\/?(?:\?|$)/i.test(
+        /^\/api\/(?:auth\/(?:login(?:\/code)?|password-reset\/request|register|account\/mfa)|networks\/participation\/request|marketing\/(?:visit|registration-start|revoke|usage\/(?:session|events|revoke)))\/?(?:\?|$)/i.test(
           req.url || "",
         )
       ) {

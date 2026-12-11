@@ -62,3 +62,10 @@ export function trackMembershipStart(network:string) {
     window.dataLayer?.push({event:"b2b_conversion",ga_event_name:"membership_start",page_location:`${location.origin}${path}`,page_path:path,page_title:path.slice(1),network_slug:network});
   }catch{}
 }
+export function trackWebsiteInteraction(action:string,target=''){
+ try{const path=publicAnalyticsPath(location.pathname);if(!path||!parseConsent(localStorage.getItem(CONSENT_KEY))?.statistics||!document.getElementById('b2b-gtm'))return;
+ if(!['city_search','city_select','registration_click','login_click','features_click','own_portal_click','outbound_click','scroll_25','scroll_50','scroll_75','scroll_100'].includes(action))return;
+ if(target&&!/^(city:[a-z-]+|registration|login|features|own_portal)$/.test(target))return;
+ window.gtag?.('event',action,{send_to:GA_ID,page_location:`${location.origin}${path}`,page_title:path==='/'?'unternehmer-netzwerke.de':path.slice(1),interaction_target:target});
+ }catch{}
+}

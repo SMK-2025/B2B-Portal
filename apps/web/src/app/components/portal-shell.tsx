@@ -23,7 +23,7 @@ const groups: Record<Role, MenuGroup[]> = {
         ["Anmeldungen & Mitgliedsjahre", "/portal/admin/anmeldungen"],
         ["Mein Konto & Sicherheit", "/portal/konto"],
         ["Mailings & Leads", "/portal/admin/mailings"],
-        ["Marketing & Kampagnen", "/portal/admin/marketing"],
+        ["Reichweite & Nutzung", "/portal/admin/marketing"],
         ["Betrieb & Sicherheit", "/portal/admin/betrieb"],
       ],
     },

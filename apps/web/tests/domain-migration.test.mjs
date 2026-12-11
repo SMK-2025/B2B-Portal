@@ -13,7 +13,8 @@ test('public metadata, schema, sitemap and AI index point to the new domain',()=
 
 test('analytics report the actual origin without queries or changing consent gates',()=>{
   const code=source('src/app/components/marketing-analytics.tsx');
-  assert.equal((code.match(/page_location:`\$\{location.origin\}\$\{path\}`/g)||[]).length,2);
+  // Page view, membership entry and the new allowlisted public interaction emitter.
+  assert.equal((code.match(/page_location:`\$\{location.origin\}\$\{path\}`/g)||[]).length,3);
   assert.match(code,/publicAnalyticsPath/);
   assert.match(code,/parseConsent/);
   assert.doesNotMatch(code,/location\.href|location\.search/);

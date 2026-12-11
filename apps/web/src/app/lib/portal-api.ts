@@ -1,3 +1,4 @@
+import {usageOutcome} from './usage-contract';
 const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 export const portalApiUrl =
   configuredApiUrl ??
@@ -44,6 +45,7 @@ export async function portalRequest<T>(
     unknown
   >;
   if (!response.ok) {
+    if(typeof window!=='undefined'&&response.status===400&&usageOutcome(path,options.method||(options.body===undefined?'GET':'POST'),options.body))window.dispatchEvent(new CustomEvent('un-usage-action',{detail:'form_error'}));
     const message = Array.isArray(data.message)
       ? data.message.join(" ")
       : data.message;
@@ -53,6 +55,7 @@ export async function portalRequest<T>(
         : "Die Anfrage konnte nicht verarbeitet werden.",
     );
   }
+  if(typeof window!=='undefined'){const action=usageOutcome(path,options.method||(options.body===undefined?'GET':'POST'),options.body);if(action)window.dispatchEvent(new CustomEvent('un-usage-action',{detail:action}));}
   return data as T;
 }
 

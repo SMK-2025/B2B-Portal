@@ -4,6 +4,7 @@ import { NetworkText } from "../components/network-text-editor";
 import { cityNetwork as resolveCityNetwork, acceptsParticipation } from "../lib/city-networks";
 import { authorizedMailingToken } from "../lib/mailing-token";
 import {authorizedCampaignToken} from '../lib/campaign-attribution';
+import {authorizedLinkedInToken} from '../lib/linkedin-attribution';
 import {authorizedUsageToken} from '../lib/usage-tracking';
 import { FormEvent, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -101,6 +102,7 @@ export default function RegistrationPage() {
           networkInviteToken: invite,
           mailingToken: authorizedMailingToken(),
           campaignToken: authorizedCampaignToken(),
+          linkedInToken: authorizedLinkedInToken(),
           usageToken: authorizedUsageToken(),
         },
       });

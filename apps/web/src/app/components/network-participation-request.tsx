@@ -5,6 +5,7 @@ import {cityNetwork} from "../lib/city-networks";
 import {portalRequest} from "../lib/portal-api";
 import {authorizedMailingToken} from "../lib/mailing-token";
 import {authorizedCampaignToken} from '../lib/campaign-attribution';
+import {authorizedLinkedInToken} from '../lib/linkedin-attribution';
 import {authorizedUsageToken} from '../lib/usage-tracking';
 import {CityNetworkSelection,type CityChoice} from "./city-network-selection";
 import {LaunchPromotionNotice,type LaunchPromotion} from "./launch-promotion-notice";
@@ -37,7 +38,7 @@ export function NetworkParticipationRequest({network}:{network:string}){
   if(loading||!offer||!consents.costsAccepted||!consents.termsAccepted||!consents.privacyAcknowledged)return;
   setBusy(true);
   try{
-   const result=await portalRequest<{invite?:string}>("/networks/participation/request",{body:{...fields,accurate,...consents,network,cityNetworkSlugs:selectedCities,offerVersion:offer.version,...(offer.contribution?{selectedMonthlyNetCents:offer.monthlyNetCents}:{}),referral:new URLSearchParams(window.location.search).get("ref"),mailingToken:authorizedMailingToken(),campaignToken:authorizedCampaignToken(),usageToken:authorizedUsageToken()}});
+   const result=await portalRequest<{invite?:string}>("/networks/participation/request",{body:{...fields,accurate,...consents,network,cityNetworkSlugs:selectedCities,offerVersion:offer.version,...(offer.contribution?{selectedMonthlyNetCents:offer.monthlyNetCents}:{}),referral:new URLSearchParams(window.location.search).get("ref"),mailingToken:authorizedMailingToken(),campaignToken:authorizedCampaignToken(),linkedInToken:authorizedLinkedInToken(),usageToken:authorizedUsageToken()}});
    setInvite(result.invite||"");setFields(old=>({...old,password:""}));setSent(true);
   }catch(e){setError(e instanceof Error?e.message:"Die Registrierung konnte nicht angelegt werden.");}
   finally{setBusy(false);}

@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../src/app/lib/linkedin-attribution.ts',import.meta.url),'utf8');
+const uuid='12345678-1234-1234-1234-123456789abc';
+function fixture(){const data=new Map(),calls=[];const context={URLSearchParams,Date,JSON,Number,Boolean,CONSENT_KEY:'consent',parseConsent:v=>JSON.parse(v),publicAnalyticsPath:p=>p.startsWith('/portal')?null:p,location:{pathname:'/',search:'?li_fat_id='+uuid},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},portalRequest:async(path,input)=>{calls.push({path,input});return {token:'b'.repeat(64)};}};
+ vm.createContext(context);vm.runInContext(stripTypeScriptTypes(source.replace(/^import .*$/gm,'').replace(/export /g,''))+`;globalThis.api={linkedInClick,captureLinkedIn,authorizedLinkedInToken,revokeLinkedIn};`,context);return {api:context.api,data,calls,context};}
+test('LinkedIn rejects emails, raw URLs and missing click IDs',()=>{const f=fixture();assert.equal(f.api.linkedInClick('?li_fat_id=mail@example.de'),null);assert.equal(f.api.linkedInClick('?li_fat_id=https://x'),null);assert.equal(f.api.linkedInClick('?li_fat_id='+uuid),uuid);});
+test('prior analytics or internal campaign consent never authorizes LinkedIn',async()=>{const f=fixture();f.data.set('consent',JSON.stringify({statistics:true,campaigns:true}));await f.api.captureLinkedIn();assert.equal(f.calls.length,0);assert.equal(f.api.authorizedLinkedInToken(),undefined);});
+test('LinkedIn consent is independent; duplicate captures deduplicate and revoke deletes server linkage',async()=>{const f=fixture();f.data.set('consent',JSON.stringify({linkedIn:true,linkedInVersion:'2026-12-11-linkedin-v1'}));await Promise.all([f.api.captureLinkedIn(),f.api.captureLinkedIn()]);assert.equal(f.calls.length,1);assert.equal(f.calls[0].path,'/marketing/linkedin/visit');assert.equal(f.calls[0].input.body.clickId,uuid);assert.equal(f.api.authorizedLinkedInToken(),'b'.repeat(64));f.api.revokeLinkedIn();assert.equal(f.calls[1].path,'/marketing/linkedin/revoke');assert.equal(f.data.has('un-linkedin-attribution-v1'),false);});
+test('private portal paths never capture click IDs',async()=>{const f=fixture();f.data.set('consent',JSON.stringify({linkedIn:true,linkedInVersion:'2026-12-11-linkedin-v1'}));f.context.location.pathname='/portal/konto';await f.api.captureLinkedIn();assert.equal(f.calls.length,0);});
+test('blocked browser storage stays fail-closed',async()=>{const f=fixture();f.context.localStorage.getItem=()=>{throw Error('blocked');};await f.api.captureLinkedIn();assert.equal(f.calls.length,0);assert.equal(f.api.authorizedLinkedInToken(),undefined);});

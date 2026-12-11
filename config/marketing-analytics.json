@@ -18,7 +18,7 @@
     "accountId": "6379556602",
     "containerId": "287773020",
     "publicId": "GTM-PVD8HPJ9",
-    "verifiedPublishedVersion": "4",
+    "verifiedPublishedVersion": "5",
     "controlledEvents": ["b2b_page_view", "b2b_conversion"]
   },
   "googleTag": {
@@ -39,8 +39,10 @@
     "sendFormFields": false
   },
   "searchConsole": {
-    "verifiedProperty": "https://b2b-matching.de/",
-    "sitemap": "https://b2b-matching.de/sitemap.xml",
-    "linkedGa4PropertyId": "565122804"
+    "verifiedProperty": "https://unternehmer-netzwerke.de/",
+    "sitemap": "https://unternehmer-netzwerke.de/sitemap.xml",
+    "sitemapStatus": "success-102-pages-2026-12-11",
+    "pendingGa4AssociationReplacement": true,
+    "previousPropertyPreserved": "https://b2b-matching.de/"
   }
 }

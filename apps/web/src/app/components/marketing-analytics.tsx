@@ -50,8 +50,8 @@ export function MarketingAnalytics() {
         lastPage.current=path!;
       }
     }
-    sync();window.addEventListener("consent-updated",sync);
-    return ()=>{active=false;window.removeEventListener("consent-updated",sync);};
+    sync();window.addEventListener("consent-updated",sync);window.addEventListener("storage",sync);
+    return ()=>{active=false;window.removeEventListener("consent-updated",sync);window.removeEventListener("storage",sync);};
   },[pathname]);
   return null;
 }

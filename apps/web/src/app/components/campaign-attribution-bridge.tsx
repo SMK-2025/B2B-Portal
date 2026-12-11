@@ -8,6 +8,6 @@ export function CampaignAttributionBridge(){
  useEffect(()=>{
   let running=false;
   const record=async()=>{if(running)return;if(!campaignAllowed()){revokeCampaign();return;}running=true;try{await captureCampaign();const token=authorizedCampaignToken();if(token&&path==='/registrieren')await portalRequest('/marketing/registration-start',{body:{token}});}catch{}finally{running=false;}};
-  void record();window.addEventListener('consent-updated',record);return()=>window.removeEventListener('consent-updated',record);
+  void record();window.addEventListener('consent-updated',record);window.addEventListener('storage',record);return()=>{window.removeEventListener('consent-updated',record);window.removeEventListener('storage',record);};
  },[path]);return null;
 }

@@ -25,7 +25,8 @@
     "accountId": "6406455527",
     "containerId": "287779717",
     "publicId": "GTM-PWSJN2K6",
-    "verifiedPublishedVersion": "3"
+    "verifiedPublishedVersion": "4",
+    "automaticPageView": false
   },
   "consent": {
     "storageKey": "b2b-matching-consent-v2",

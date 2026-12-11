@@ -20,6 +20,7 @@ Eigene additive Tabellen `un_campaign_visits` und `un_campaign_spend`; 90 Tage E
 
 1. GTM Version 4 live: neue und alte Domain erlaubt, Einwilligungs-/Privatbereichssperre unverändert.
 2. GA4 derselbe Stream G-6CM073DSVV, Website-URL auf neue Domain geändert. Historie erhalten.
+   Google-Tag-Container GTM-PWSJN2K6 Version 4: automatischer Seitenaufruf ausgeschaltet, damit die kontrollierte Seitenzählung nicht verdoppelt wird.
 3. Search Console neue URL-Präfix-Property mit zusätzlich eingebettetem Verifizierungstoken bestätigen, neue Sitemap einreichen, bisherigen Domainumzug prüfen.
 4. GA4 Echtzeit und Ablehnungs-/Widerrufsverhalten prüfen; tatsächliche Kampagnenkennungen sind im internen Dashboard, nicht aus Google-UTM-Rohdaten abgeleitet.
 5. Testumgebung: Kampagnenbesuch → neue Registrierung → E-Mail → Buchung → Testmandat → bestätigte Testzahlung. Duplikat-Rückmeldung, Ablehnung, Fehler, Rücklastschrift, Erweiterung und fremdes Stripe-Portal prüfen. Niemals echte Abbuchung als Test auslösen.

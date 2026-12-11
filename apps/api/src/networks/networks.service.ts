@@ -4,10 +4,12 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Optional,
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { CalendarLedger } from "../payments/calendar-ledger";
 import { CITY_NETWORKS, cityNetwork, acceptsParticipation, cityBrand, CITY_BRAND } from "./city-networks";
 import { reconcileCityMembers, eligibleCitySource, headquartersCity, networkKind, premiumInCity } from "./city-member-access";
 import {bookingNetwork,contributionPolicy,CONTRIBUTION_MINIMUM,defaultCityContributionSettings} from "./member-contribution";
@@ -671,6 +673,7 @@ export class NetworksService {
     @Inject(PortalStore) private readonly store: PortalStore,
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(EmailService) private readonly email: EmailService,
+    @Optional() @Inject(CalendarLedger) private readonly calendarLedger?: CalendarLedger,
   ) {}
 
   create(authorization: string | undefined, input: Record<string, unknown>) {
@@ -907,7 +910,7 @@ export class NetworksService {
       } else if (member.status === "active") {
         items.push({
           id: `member:${member.id}`,
-          title: `Mitglied im Netzwerk: ${name}`,
+          title: `Neu registriert: ${name}`,
           createdAt: member.createdAt,
           kind: "member",
           pending: false,
@@ -916,11 +919,104 @@ export class NetworksService {
         });
       }
     }
+    // Read existing portal records only. No Stripe requests or payment mutations.
+    for (const order of this.store.networkOrders.values()) {
+      if (order.networkId !== networkId || order.kind !== "member_annual") continue;
+      const add = (id: string, title: string, date: string, kind: string) => {
+        items.push({ id, title, createdAt: date, kind, pending: false,
+          unread: !seenAt || date > seenAt, area: "users" });
+      };
+      if (["submitted", "accepted"].includes(order.status)) {
+        add(`booking:${order.id}`, `Neue Mitgliedsbuchung: ${order.invoiceCompany}`,
+          order.submittedAt, "registration");
+      }
+      if (order.sepa && !order.sepa.calendarPlan) {
+        for (const invoice of order.sepa.invoices) {
+          if (invoice.status !== "paid" || invoice.amount <= 0) continue;
+          const date = invoice.paidAt || new Date(invoice.created * 1000).toISOString();
+          add(`payment:${order.id}:${invoice.id}`, `Zahlung eingegangen: ${order.invoiceCompany} · ${(invoice.amount / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}`,
+            date, "payment");
+        }
+      } else if (!order.sepa && order.paymentStatus === "paid") {
+        add(`payment:${order.id}`, `Mitgliedsbeitrag bezahlt: ${order.invoiceCompany}`,
+          order.paidAt || order.decidedAt || order.submittedAt, "payment");
+      }
+    }
     return items.sort(
       (a, b) =>
         Number(b.pending) - Number(a.pending) ||
         b.createdAt.localeCompare(a.createdAt),
     );
+  }
+
+  private async calendarActivityItems(authorization: string | undefined, networkId?: string) {
+    const actor = this.auth.authenticate(authorization);
+    this.requirePlatformAdmin(actor.id);
+    const orders = [...this.store.networkOrders.values()].filter(o => o.kind === "member_annual" && o.sepa?.calendarPlan && (!networkId || o.networkId === networkId));
+    const items: Array<{id:string;title:string;createdAt:string;kind:string;pending:boolean;unread:boolean;area:string;networkId:string;networkName:string;networkSlug:string}> = [];
+    const notice = "Zahlungseingänge konnten nicht vollständig geprüft werden. Die übrigen Meldungen sind weiterhin verfügbar.";
+    if (!orders.length) return {items, paymentNotice: null};
+    if (!this.calendarLedger?.ready) return {items, paymentNotice: notice};
+    try {
+      const rows = await this.calendarLedger.internalQuery("SELECT id,order_id,payload,updated_at FROM b2b_calendar_collections WHERE order_id=ANY($1::text[]) AND status='paid'", [orders.map(o => o.id)]);
+      const byId = new Map(orders.map(o => [o.id,o]));
+      for (const row of rows) {
+        const order = byId.get(row.order_id), amount = row.payload?.grossCents;
+        if (!order || !Number.isSafeInteger(amount) || amount <= 0) continue;
+        const network = this.store.networks.get(order.networkId);
+        const time = new Date(row.updated_at).getTime();
+        if (!network || !Number.isFinite(time)) continue;
+        const date = new Date(time).toISOString(), seen = actor.operatorNetworkSeenAt?.[network.id];
+        items.push({id:`collection:${row.id}`,title:`Zahlung eingegangen: ${order.invoiceCompany} · ${(amount/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"})}`,
+          createdAt:date,kind:"payment",pending:false,unread:!seen||date>seen,area:"users",networkId:network.id,networkName:network.name,networkSlug:network.slug});
+      }
+      return {items, paymentNotice:null};
+    } catch { return {items, paymentNotice:notice}; }
+  }
+
+  async operatorActivityWithPayments(authorization: string | undefined) {
+    const base = this.operatorActivity(authorization), calendar = await this.calendarActivityItems(authorization);
+    return {...base, items:[...base.items,...calendar.items].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,200),
+      unreadCount:base.unreadCount+calendar.items.filter(i=>i.unread).length,paymentNotice:calendar.paymentNotice};
+  }
+
+  async operatorNetworkActivityWithPayments(authorization: string | undefined, id: string) {
+    const base = this.operatorNetworkActivity(authorization,id), calendar = await this.calendarActivityItems(authorization,id);
+    return {...base,items:[...base.items,...calendar.items].sort((a,b)=>Number(b.pending)-Number(a.pending)||b.createdAt.localeCompare(a.createdAt)).slice(0,100),
+      unreadCount:base.unreadCount+calendar.items.filter(i=>i.unread).length,paymentNotice:calendar.paymentNotice};
+  }
+
+  async adminListWithPayments(authorization: string | undefined) {
+    const list = this.adminList(authorization), calendar = await this.calendarActivityItems(authorization);
+    return list.map(network=>({...network,activitySummaryUnavailable:!!calendar.paymentNotice,
+      activitySummary:{...network.activitySummary,unreadCount:network.activitySummary.unreadCount+calendar.items.filter(i=>i.networkId===network.id&&i.unread).length}}));
+  }
+
+  operatorActivity(authorization: string | undefined) {
+    const actor = this.auth.authenticate(authorization);
+    this.requirePlatformAdmin(actor.id);
+    const asOf = new Date().toISOString();
+    const items = [...this.store.networks.values()].flatMap(network =>
+      this.operatorActivityItems(network.id, actor.operatorNetworkSeenAt?.[network.id])
+        .map(item => ({ ...item, networkId: network.id, networkName: network.name, networkSlug: network.slug })),
+    ).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+    return { items: items.slice(0, 200), unreadCount: items.filter(item => item.unread).length,
+      pendingCount: items.filter(item => item.pending).length, asOf };
+  }
+
+  markOperatorActivitySeen(authorization: string | undefined, input: Record<string, unknown>) {
+    const actor = this.auth.authenticate(authorization);
+    this.requirePlatformAdmin(actor.id);
+    const asOf = typeof input.asOf === "string" ? Date.parse(input.asOf) : NaN;
+    if (!Number.isFinite(asOf) || asOf > Date.now()) throw new BadRequestException("Ungültiger Zeitpunkt.");
+    if (input.networkId !== undefined && typeof input.networkId !== "string")
+      throw new BadRequestException("Ungültiges Netzwerk.");
+    const ids = typeof input.networkId === "string"
+      ? [this.raw(input.networkId).id] : [...this.store.networks.keys()];
+    const seen = { ...actor.operatorNetworkSeenAt };
+    for (const id of ids) seen[id] = new Date(Math.max(asOf, Date.parse(seen[id] || "") || 0)).toISOString();
+    actor.operatorNetworkSeenAt = seen;
+    return this.operatorActivity(authorization);
   }
 
   operatorNetworkActivity(authorization: string | undefined, id: string) {
@@ -934,7 +1030,7 @@ export class NetworksService {
     return {
       items: items.slice(0, 100),
       pendingCount: items.filter((item) => item.pending).length,
-      unreadCount: items.filter((item) => item.pending || item.unread).length,
+      unreadCount: items.filter((item) => item.unread).length,
       asOf: new Date().toISOString(),
     };
   }
@@ -984,7 +1080,7 @@ export class NetworksService {
           );
           return {
             pendingCount: items.filter((item) => item.pending).length,
-            unreadCount: items.filter((item) => item.pending || item.unread)
+            unreadCount: items.filter((item) => item.unread)
               .length,
           };
         })(),

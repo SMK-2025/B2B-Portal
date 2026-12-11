@@ -1,0 +1,28 @@
+.operatorNotifications{display:flex;align-items:center}
+.portalTopActions .operatorNotificationBell{position:relative;display:grid;place-items:center;width:42px;height:42px;border:1px solid #e1e4f0;border-radius:12px;background:#f6f7ff;color:#253457;cursor:pointer}
+.operatorNotificationCount,.operatorNotificationWarning{position:absolute;top:-6px;right:-7px;min-width:20px;height:20px;padding:0 4px;display:grid;place-items:center;border:2px solid white;border-radius:20px;background:#5565df;color:#fff;font-size:10px;font-weight:700}
+.operatorNotificationWarning{right:auto;left:-6px;background:#a74715}
+.operatorNotificationDialog{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;border:1px solid #e1e4f0;border-radius:22px;color:#19243e;background:#fff;box-shadow:0 24px 80px #102b4250;overflow:auto;text-align:left}
+.operatorNotificationDialog::backdrop{background:#102b4270}
+.operatorNotificationDialog>header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#f5f6ff;padding:22px 24px;border-bottom:1px solid #e1e4f0}
+.operatorNotificationDialog h2{font-size:23px;margin:6px 0 0;line-height:1.25;font-weight:600}
+.operatorNotificationDialog small{color:#667595;font-size:12px}
+.operatorNotificationTools{padding:18px 24px;border-bottom:1px solid #e1e4f0}
+.operatorNotificationTools p{margin:0 0 12px;color:#546480;font-size:14px}
+.operatorNotificationTools>div{display:flex;flex-wrap:wrap;gap:8px}
+.operatorNotificationDialog button.portalPrimary,.operatorNotificationDialog button.portalSecondary{min-height:40px;padding:9px 13px;font-size:13px;width:auto}
+.operatorNotificationTools label{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:14px}
+.operatorNotificationItems{padding:12px 20px;display:grid;gap:10px}
+.operatorNotificationItems article{display:flex;gap:13px;border:1px solid #e4e7f1;border-radius:15px;padding:16px;background:#fff}
+.operatorNotificationItems article.unread{background:#f5f5ff;border-left:3px solid #5565df}
+.operatorNotificationType{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;border-radius:11px;background:#e8ebff;color:#4f5bd5;font-weight:600}
+.operatorNotificationType.payment{color:#166747;background:#e6f4eb}
+.operatorNotificationBody{min-width:0;display:grid;justify-items:start;gap:7px}
+.operatorNotificationBody h3{margin:0;font-size:15px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.operatorNotificationBody time{font-size:12px;color:#667595}
+.operatorNotificationBody p{margin:0;font-size:12px;color:#876128}
+.operatorNotificationBody a{font-size:13px;color:#4d5bd0}
+.operatorNotificationDialog>footer{padding:16px 24px;font-size:12px;color:#52617b;background:#f7f8ff;border-top:1px solid #e4e7f1}
+.operatorNotificationEmpty,.operatorNotificationError{padding:16px;font-size:14px}
+.operatorNotificationError{color:#a12727;background:#fff1f1;margin:12px 24px}
+@media(max-width:540px){.operatorNotificationDialog>header,.operatorNotificationTools{padding:16px}.operatorNotificationDialog h2{font-size:20px}.operatorNotificationItems{padding:10px}.operatorNotificationTools>div>button{flex:1}.operatorNotificationItems article{padding:13px;gap:10px}}

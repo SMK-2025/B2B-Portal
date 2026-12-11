@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./styles.css";
+import "./operator-notifications.css";
 import "./public-brand.css";
 import "./public-card-system.css";
 import { NetworkTextProvider } from "./components/network-text-editor";

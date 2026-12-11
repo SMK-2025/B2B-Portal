@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PortalInteractions } from "./portal-interactions";
+import { OperatorNotifications } from "./operator-notifications";
 type Role = "admin" | "unternehmen" | "dienstleister";
 type MenuGroup = {
   label: string;
@@ -152,9 +153,9 @@ export function PortalShell({
               />
             </label>
             <div className="portalTopActions">
-              <button aria-label="Benachrichtigungen">
+              {role === "admin" ? <OperatorNotifications /> : <button aria-label="Benachrichtigungen">
                 ♢<b>0</b>
-              </button>
+              </button>}
               <button className="portalUser" aria-label="Benutzermenü öffnen">
                 <span>
                   {role === "admin"

@@ -8,6 +8,7 @@ import { AdminNetworkUsers } from "./admin-network-users";
 import { AdminNetworkShare } from "./admin-network-share";
 import { AdminNetworkBilling } from "./admin-network-billing";
 import { AdminNetworkActivity } from "./admin-network-activity";
+import { compareOperatorNetworks } from "../lib/operator-network-order";
 import { LaunchPromotionSettings } from "./launch-promotion-settings";
 
 type NetworkStatus = "draft" | "trial" | "active" | "suspended";
@@ -24,6 +25,7 @@ type Network = {
   secondaryColor?: string;
   memberCount?: number;
   activitySummary?: { pendingCount: number; unreadCount: number };
+  activitySummaryUnavailable?: boolean;
   settings: {
     selfRegistration: boolean;
     billingMode?: "standard" | "cooperation_free";
@@ -89,9 +91,11 @@ export function AdminNetworkWorkspace() {
       void refreshNetworks();
     };
     window.addEventListener("focus", onFocus);
+    window.addEventListener("operator-activity-updated", onFocus);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("operator-activity-updated", onFocus);
     };
   }, []);
   function showError(error: unknown) {
@@ -380,6 +384,7 @@ export function AdminNetworkWorkspace() {
           onChange={(event) => setQuery(event.target.value)}
         />
       </label>
+      {networks.some(network=>network.activitySummaryUnavailable) && <p role="status">Zahlungshinweise sind vorübergehend unvollständig. Die übrigen Netzwerkaktivitäten werden angezeigt.</p>}
       <div className="adminNetworkList adminNetworkCompactGrid">
         {networks
           .filter((network) =>
@@ -387,6 +392,7 @@ export function AdminNetworkWorkspace() {
               .toLocaleLowerCase("de-DE")
               .includes(query.toLocaleLowerCase("de-DE")),
           )
+          .sort(compareOperatorNetworks)
           .map((network) => {
             const tone =
               network.status === "active"

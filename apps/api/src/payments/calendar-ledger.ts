@@ -111,13 +111,14 @@ export class CalendarLedger implements OnModuleInit,OnApplicationShutdown {
       }
     });
   }
-  async saveIntent(id:string,intentId:string){const rows=await this.db().unsafe("UPDATE b2b_calendar_collections SET intent_id=$2,updated_at=now() WHERE id=$1 AND (intent_id IS NULL OR intent_id=$2) RETURNING id",[id,intentId]);if(!rows.length)throw Error("Abweichende Zahlungsreferenz");}
+  async saveIntent(id:string,intentId:string){const rows=await this.db().unsafe("UPDATE b2b_calendar_collections SET intent_id=$2,updated_at=CASE WHEN intent_id IS DISTINCT FROM $2 THEN now() ELSE updated_at END WHERE id=$1 AND (intent_id IS NULL OR intent_id=$2) RETURNING id",[id,intentId]);if(!rows.length)throw Error("Abweichende Zahlungsreferenz");}
   async collectionStatus(id:string,status:string,error?:string){
     if(!["pending","creating","processing","paid","failed","review"].includes(status))throw Error("Invalid collection status");
     await this.db().begin(async tx=>{
       const row=(await tx.unsafe("SELECT order_id FROM b2b_calendar_collections WHERE id=$1",[id]))[0];if(!row)return;
       await tx.unsafe("SELECT pg_advisory_xact_lock(hashtext($1))",["un-calendar-"+row.order_id]);
-      await tx.unsafe("UPDATE b2b_calendar_collections SET status=CASE WHEN status='review' THEN 'review' ELSE $2 END,error=$3,updated_at=now() WHERE id=$1",[id,status,error||null]);
+      // Reconciliation of an unchanged payment is not a new notification.
+      await tx.unsafe("UPDATE b2b_calendar_collections SET status=CASE WHEN status='review' THEN 'review' ELSE $2 END,error=$3,updated_at=CASE WHEN status IS DISTINCT FROM (CASE WHEN status='review' THEN 'review' ELSE $2 END) OR error IS DISTINCT FROM $3 THEN now() ELSE updated_at END WHERE id=$1",[id,status,error||null]);
     });
   }
   async document(orderId:string,id:string){const row=(await this.db().unsafe("SELECT number,pdf_base64 FROM b2b_calendar_invoices WHERE order_id=$1 AND id=$2",[orderId,id]))[0];return row?.pdf_base64?{number:row.number,base64:row.pdf_base64}:null;}

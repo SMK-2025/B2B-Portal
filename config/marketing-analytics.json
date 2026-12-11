@@ -1,5 +1,5 @@
 {
-  "site": "https://b2b-matching.de",
+  "site": "https://unternehmer-netzwerke.de",
   "ga4": {
     "accountId": "388918670",
     "propertyId": "565122804",
@@ -18,14 +18,15 @@
     "accountId": "6379556602",
     "containerId": "287773020",
     "publicId": "GTM-PVD8HPJ9",
-    "verifiedPublishedVersion": "3",
+    "verifiedPublishedVersion": "4",
     "controlledEvents": ["b2b_page_view", "b2b_conversion"]
   },
   "googleTag": {
     "accountId": "6406455527",
     "containerId": "287779717",
     "publicId": "GTM-PWSJN2K6",
-    "verifiedPublishedVersion": "3"
+    "verifiedPublishedVersion": "4",
+    "automaticPageView": false
   },
   "consent": {
     "storageKey": "b2b-matching-consent-v2",

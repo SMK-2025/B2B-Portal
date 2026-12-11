@@ -2,10 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import {usePathname} from "next/navigation";
 import {CONSENT_KEY,CONSENT_VERSION,parseConsent} from "../lib/analytics-consent";
+import {CAMPAIGN_CONSENT} from '../lib/campaign-attribution';
 type Choice = {
   necessary: true;
   statistics: boolean;
   marketing: boolean;
+  campaigns: boolean;
+  campaignVersion: string;
   date: string;
   version: string;
 };
@@ -16,6 +19,7 @@ export function CookieConsent() {
   const [details, setDetails] = useState(false);
   const [statistics, setStatistics] = useState(false);
   const [marketing, setMarketing] = useState(false);
+  const [campaigns,setCampaigns]=useState(false);
   const dialog = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -36,16 +40,20 @@ export function CookieConsent() {
     setStatistics(saved?.statistics||false);
     setMarketing(saved?.marketing||false);
     const legal=/^\/(cookies|impressum|agb|datenschutz|barrierefreiheit)/.test(pathname);
-    setOpen(!saved&&!legal);
-    const handler = () => {let value=null;try{value=parseConsent(localStorage.getItem(KEY));}catch{}setStatistics(value?.statistics||false);setMarketing(value?.marketing||false);setOpen(true);};
+    let extra:any=null;try{extra=JSON.parse(localStorage.getItem(KEY)||'null');}catch{}
+    setCampaigns(extra?.campaignVersion===CAMPAIGN_CONSENT&&extra?.campaigns===true);
+    setOpen((!saved||extra?.campaignVersion!==CAMPAIGN_CONSENT)&&!legal);
+    const handler = () => {let value=null;let extra:any=null;try{value=parseConsent(localStorage.getItem(KEY));extra=JSON.parse(localStorage.getItem(KEY)||'null');}catch{}setStatistics(value?.statistics||false);setMarketing(value?.marketing||false);setCampaigns(extra?.campaignVersion===CAMPAIGN_CONSENT&&extra?.campaigns===true);setOpen(true);};
     window.addEventListener("open-cookie-settings", handler);
     return () => window.removeEventListener("open-cookie-settings", handler);
   }, [pathname]);
-  function save(stats: boolean, ads: boolean) {
+  function save(stats: boolean, ads: boolean, attribution:boolean) {
     const choice: Choice = {
       necessary: true,
       statistics: stats,
       marketing: ads,
+      campaigns: attribution,
+      campaignVersion: CAMPAIGN_CONSENT,
       date: new Date().toISOString(),
       version: CONSENT_VERSION,
     };
@@ -73,8 +81,9 @@ export function CookieConsent() {
           <p>
             Notwendige Technik hält das Portal sicher und nutzbar. Mit Ihrer Zustimmung
             messen wir zusätzlich die Nutzung der öffentlichen Website mit Google Analytics
-            und ordnen persönliche Netzwerk-Mailings zu. Dabei kann Google Daten in den USA
-            verarbeiten. Beides ist freiwillig und jederzeit über die Cookie-Einstellungen änderbar.
+            und erkennen, welche Kampagnen zu Registrierungen und Mitgliedschaften führen. Persönliche
+            Netzwerk-Mailings werten wir getrennt aus. Google kann Daten in den USA verarbeiten.
+            Alle optionalen Zwecke sind freiwillig und jederzeit änderbar.
           </p>
         </div>
         {details && (
@@ -103,6 +112,7 @@ export function CookieConsent() {
               />
             </label>
             <label><span><strong>Persönliche Mailingauswertung</strong><small>Zuordnung persönlicher Netzwerk-Mailings, Linkaufrufe und Registrierungen; zusätzlich gelten die <a href="/datenschutz/mailings">Mailing-Datenschutzhinweise</a>. Keine Weitergabe dieser Zuordnung an Google Analytics.</small></span><input type="checkbox" checked={marketing} onChange={event=>setMarketing(event.target.checked)}/></label>
+            <label><span><strong>Kampagnen-Erfolgsmessung</strong><small>Ordnet einen Kampagnenbesuch 30 Tage lang Ihrer neuen Registrierung, Buchung und deren Zahlungsstatus zu. Nur intern im Portal; keine Übertragung dieser Zuordnung oder Zahlungsdaten an Google oder LinkedIn. <a href="/datenschutz/kampagnen">Details zur Kampagnenmessung</a>.</small></span><input type="checkbox" checked={campaigns} onChange={event=>setCampaigns(event.target.checked)}/></label>
           </div>
         )}
         <div className="consentActions">
@@ -114,14 +124,14 @@ export function CookieConsent() {
           </button>
           <button
             className="consentPrimary"
-            onClick={() => save(false, false)}
+            onClick={() => save(false, false,false)}
           >
             Alle ablehnen
           </button>
           <button
             className="consentPrimary"
             onClick={() =>
-              save(details ? statistics : true, details ? marketing : true)
+              save(details ? statistics : true, details ? marketing : true,details?campaigns:true)
             }
           >
             {details ? "Auswahl speichern" : "Alle akzeptieren"}

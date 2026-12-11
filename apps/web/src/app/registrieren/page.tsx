@@ -3,6 +3,7 @@ import "./registration-header.css";
 import { NetworkText } from "../components/network-text-editor";
 import { cityNetwork as resolveCityNetwork, acceptsParticipation } from "../lib/city-networks";
 import { authorizedMailingToken } from "../lib/mailing-token";
+import {authorizedCampaignToken} from '../lib/campaign-attribution';
 import { FormEvent, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -98,6 +99,7 @@ export default function RegistrationPage() {
           password: form.get("password"),
           networkInviteToken: invite,
           mailingToken: authorizedMailingToken(),
+          campaignToken: authorizedCampaignToken(),
         },
       });
       if (result.token && !result.verificationRequired) {

@@ -7,6 +7,7 @@ import { NetworksModule } from "./networks/networks.module";
 import { MailingsModule } from "./mailings/mailings.module";
 import { PaymentsModule } from "./payments/payments.module";
 import {OperationsModule} from './operations/operations.module';
+import {MarketingModule} from './marketing/marketing.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import {OperationsModule} from './operations/operations.module';
     MailingsModule,
     PaymentsModule,
     OperationsModule,
+    MarketingModule,
   ],
   controllers: [HealthController],
 })

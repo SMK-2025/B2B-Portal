@@ -13,12 +13,13 @@ import { PublicCardArtwork } from "./components/public-card-artwork";
 import { shareImage } from "./components/public-metadata";
 import { PublicNavigation } from "./components/public-navigation";
 import { MailingAttributionBridge } from "./components/mailing-attribution-bridge";
+import {CampaignAttributionBridge} from './components/campaign-attribution-bridge';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://unternehmer-netzwerke.de";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  verification: { google: "naLaUy_bM5uxOf3-LxZtgZLbVyaEmxqK5edo_oSPNks" },
+  verification: { google: ["naLaUy_bM5uxOf3-LxZtgZLbVyaEmxqK5edo_oSPNks", "FnX_f8Vs7lqHy1_L7GxCkbQPSY6IJxNUGQQ4dkNbDbc"] },
   title: {
     default: "Partnerportal für Netzwerke – unternehmer-netzwerke.de",
     template: "%s | unternehmer-netzwerke.de",
@@ -107,6 +108,7 @@ export default function RootLayout({
         <PublicCardArtwork />
         <PublicNavigation />
         <MailingAttributionBridge />
+        <CampaignAttributionBridge />
         <CookieConsent />
         <MarketingAnalytics />
       </body>

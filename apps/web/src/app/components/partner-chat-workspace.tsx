@@ -355,6 +355,7 @@ export function PartnerChatWorkspace() {
           className="partnerChatSearch"
           aria-label="Mitglieder und Chats suchen"
           placeholder="Mitglied oder Chat suchen …"
+          data-usage-search="member"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

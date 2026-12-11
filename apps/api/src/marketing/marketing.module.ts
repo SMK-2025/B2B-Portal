@@ -1,4 +1,4 @@
-import {BadRequestException,Body,Controller,ForbiddenException,Get,Headers,Module,Post} from '@nestjs/common';
+import {BadRequestException,Body,Controller,ForbiddenException,Get,Headers,Module,Post,Query} from '@nestjs/common';
 import {AuthModule} from '../auth/auth.module';
 import {AuthService} from '../auth/auth.service';
 import {PortalStore} from '../core/portal.store';
@@ -6,10 +6,22 @@ import {PaymentsModule} from '../payments/payments.module';
 import {CalendarLedger} from '../payments/calendar-ledger';
 import {CampaignLedger,CampaignStorageModule,campaignCode} from './campaign-ledger';
 import {campaignOverview} from './marketing-report';
+import {UsageLedger} from './usage-ledger';
+import {usageReport} from './usage-report';
 
 @Controller('marketing')
 export class MarketingController{
- constructor(private readonly ledger:CampaignLedger,private readonly auth:AuthService,private readonly store:PortalStore,private readonly calendar:CalendarLedger){}
+ constructor(private readonly ledger:CampaignLedger,private readonly auth:AuthService,private readonly store:PortalStore,private readonly calendar:CalendarLedger,private readonly usage?:UsageLedger){}
+ @Post('usage/session') session(@Headers('authorization')token:string|undefined,@Body()body:Record<string,unknown>){if(token){try{if(this.auth.authenticate(token).accountRole==='platform_admin')return {token:null};}catch{return {token:null};}}return this.usage?.session(body||{})||{token:null};}
+ @Post('usage/events') async events(@Headers('authorization')token:string|undefined,@Body()body:Record<string,unknown>){
+  let allowed=false;if(token){const user=this.auth.authenticate(token);if(user.accountRole==='platform_admin')return {received:true};allowed=true;}
+  await this.usage?.record(body?.token,body?.events,allowed);return {received:true};
+ }
+ @Post('usage/revoke') async revokeUsage(@Body()body:Record<string,unknown>){await this.usage?.revoke(body?.token);return {received:true};}
+ @Get('usage') async usageOverview(@Headers('authorization')token:string|undefined,@Query('days')raw:string){this.admin(token);const days=[1,7,30].includes(Number(raw))?Number(raw):30;const data=await this.usage?.read(days);if(!data)return {ready:false};
+  const orders=[...this.store.networkOrders.values()].filter(o=>o.kind==='member_annual');let paid:string[]|null=null;if(this.calendar.ready)try{paid=(await this.calendar.internalQuery("SELECT DISTINCT order_id FROM b2b_calendar_collections WHERE status='paid' AND (payload->>'grossCents')::integer>0 AND order_id=ANY($1::text[])",[orders.map(o=>o.id)])).map(r=>r.order_id);}catch{}
+  return {ready:true,checkedAt:new Date().toISOString(),...usageReport(data,this.store,paid,days)};
+ }
  private admin(token:string|undefined){const user=this.auth.authenticate(token);if(user.accountRole!=='platform_admin')throw new ForbiddenException('Nur für den Plattformbetreiber.');return user;}
  @Post('visit') visit(@Body()body:Record<string,unknown>){return this.ledger.visit(body||{});}
  @Post('registration-start') async start(@Body()body:Record<string,unknown>){await this.ledger.started(body?.token);return {received:true};}

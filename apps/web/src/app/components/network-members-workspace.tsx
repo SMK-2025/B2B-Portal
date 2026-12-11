@@ -230,6 +230,7 @@ export function NetworkMembersWorkspace() {
             value={query}
             onChange={(event) => {setQuery(event.target.value);setPage(1);}}
             placeholder="Unternehmen, Leistung oder Person suchen"
+            data-usage-search="member"
           />
         </label>
         <select

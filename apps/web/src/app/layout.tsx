@@ -14,6 +14,7 @@ import { shareImage } from "./components/public-metadata";
 import { PublicNavigation } from "./components/public-navigation";
 import { MailingAttributionBridge } from "./components/mailing-attribution-bridge";
 import {CampaignAttributionBridge} from './components/campaign-attribution-bridge';
+import {UsageTrackingBridge} from './components/usage-tracking-bridge';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://unternehmer-netzwerke.de";
 
@@ -109,6 +110,7 @@ export default function RootLayout({
         <PublicNavigation />
         <MailingAttributionBridge />
         <CampaignAttributionBridge />
+        <UsageTrackingBridge />
         <CookieConsent />
         <MarketingAnalytics />
       </body>

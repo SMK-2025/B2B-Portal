@@ -1,0 +1,8 @@
+{
+ "version":"2026-12-11-usage-v1",
+ "pages":["home","cities","features","benefits","audience","how_it_works","faq","own_portal","security","legal","registration","login","verification","password","portal_home","portal_members","portal_company","portal_chat","portal_events","portal_board","portal_account","portal_recommendations","portal_other"],
+ "actions":["page_view","registration_step_1","registration_step_2","registration_step_3","registration_submitted","form_error","city_search","member_search","city_select","registration_click","login_click","features_click","own_portal_click","outbound_click","scroll_25","scroll_50","scroll_75","scroll_100","engagement","message_sent","recommendation_sent","video_planned","video_joined","event_created","event_registered","profile_saved","board_posted","comment_sent","reaction_sent","booking_submitted","sepa_handoff"],
+ "sources":["direct","linkedin","google","bing","facebook","instagram","email","other"],
+ "media":["direct","organic","paid_search","paid_social","social","email","referral","other"],
+ "devices":["mobile","tablet","desktop"]
+}

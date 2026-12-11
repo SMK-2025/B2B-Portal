@@ -20,6 +20,7 @@ import {
 } from "./password";
 import { EmailService } from "./email.service";
 import {CampaignLedger} from '../marketing/campaign-ledger';
+import {UsageLedger} from '../marketing/usage-ledger';
 import { enqueueOperatorMail } from "../core/operator-mail";
 import {
   attributeMailingVerification,
@@ -131,6 +132,7 @@ export class AuthService implements OnModuleInit {
     private readonly store: PortalStore,
     @Optional() private readonly email: EmailService = new EmailService(),
     @Optional() private readonly campaigns?: CampaignLedger,
+    @Optional() private readonly usage?: UsageLedger,
   ) {}
 
   async onModuleInit() {
@@ -314,6 +316,7 @@ export class AuthService implements OnModuleInit {
     // Optional measurement must never prevent successful registration or change credentials.
     try { await this.campaigns?.registered(input.campaignToken,user.id,user.createdAt); }
     catch { /* Missing attribution is shown as unassigned, never guessed. */ }
+    try { await this.usage?.registered(input.usageToken,user.id,user.createdAt); } catch { /* Optional reporting never changes signup success. */ }
     return {
       user: this.publicUser(user),
       verificationRequired: true,

@@ -18,10 +18,10 @@ Eigene additive Tabellen `un_campaign_visits` und `un_campaign_spend`; 90 Tage E
 
 ## Externe Abnahme vor Werbestart
 
-1. GTM Version 4 live: neue und alte Domain erlaubt, Einwilligungs-/Privatbereichssperre unverändert.
+1. GTM Version 5 live: neue und alte Domain erlaubt, Einwilligungs-/Privatbereichssperre unverändert. Kein zweiter manueller Bibliotheksloader; automatischer Seitenaufruf global vor Initialisierung auf false gesetzt. Browser-Zwischenspeicher vor finaler Abnahme berücksichtigen.
 2. GA4 derselbe Stream G-6CM073DSVV, Website-URL auf neue Domain geändert. Historie erhalten.
    Google-Tag-Container GTM-PWSJN2K6 Version 4: automatischer Seitenaufruf ausgeschaltet, damit die kontrollierte Seitenzählung nicht verdoppelt wird.
-3. Search Console neue URL-Präfix-Property mit zusätzlich eingebettetem Verifizierungstoken bestätigen, neue Sitemap einreichen, bisherigen Domainumzug prüfen.
+3. Search Console neue URL-Präfix-Property bestätigt; Sitemap erfolgreich mit 102 erkannten Seiten eingereicht am 11.12.2026. Bisherige GA4-Verknüpfung zeigt noch auf die alte Property und muss gesondert ersetzt werden; alte Search-Console-Property nicht löschen.
 4. GA4 Echtzeit und Ablehnungs-/Widerrufsverhalten prüfen; tatsächliche Kampagnenkennungen sind im internen Dashboard, nicht aus Google-UTM-Rohdaten abgeleitet.
 5. Testumgebung: Kampagnenbesuch → neue Registrierung → E-Mail → Buchung → Testmandat → bestätigte Testzahlung. Duplikat-Rückmeldung, Ablehnung, Fehler, Rücklastschrift, Erweiterung und fremdes Stripe-Portal prüfen. Niemals echte Abbuchung als Test auslösen.
 6. LinkedIn-Anzeigenkonto/Konversionsoptimierung und Kostenerfassung noch separat einrichten. Kein Insight-Tag/CAPI wird hier heimlich aktiviert. Kampagne bleibt bis zur Gesamtfreigabe aus.

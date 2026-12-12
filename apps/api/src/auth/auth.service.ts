@@ -22,6 +22,7 @@ import { EmailService } from "./email.service";
 import {CampaignLedger} from '../marketing/campaign-ledger';
 import {UsageLedger} from '../marketing/usage-ledger';
 import {LinkedInLedger} from '../marketing/linkedin-ledger';
+import {MemberLoginLedger} from '../marketing/member-login-ledger';
 import { enqueueOperatorMail } from "../core/operator-mail";
 import {
   attributeMailingVerification,
@@ -135,6 +136,7 @@ export class AuthService implements OnModuleInit {
     @Optional() private readonly campaigns?: CampaignLedger,
     @Optional() private readonly usage?: UsageLedger,
     @Optional() private readonly linkedIn?: LinkedInLedger,
+    @Optional() private readonly memberLogins?: MemberLoginLedger,
   ) {}
 
   async onModuleInit() {
@@ -383,6 +385,7 @@ export class AuthService implements OnModuleInit {
     user.loginTrackingStartedAt ||= now;
     user.loginCount = (user.loginCount || 0) + 1;
     user.lastLoginAt = now;
+    if(user.accountRole==='user')void this.memberLogins?.record(user.id,now).catch(()=>{});
     this.store.users.set(user.id, user);
     return { token, expiresInSeconds: 28_800, user: this.publicUser(user) };
   }

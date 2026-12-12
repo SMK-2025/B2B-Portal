@@ -2,6 +2,7 @@ import {Global,Injectable,Logger,Module,OnModuleInit,OnApplicationShutdown} from
 import {createHash,randomBytes} from 'node:crypto';
 import {UsageLedger} from './usage-ledger';
 import {LinkedInLedger} from './linkedin-ledger';
+import {MemberLoginLedger} from './member-login-ledger';
 
 export const CAMPAIGN_CONSENT='2026-12-11-campaign-v1';
 export const CAMPAIGN_SCHEMA=`CREATE TABLE IF NOT EXISTS un_campaign_visits(
@@ -65,5 +66,5 @@ export class CampaignLedger implements OnModuleInit,OnApplicationShutdown{
  }
 }
 @Global()
-@Module({providers:[CampaignLedger,UsageLedger,LinkedInLedger],exports:[CampaignLedger,UsageLedger,LinkedInLedger]})
+@Module({providers:[CampaignLedger,UsageLedger,LinkedInLedger,MemberLoginLedger],exports:[CampaignLedger,UsageLedger,LinkedInLedger,MemberLoginLedger]})
 export class CampaignStorageModule{}

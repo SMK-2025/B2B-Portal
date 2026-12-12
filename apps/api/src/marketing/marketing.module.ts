@@ -10,10 +10,22 @@ import {UsageLedger} from './usage-ledger';
 import {usageReport} from './usage-report';
 import {LinkedInLedger} from './linkedin-ledger';
 import {LinkedInConversions} from './linkedin-conversions';
+import {MemberLoginLedger} from './member-login-ledger';
+import {memberActivityReport} from './member-activity-report';
+import {operatorPaymentSummary} from '../payments/operator-payments';
 
 @Controller('marketing')
 export class MarketingController{
- constructor(private readonly ledger:CampaignLedger,private readonly auth:AuthService,private readonly store:PortalStore,private readonly calendar:CalendarLedger,private readonly usage?:UsageLedger,private readonly linkedIn?:LinkedInLedger,private readonly conversions?:LinkedInConversions){}
+ constructor(private readonly ledger:CampaignLedger,private readonly auth:AuthService,private readonly store:PortalStore,private readonly calendar:CalendarLedger,private readonly usage?:UsageLedger,private readonly linkedIn?:LinkedInLedger,private readonly conversions?:LinkedInConversions,private readonly memberLogins?:MemberLoginLedger){}
+ @Get('members') async members(@Headers('authorization')token:string|undefined,@Query()query:Record<string,string>){
+  this.admin(token);const days=[1,7,30].includes(Number(query.days))?Number(query.days):30;
+  const logins=await this.memberLogins?.read(days).catch(()=>null)||{ready:false,startedAt:null,counts:[]};
+  const orders=[...this.store.networkOrders.values()].filter(o=>o.kind==='member_annual');
+  let collections:any[]|null=null;
+  if(this.calendar.ready)try{collections=await this.calendar.internalQuery('SELECT order_id,collection_key,status,payload FROM b2b_calendar_collections WHERE order_id=ANY($1::text[])',[orders.map(o=>o.id)]);}catch{}
+  const payments=new Map(orders.flatMap(o=>o.sepa?.calendarPlan&&collections===null?[]:[[o.id,operatorPaymentSummary(o,collections?.filter(c=>c.order_id===o.id)||[])]] as Array<[string,ReturnType<typeof operatorPaymentSummary>]>));
+  return memberActivityReport(this.store,logins,payments,{...query,days:String(days)});
+ }
  @Post('linkedin/visit') linkedInVisit(@Body()body:Record<string,unknown>){return this.linkedIn?.visit(body||{})||{token:null};}
  @Post('linkedin/revoke') async revokeLinkedIn(@Body()body:Record<string,unknown>){await this.linkedIn?.revoke(body?.token);return {received:true};}
  @Get('linkedin/status') async linkedInStatus(@Headers('authorization')token:string|undefined){this.admin(token);return this.conversions?.status()||{ready:false};}
